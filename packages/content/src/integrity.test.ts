@@ -222,9 +222,9 @@ describe('collections', () => {
   it('signale un Pokémon qu’aucune source ne donne', () => {
     const issues = newIssues((c) => c.collections[0]!.speciesIds.push(386));
     expect(issues).toEqual([]);
-    const missing = newIssues((c) => c.collections[0]!.speciesIds.push(493));
+    const missing = newIssues((c) => c.collections[0]!.speciesIds.push(638));
     expect(missing).toEqual([
-      expect.stringMatching(/^warning collection:formes-pikachu Introuvable en jeu .*Arceus/),
+      expect.stringMatching(/^warning collection:formes-pikachu Introuvable en jeu .*Cobaltium/),
     ]);
   });
 });

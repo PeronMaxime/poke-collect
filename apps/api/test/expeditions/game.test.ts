@@ -568,7 +568,8 @@ describe('admin : entités de contenu', () => {
       'GET',
       `/api/admin/content/versions/${draftId}`,
     );
-    expect(detail.body.content.speciesOverrides).toEqual([override]);
+    // Le seed a déjà les siennes (Manaphy et Phione, non reproductibles).
+    expect(detail.body.content.speciesOverrides).toContainEqual(override);
     // route-22 (copie de la Route 1 du seed) contient des Rattata.
     expect(detail.body.issues).toContainEqual(
       expect.objectContaining({ severity: 'warning', entityId: 'route-22' }),

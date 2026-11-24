@@ -508,17 +508,17 @@ describe('quêtes', () => {
   it('cache les régions, zones et quêtes désactivées', async () => {
     const res = await api.app.inject({ method: 'GET', url: '/api/content' });
     const playable = res.json<typeof content>();
-    expect(playable.regions.map((r) => r.id)).toEqual(['kanto', 'johto', 'hoenn']);
-    expect(playable.zones.map((z) => z.id)).not.toContain('route-201');
+    expect(playable.regions.map((r) => r.id)).toEqual(['kanto', 'johto', 'hoenn', 'sinnoh']);
+    expect(playable.zones.map((z) => z.id)).not.toContain('route-1-unys');
     expect(playable.quests.map((q) => q.id)).not.toContain('quete-desactivee');
 
-    const sinnoh = await call('POST', '/api/expeditions', {
-      zoneId: 'route-201',
+    const unys = await call('POST', '/api/expeditions', {
+      zoneId: 'route-1-unys',
       team: [starter.id],
       balls: { new: null, shiny: null, caught: null },
       berryItemId: null,
     });
-    expect(sinnoh.status).toBe(404);
+    expect(unys.status).toBe(404);
     const { body } = await call<QuestsResponse>('GET', '/api/quests');
     expect(body.quests.map((q) => q.questId)).not.toContain('quete-desactivee');
     expect((await call('POST', '/api/quests/quete-desactivee/claim')).status).toBe(404);

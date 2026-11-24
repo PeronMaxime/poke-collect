@@ -9,7 +9,7 @@ import type {
 } from './schemas';
 
 /**
- * Proposition d'effet pour les talents des Pokémon de Kanto, Johto et Hoenn, inspirée de leur effet
+ * Proposition d'effet pour les talents des Pokémon de Kanto à Sinnoh, inspirée de leur effet
  * d'origine. Sert de point de départ dans l'admin (« Pré-remplir ») : seuls les talents encore
  * sans réglage dans le brouillon sont ajoutés, rien n'est écrasé.
  */
@@ -85,6 +85,7 @@ const PROPOSALS: Record<string, AbilityEffect[]> = {
   'anger-point': [self('damageDealt', 50, when.hpBelow(0.5))],
   anticipation: [self('damageTaken', -10), team('restoreTime', -10)],
   'arena-trap': [team('capture', 15)],
+  'bad-dreams': [onHit('sleep', 0.2), self('damageDealt', 15)],
   'battle-armor': [brick('critImmunity'), self('damageTaken', -5)],
   'big-pecks': [self('defense', 20)],
   blaze: [pinch('fire')],
@@ -112,7 +113,12 @@ const PROPOSALS: Record<string, AbilityEffect[]> = {
   'effect-spore': [onContact('poison', 0.1), onContact('paralysis', 0.1), onContact('sleep', 0.1)],
   filter: [self('damageTaken', -25, when.superEffective)],
   'flame-body': [onContact('burn', 0.3), team('hatchTime', -50)],
+  'flare-boost': [self('specialAttack', 50, when.statused)],
   'flash-fire': [immune('fire'), self('damageDealt', 25, when.attack('fire'))],
+  'flower-gift': [
+    team('attack', 15, when.weather('sun')),
+    team('specialDefense', 15, when.weather('sun')),
+  ],
   forecast: [self('damageDealt', 20, when.weather('rain', 'sun', 'hail'))],
   forewarn: [self('damageTaken', -10), team('restoreTime', -15)],
   'friend-guard': [team('damageTaken', -15)],
@@ -121,6 +127,7 @@ const PROPOSALS: Record<string, AbilityEffect[]> = {
   guts: [self('damageDealt', 50, when.statused)],
   harvest: [team('lootRolls', 25)],
   healer: [team('koDuration', -20), team('hatchTime', -15)],
+  heatproof: [self('damageTaken', -50, when.attack('fire')), noStatus('burn')],
   'heavy-metal': [self('defense', 20), self('speed', -20)],
   'honey-gather': [team('lootRolls', 20), team('candies', 20)],
   'huge-power': [self('attack', 100), self('power', 15)],
@@ -143,6 +150,7 @@ const PROPOSALS: Record<string, AbilityEffect[]> = {
   'iron-fist': [self('damageDealt', 20)],
   justified: [self('damageDealt', 30, when.against('dark'))],
   'keen-eye': [team('capture', 10)],
+  klutz: [self('speed', 15), team('lootRolls', -10)],
   'leaf-guard': [
     {
       ...noStatus('paralysis', 'burn', 'poison', 'sleep', 'freeze'),
@@ -162,8 +170,10 @@ const PROPOSALS: Record<string, AbilityEffect[]> = {
   minus: [self('specialAttack', 25, when.teamHas('electric'))],
   'mold-breaker': [self('damageDealt', 10)],
   moody: [self('damageDealt', 15), self('damageTaken', 5)],
+  'motor-drive': [immune('electric'), self('speed', 20)],
   moxie: [brick('moxie', { percent: 15 })],
   multiscale: [self('damageTaken', -50, when.fullHp)],
+  multitype: [self('damageDealt', 15), self('damageTaken', -10)],
   'natural-cure': [brick('naturalCure'), self('koDuration', -30)],
   'neutralizing-gas': [brick('suppressAbility')],
   'no-guard': [self('damageDealt', 15), self('damageTaken', 15)],
@@ -209,8 +219,10 @@ const PROPOSALS: Record<string, AbilityEffect[]> = {
   'shield-dust': [noStatus('poison', 'burn', 'paralysis')],
   simple: [self('damageDealt', 15)],
   'skill-link': [self('damageDealt', 20)],
+  'slow-start': [self('speed', -40), self('attack', 20)],
   sniper: [self('damageDealt', 15), team('capture', 5)],
   'snow-cloak': [brick('weatherImmunity'), self('damageTaken', -20, when.weather('hail'))],
+  'snow-warning': [setWeather('hail')],
   'solar-power': [self('specialAttack', 50, when.weather('sun'))],
   'solid-rock': [self('damageTaken', -25, when.superEffective)],
   soundproof: [noStatus('sleep')],
@@ -239,6 +251,7 @@ const PROPOSALS: Record<string, AbilityEffect[]> = {
   torrent: [pinch('water')],
   'toxic-boost': [self('attack', 50, when.statused)],
   trace: [brick('copyZoneAffinity'), self('damageDealt', 10)],
+  truant: [self('speed', -50)],
   unaware: [self('damageTaken', -15)],
   unburden: [self('speed', 30)],
   unnerve: [team('capture', 5)],

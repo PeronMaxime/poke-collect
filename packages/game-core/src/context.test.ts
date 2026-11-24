@@ -113,7 +113,37 @@ describe('createGameContext', () => {
       'pilier-celeste',
       'ile-aurore',
       'route-201',
+      'route-203',
+      'entree-charbourg',
+      'routes-204-205',
+      'les-eoliennes',
+      'foret-vestigion',
+      'pre-floraville',
+      'routes-206-207',
+      'routes-208-209',
       'mont-couronne',
+      'routes-210-215',
+      'route-214',
+      'route-212',
+      'ruines-bonville',
+      'vieux-chateau',
+      'routes-218-220',
+      'route-210-nord',
+      'routes-216-217',
+      'routes-221-222',
+      'route-victoire-sinnoh',
+      'route-223',
+      'labo-sorbier',
+      'grotte-egaree',
+      'ile-de-fer',
+      'grand-marais',
+      'front-de-combat',
+      'colonnes-lances',
+      'mont-abrupt',
+      'temple-frimapic',
+      'monde-distorsion',
+      'ile-nouvellune',
+      'fleur-paradis',
       'route-1-unys',
       'desert-delassant',
       'route-2-kalos',
@@ -154,6 +184,25 @@ describe('createGameContext', () => {
       'deoxys-attaque',
       'deoxys-defense',
       'deoxys-vitesse',
+      'crefollet',
+      'crehelf',
+      'crefadet',
+      'cresselia',
+      'heatran',
+      'regigigas',
+      'manaphy',
+      'phione',
+      'dialga',
+      'palkia',
+      'giratina',
+      'darkrai',
+      'shaymin',
+      'arceus',
+      'dialga-originel',
+      'palkia-originel',
+      'giratina-originel',
+      'shaymin-celeste',
+      'motisma',
       'artikodin-galar',
       'electhor-galar',
       'sulfura-galar',
@@ -188,10 +237,10 @@ describe('createGameContext', () => {
 });
 
 describe('playableContent', () => {
-  it('ne garde que Kanto, Johto et Hoenn avec le seed (autres régions désactivées)', () => {
+  it('ne garde que Kanto, Johto, Hoenn et Sinnoh avec le seed (autres régions désactivées)', () => {
     const { content } = testContext();
     const playable = playableContent(content);
-    const open = ['kanto', 'johto', 'hoenn'];
+    const open = ['kanto', 'johto', 'hoenn', 'sinnoh'];
     expect(playable.regions.map((r) => r.id)).toEqual(open);
     expect(playable.zones.every((z) => open.includes(z.regionId))).toBe(true);
     expect(playable.zones.length).toBeGreaterThan(0);
@@ -199,7 +248,7 @@ describe('playableContent', () => {
     expect(
       playable.collections.every((c) => c.regionId === null || open.includes(c.regionId)),
     ).toBe(true);
-    expect(content.zones.some((z) => z.regionId === 'sinnoh')).toBe(true);
+    expect(content.zones.some((z) => z.regionId === 'unys')).toBe(true);
   });
 
   it('retire les zones, dresseurs et quêtes désactivés un par un', () => {

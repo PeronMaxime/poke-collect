@@ -14,8 +14,9 @@ import { defaultTrainerTimeLimitSeconds, zoneAffinityTypes } from '../schemas';
 import { ZONE_WEATHER_CHANGE_CHANCE, seedZoneWeathers } from './weather';
 
 /**
- * Contenu de test de l'expansion : les régions de Sinnoh à Paldea (et Hisui), débloquées l'une
- * après l'autre par le Pokédex de la région précédente (Johto et Hoenn ont leur propre fichier), l'Archipel Lointain de Kanto, peuplé de
+ * Contenu de test de l'expansion : les régions d'Unys à Paldea (et Hisui), débloquées l'une
+ * après l'autre par le Pokédex de la région précédente (Johto, Hoenn et Sinnoh ont leur propre
+ * fichier), l'Archipel Lointain de Kanto, peuplé de
  * formes régionales, et des zones à Méga-Évolutions (Kalos) et à Gigamax (Galar). Les légendaires
  * et mythiques des nouvelles régions sont exclus de leur Pokédex tant qu'aucune quête ne permet
  * de les obtenir.
@@ -98,16 +99,6 @@ const region = (
 });
 
 export const expansionRegions: Region[] = [
-  {
-    id: 'sinnoh',
-    order: 3,
-    name: 'Sinnoh',
-    image: null,
-    speciesIds: dexRange(387, 493),
-    starterSpeciesIds: [],
-    enabled: false,
-    unlock: { type: 'regionDexPercent', regionId: 'hoenn', percent: 75 },
-  },
   region('unys', 4, 'Unys', dexRange(494, 649), 'sinnoh'),
   region('kalos', 5, 'Kalos', dexRange(650, 721), 'unys'),
   region('alola', 6, 'Alola', dexRange(722, 809), 'kalos'),
@@ -176,39 +167,6 @@ export const expansionZones: Zone[] = [
     ],
     lootTableId: 'butin-mer',
     unlock: { type: 'regionDexPercent', regionId: 'kanto', percent: 50 },
-  }),
-  zone({
-    id: 'route-201',
-    regionId: 'sinnoh',
-    order: 0,
-    name: 'Route 201',
-    description: 'Un sentier tranquille entre Bonaugure et Littorella, battu par le vent du lac.',
-    habitat: 'grassland',
-    minPower: 0,
-    weatherTypes: ['normal', 'flying', 'bug'],
-    encounters: [enc(396, 30, 4, 7), enc(399, 30, 4, 7), enc(401, 20, 4, 7), enc(403, 20, 5, 8)],
-    lootTableId: 'butin-route',
-    unlock: { type: 'always' },
-  }),
-  zone({
-    id: 'mont-couronne',
-    regionId: 'sinnoh',
-    order: 1,
-    name: 'Mont Couronné',
-    description: 'La montagne qui coupe Sinnoh en deux. Ses grottes cachent des Pokémon rares.',
-    habitat: 'mountain',
-    minPower: 1150,
-    weatherTypes: ['rock', 'steel', 'ice', 'dragon'],
-    encounters: [
-      enc(436, 25, 20, 25),
-      enc(459, 20, 20, 25),
-      enc(408, 10, 22, 26),
-      enc(410, 10, 22, 26),
-      enc(443, 4, 24, 28),
-      enc(433, 15, 20, 24),
-    ],
-    lootTableId: 'butin-fouilles-sinnoh',
-    unlock: { type: 'trainerDefeated', trainerId: 'pierrick' },
   }),
   zone({
     id: 'route-1-unys',
@@ -500,22 +458,6 @@ export const expansionTrainers: Trainer[] = [
     lootTableId: 'butin-mer',
     lootRolls: 2,
     unlock: { type: 'regionDexPercent', regionId: 'kanto', percent: 50 },
-  }),
-  trainer({
-    id: 'pierrick',
-    regionId: 'sinnoh',
-    zoneId: null,
-    order: 0,
-    name: 'Pierrick',
-    trainerClass: 'Champion d’arène',
-    sprite: `${TRAINER_SPRITES}/roark.png`,
-    team: [mon(74, 23), mon(95, 24), mon(408, 27)],
-    money: 4500,
-    lootTableId: 'butin-grotte',
-    lootRolls: 3,
-    badge: { name: 'Badge Charbon', image: badgeSprite('pierrick') },
-    repeatable: false,
-    unlock: { type: 'regionDexPercent', regionId: 'sinnoh', percent: 5 },
   }),
   trainer({
     id: 'gamin-unys',

@@ -81,6 +81,15 @@ describe('seedContent', () => {
     expect(hoenn.speciesIds.filter((id) => !obtainable.has(id))).toEqual([]);
   });
 
+  it('rend obtenables les 107 espèces de Sinnoh', () => {
+    const obtainable = obtainableSpecies();
+    const sinnoh = seedContent.regions.find((r) => r.id === 'sinnoh')!;
+    expect(sinnoh.speciesIds).toHaveLength(107);
+    expect(sinnoh.starterSpeciesIds).toEqual([387, 390, 393]);
+    expect(sinnoh.enabled).toBe(true);
+    expect(sinnoh.speciesIds.filter((id) => !obtainable.has(id))).toEqual([]);
+  });
+
   it('ne compte que les badges de la région demandée', () => {
     const issues = contentIssues({
       ...seedContent,
@@ -112,7 +121,7 @@ describe('seedContent', () => {
       .filter((i) => i.severity === 'error')
       .map((i) => `${i.entityId}: ${i.message}`);
     expect(messages).toEqual([
-      'dojo-karate: Condition de déblocage : 40 badge(s) requis, 31 existent',
+      'dojo-karate: Condition de déblocage : 40 badge(s) requis, 38 existent',
       'dojo-karate: Condition de déblocage : dresseur « personne » inconnu',
     ]);
     const single = {
@@ -186,7 +195,7 @@ describe('cohérence du contenu', () => {
       'gamin-tom: Nature « grincheuse » inconnue',
       'gamin-tom: Un type est à la fois imposé et interdit',
       'fillette-lise: Condition de déblocage : dresseur « personne » inconnu',
-      'scout-rick: Condition de déblocage : 40 badge(s) requis, 31 existent',
+      'scout-rick: Condition de déblocage : 40 badge(s) requis, 38 existent',
     ]);
     expect(
       gameContentSchema.safeParse({ ...seedContent, trainers: [{ ...tom, team: [] }] }).success,
@@ -481,6 +490,11 @@ describe('cohérence du contenu', () => {
       'Quête « Le maître des océans »',
       'Quête « Le maître des continents »',
       'Quête « Le gardien du ciel »',
+      'Quête « Le colosse originel »',
+      'Quête « Le maître du temps »',
+      'Quête « Le maître de l’espace »',
+      'Quête « Le banni du monde »',
+      'Quête « Le Pokémon Alpha »',
       'Lot de coffre « gold-gold-bottle-cap »',
     ]);
   });
@@ -521,7 +535,9 @@ describe('Pokémon évolués en expédition', () => {
   const zonesOf = (regionId: string) => seedContent.zones.filter((z) => z.regionId === regionId);
 
   it('suivent les règles dans chaque région écrite à la main', () => {
-    expect(handMade.map((r) => r.id)).toEqual(expect.arrayContaining(['kanto', 'johto', 'hoenn']));
+    expect(handMade.map((r) => r.id)).toEqual(
+      expect.arrayContaining(['kanto', 'johto', 'hoenn', 'sinnoh']),
+    );
     for (const region of handMade) {
       expect(expeditionRuleIssues(region.id, zonesOf(region.id)), region.id).toEqual([]);
     }

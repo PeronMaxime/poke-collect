@@ -29,6 +29,15 @@ import { combatSettings, dungeonSettings, megaStoneItems, seedDungeons } from '.
 import { formItems, formQuestItems, formQuestTrainers, hoennFormQuests } from './form-quests';
 import { hoennRegion, hoennTrainers, hoennZones } from './hoenn';
 import { johtoRegion, johtoTrainers, johtoZones } from './johto';
+import { sinnohRegion, sinnohTrainers, sinnohZones } from './sinnoh';
+import {
+  sinnohFormItems,
+  sinnohFormQuestTrainers,
+  sinnohFormQuests,
+  sinnohQuestItems,
+  sinnohQuestTrainers,
+  sinnohQuests,
+} from './sinnoh-quests';
 import { kantoTrainers, kantoZones } from './kanto';
 import {
   QUEST_ZONE_STEPS,
@@ -50,8 +59,9 @@ import { chestEntries, guildChestItems, guildQuests } from './guilds';
  * vit en base, se règle dans l'admin et s'en écarte librement. Modifier ces fichiers ne change
  * donc rien pour les joueurs ; pour cela, voir « Migration de contenu » dans docs/RECETTES.md.
  *
- * Un fichier par région (`kanto`, `johto`, `hoenn`, puis `expansion` pour les suivantes) et par
- * domaine (`quests`, `dungeons`, `guilds`, `loot`, `weather`, `special-encounters`) ; celui-ci
+ * Un fichier par région (`kanto`, `johto`, `hoenn`, `sinnoh`, puis `expansion` pour les suivantes)
+ * et par domaine (`quests`, `sinnoh-quests`, `dungeons`, `guilds`, `loot`, `weather`,
+ * `special-encounters`) ; celui-ci
  * règle l'équilibrage et les objets, et assemble le tout en `seedContent`. Il n'est pas exporté
  * par `@poke/content`, pour ne pas partir dans le navigateur des joueurs.
  *
@@ -466,6 +476,7 @@ const regions: Region[] = [
   },
   johtoRegion,
   hoennRegion,
+  sinnohRegion,
   ...expansionRegions,
 ];
 
@@ -621,7 +632,15 @@ export const seedContent: GameContentData = withOwnLootTables({
     ],
   },
   regions,
-  speciesOverrides: [],
+  // Manaphy et Phione sont reproductibles dans les jeux : ici, un œuf copierait un fabuleux.
+  speciesOverrides: [490, 489].map((speciesId) => ({
+    speciesId,
+    enabled: true,
+    nameFr: null,
+    habitat: null,
+    rarity: null,
+    breedable: false,
+  })),
   abilities: [],
   items: withSellPrices([
     {
@@ -823,20 +842,28 @@ export const seedContent: GameContentData = withOwnLootTables({
     ...fossilItems(),
     ...megaStoneItems(regions),
     ...expansionItems,
-  ]).concat(guildChestItems, questItems, formItems, formQuestItems, [
-    {
-      id: 'parcelle-ferme',
-      name: 'Parcelle de ferme',
-      description:
-        'Agrandit aussitôt la ferme à baies d’une parcelle. Son prix augmente à chaque achat.',
-      icon: '/api/sprites/items/growth-mulch.png',
-      category: 'misc',
-      rarity: 'rare',
-      // Jamais dans le sac : débloquée à l'achat.
-      sellPrice: null,
-      effects: [{ type: 'farmPlot', priceGrowth: 1.4 }],
-    },
-  ]),
+  ]).concat(
+    guildChestItems,
+    questItems,
+    formItems,
+    formQuestItems,
+    sinnohQuestItems,
+    sinnohFormItems,
+    [
+      {
+        id: 'parcelle-ferme',
+        name: 'Parcelle de ferme',
+        description:
+          'Agrandit aussitôt la ferme à baies d’une parcelle. Son prix augmente à chaque achat.',
+        icon: '/api/sprites/items/growth-mulch.png',
+        category: 'misc',
+        rarity: 'rare',
+        // Jamais dans le sac : débloquée à l'achat.
+        sellPrice: null,
+        effects: [{ type: 'farmPlot', priceGrowth: 1.4 }],
+      },
+    ],
+  ),
   lootTables: [
     {
       id: 'butin-route',
@@ -908,22 +935,38 @@ export const seedContent: GameContentData = withOwnLootTables({
     },
   ],
   zones: withQuestZoneSteps(
-    withSpecialEncounters([...kantoZones, ...johtoZones, ...hoennZones, ...expansionZones]),
+    withSpecialEncounters([
+      ...kantoZones,
+      ...johtoZones,
+      ...hoennZones,
+      ...sinnohZones,
+      ...expansionZones,
+    ]),
   ),
   trainers: [
     ...kantoTrainers,
     ...johtoTrainers,
     ...hoennTrainers,
+    ...sinnohTrainers,
     ...expansionTrainers,
     ...questTrainers,
     ...formQuestTrainers,
+    ...sinnohQuestTrainers,
+    ...sinnohFormQuestTrainers,
   ],
   dungeons: seedDungeons(regions),
   shopCategories,
   shopEntries: [...shopEntries, ...expansionShopEntries],
   evolutionOverrides,
   collections: [...naturalFormCollections(regions), ...specialFormCollections(regions)],
-  quests: [...kantoQuests, ...johtoQuests, ...hoennQuests, ...hoennFormQuests],
+  quests: [
+    ...kantoQuests,
+    ...johtoQuests,
+    ...hoennQuests,
+    ...hoennFormQuests,
+    ...sinnohQuests,
+    ...sinnohFormQuests,
+  ],
   guildQuests,
   chestEntries,
 });

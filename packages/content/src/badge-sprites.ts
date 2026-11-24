@@ -34,8 +34,16 @@ const BADGE_SPRITES: Record<string, number> = {
   alizee: 22,
   'levy-tatia': 23,
   juan: 24,
-  // Premier Champion des autres régions
+  // Sinnoh
   pierrick: 25,
+  flo: 26,
+  melina: 27,
+  lovis: 28,
+  kimera: 29,
+  charles: 30,
+  gladys: 31,
+  tanguy: 32,
+  // Premier Champion des autres régions
   aloe: 34,
   violette: 43,
   cornelia: 45,

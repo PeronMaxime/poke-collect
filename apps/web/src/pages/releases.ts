@@ -15,6 +15,31 @@ interface Release {
 /** Les entrées, de la plus récente à la plus ancienne. */
 export const RELEASES: Release[] = [
   {
+    date: '25 novembre 2026',
+    title: 'La région de Sinnoh, et un menu qui tient dans la fenêtre',
+    changes: [
+      {
+        section: 'Sinnoh',
+        items: [
+          'Une nouvelle région s’ouvre quand tu as capturé 75 % du Pokédex de Hoenn : Sinnoh et ses 107 Pokémon, avec Tortipouss, Ouisticram ou Tiplouf pour commencer. Comme à Hoenn, seuls les Pokémon de Sinnoh y partent en expédition et y combattent.',
+          '32 zones d’expédition, des Routes 201 et 202 jusqu’à la Route 223, dont cinq zones spéciales avec leurs Pokémon exclusifs (Pijako, Griknot, Riolu, Vortente et Spiritomb) et sept zones de quêtes.',
+          'Huit Champions d’arène, de Pierrick à Tanguy, à affronter à effectif égal, puis le Conseil 4 et Cynthia. Ton rival Barry t’attend au Front de Combat.',
+          'Quatorze quêtes de légendaires et de fabuleux après la Ligue, de Créhelf à Arceus. Créfollet et Cresselia s’enfuient à travers la région.',
+          'Cinq quêtes de formes : Dialga et Palkia Originels, Giratina Originel, Shaymin Céleste, et les cinq appareils de Motisma.',
+          'Deux nouveaux donjons : Méga-Heatran et Méga-Darkrai.',
+          'Manaphy et Phione ne peuvent pas être reproduits en pension.',
+        ],
+      },
+      {
+        section: 'Interface',
+        items: [
+          'Sur ordinateur, le menu de gauche défile à la molette quand il est plus haut que la fenêtre : tous les onglets restent accessibles, même avec toutes les sections dépliées.',
+          'Sur grand écran, la colonne des widgets reste en place quand tu fais défiler la page. Si elle est plus haute que la fenêtre, elle défile seule à la molette quand la souris est dessus, jusqu’au dernier widget.',
+        ],
+      },
+    ],
+  },
+  {
     date: '24 novembre 2026',
     title: 'Des comptes mieux protégés et une discussion plus sereine',
     changes: [

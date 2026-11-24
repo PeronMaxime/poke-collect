@@ -86,7 +86,7 @@ veut dire, puis où la chercher. Les chemins partent de `packages/` ou de `apps/
 | Collection             | Ensemble de formes à capturer dans une région, avec récompense (formes naturelles, Méga, Gigamax, Primo, combat) | `game-core/progression.ts`, `collections`                          |
 | Bonus permanent        | Multiplicateurs acquis (capture, XP, argent, chromatique) par les récompenses réclamées                          | `PlayerBonuses`, `playerBonuses`, `ClaimedRewards`                 |
 | Quête                  | Suite d'étapes (conditions ou actions comptées) ; récompense, parfois un légendaire à affronter                  | `game-core/quest.ts`, `api/game/quests.ts`                         |
-| Quête de forme         | Quête rangée à part (`kind: 'form'`) : une histoire, un dresseur de quête, puis un objet de forme en récompense  | `quest.kind`, `seed/form-quests.ts`                                |
+| Quête de forme         | Quête rangée à part (`kind: 'form'`) : une histoire, un dresseur de quête, puis un objet de forme en récompense  | `quest.kind`, `seed/form-quests.ts`, `seed/sinnoh-quests.ts`       |
 | Objet de quête         | Trouvé en expédition pendant son étape ; rendu (retiré du Sac) quand on réclame la quête                         | condition `questItem`, `questItemsHandedIn`                        |
 | Badge                  | Gagné à la première victoire sur un Champion ; compté par région                                                 | `badgeCount`, `content/badge-sprites.ts`                           |
 | Guilde                 | Groupe de joueurs : quêtes du jour et de la semaine, coffres Bronze, Argent, Or, messages                        | `game-core/guilds.ts`, `api/game/guilds/`                          |

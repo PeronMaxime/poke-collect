@@ -525,3 +525,18 @@ La table est partagée entre administrateurs et chaque changement est journalis�
 **Prix.** La liste de production et celle d'une base locale divergent : une tâche ajoutée en local
 n'existe pas en production (et l'inverse). Les plans gardent l'historique de leurs points ouverts ;
 la page, l'état courant.
+
+## Sinnoh : Manaphy et Phione non reproductibles, Regigigas lié aux colosses de Hoenn
+
+Sinnoh (migration `0157_sinnoh`, 24 nov.) suit Hoenn : même courbe de PE, de niveaux et d'argent,
+équipes limitées au Pokédex de la région, Champions à effectif égal. Trois écarts :
+
+- **Manaphy et Phione ne se reproduisent pas** (surcharge `breedable: false`). Dans les jeux, leurs
+  groupes d'œufs le permettent ; ici, un œuf de pension aurait copié un fabuleux, qui ne s'obtient
+  qu'en quête. Phione a donc sa propre quête, ouverte après celle de Manaphy.
+- **Regigigas demande les trois colosses de Hoenn** (étape `completed('regirock', 'registeel',
+'regice')`) : une équipe de Sinnoh ne peut pas les emmener, comme dans les jeux où ils le
+  réveillent.
+- **Pas d'objet d'évolution dans le butin** : les espèces qui n'évoluent qu'avec un objet tenu
+  (Dimoret, Scorvol, Rhinastoc, Élekable, Maganon, Porygon-Z, Noctunoir) attendent une mécanique
+  d'obtention à venir ; elles sont notées dans « À faire ».

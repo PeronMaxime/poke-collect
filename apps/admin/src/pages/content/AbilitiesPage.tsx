@@ -284,7 +284,7 @@ export function AbilitiesPage() {
 }
 
 /**
- * Ajoute au brouillon les effets proposés (Kanto, Johto et Hoenn) des talents encore sans réglage :
+ * Ajoute au brouillon les effets proposés (Kanto à Sinnoh) des talents encore sans réglage :
  * un talent déjà réglé, même sans effet, n'est jamais modifié.
  */
 function PrefillPanel({ working }: { working: WorkingVersion }) {
@@ -306,9 +306,9 @@ function PrefillPanel({ working }: { working: WorkingVersion }) {
   return (
     <div className="card flex flex-wrap items-center gap-3 p-3 text-sm">
       <p className="min-w-0 flex-1 text-slate-600 dark:text-slate-300">
-        {missing.length} talent(s) de Kanto, Johto et Hoenn n’ont encore aucun réglage : une
-        proposition d’effet inspirée du jeu d’origine est prête pour chacun. Les talents déjà réglés
-        ne sont pas modifiés.
+        {missing.length} talent(s) de Kanto à Sinnoh n’ont encore aucun réglage : une proposition
+        d’effet inspirée du jeu d’origine est prête pour chacun. Les talents déjà réglés ne sont pas
+        modifiés.
       </p>
       {prefill.error && <p className="text-red-600">{errorMessage(prefill.error)}</p>}
       <button className="btn-primary" disabled={prefill.isPending} onClick={() => prefill.mutate()}>

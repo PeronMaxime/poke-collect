@@ -1100,6 +1100,20 @@
       "when": 1795524230256,
       "tag": "0156_taches_de_suivi",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1795538691859,
+      "tag": "0157_sinnoh",
+      "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1795538736179,
+      "tag": "0158_taches_sinnoh",
+      "breakpoints": true
     }
   ]
 }

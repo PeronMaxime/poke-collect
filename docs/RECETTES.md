@@ -219,11 +219,20 @@ Les effets sont des unions discriminées par `type`, dans `packages/content/src/
 
 ## Ajouter une région
 
-Le plus simple est de partir de la dernière ajoutée : `packages/content/src/seed/hoenn.ts` et sa
-migration `0084_hoenn`. Une région, c'est : la région elle-même (ordre, starters, condition
-d'ouverture), ses zones et leurs tables de butin (`seed/loot.ts`), ses dresseurs (Champions,
-paliers, Conseil 4), ses quêtes et légendaires, ses badges (`badge-sprites.ts`), ses talents.
-Elle arrive désactivée (`enabled: false`) et s'active dans l'admin.
+Le plus simple est de partir de la dernière ajoutée : `packages/content/src/seed/sinnoh.ts`
+(région, zones, dresseurs), `seed/sinnoh-quests.ts` (quêtes, objets et dresseurs de quêtes, qui
+reprennent les briques de `seed/quests.ts`) et sa migration `0157_sinnoh`, générée depuis le seed
+et gardée par le contenu réel (`content/game-content.json`) : ajouts en `ON CONFLICT DO NOTHING`,
+entités déjà en base mises à jour champ par champ, seulement si l'admin n'y a pas touché. Une
+région, c'est : la région elle-même (ordre, starters, condition d'ouverture), ses zones et leurs
+tables de butin (`seed/loot.ts`), ses dresseurs (Champions, paliers, Conseil 4), ses quêtes et
+légendaires (zones de quête dans `QUEST_ZONE_STEPS`), ses badges (`badge-sprites.ts` et
+`apps/web/public/badges/`), ses talents (`ability-proposals.ts`), les sprites de ses dresseurs et
+de ses objets (`apps/api/sprites/`, vérifiés par `app.test.ts`). Un fossile n'a qu'un site de
+fouilles dans le contenu réel : la migration retire les fossiles des autres tables de butin.
+Elle arrive désactivée (`enabled: false`) et s'active dans l'admin, ou directement par la
+migration quand l'utilisateur le demande (Hoenn, Sinnoh). Une suite à surveiller après le
+déploiement va dans « À faire » (migration `0158_taches_sinnoh`).
 
 Ses zones suivent les règles des Pokémon évolués (`seed/expedition-rules.ts`) : ni troisième
 stade, ni Pokémon obtenu par évolution avec un objet ; une forme finale dans une seule zone de la
