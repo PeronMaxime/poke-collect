@@ -7,7 +7,8 @@ actions courantes.
 
 ## Fichiers
 
-- `BuildingsColumn.tsx` : la colonne (ordre, glisser-déposer, menu « Widgets »).
+- `BuildingsColumn.tsx` : la colonne (ordre, glisser-déposer, menu « Widgets ») ; fixe pendant que
+  la page défile, elle défile seule sous la souris quand elle dépasse la fenêtre.
 - `CenterTile.tsx`, `DaycareTile.tsx`, `IncubatorTile.tsx`, `MuseumTile.tsx`, `FarmTile.tsx` :
   une fenêtre chacune ; `tileParts.tsx` (cadre, en-tête, poignée), `tileIcons.tsx`.
 - `AssistantCard.tsx` : assistant d'un poste (talent, effet, choix) ; `BuildingParts.tsx` :
