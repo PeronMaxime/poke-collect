@@ -23,7 +23,7 @@ import { ZONE_WEATHER_CHANGE_CHANCE, seedZoneWeathers } from './weather';
  *   Après Mewtwo, les oiseaux de Galar : des fuyards, qui changent de zone de Kanto chaque heure.
  *
  * Les 151 espèces sont obtenables : rencontres, évolutions (niveau, pierres de la boutique, Câble
- * Link), fossiles restaurés au Musée et quêtes. Formes alternatives : Archipel Lointain, à part.
+ * Link), fossiles restaurés au Laboratoire et quêtes. Formes alternatives : Archipel Lointain, à part.
  */
 
 const SHORT_MIN_DURATION = 3;

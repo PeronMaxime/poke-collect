@@ -28,7 +28,7 @@ export const SORTS = {
 export type Sort = keyof typeof SORTS | 'stat';
 
 /** Règles d'une activité, en plus de celles du lieu, pour la sélection automatique. */
-export type AutoTeamLimits = Pick<AutoTeamRules, 'forbiddenTypes' | 'maxLevel'>;
+export type AutoTeamLimits = Pick<AutoTeamRules, 'forbiddenTypes' | 'maxLevel' | 'onlyTypes'>;
 
 /**
  * Choix de l'équipe parmi les Pokémon du joueur : disponibles (du Pokédex de la région du lieu,

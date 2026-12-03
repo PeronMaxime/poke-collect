@@ -7,6 +7,7 @@ import {
   claimedCompletionRewards,
 } from './completion';
 import type { GameContext } from './context';
+import { museumMoneyBonus } from './museum';
 import type { DexProgress } from './progress';
 
 /**
@@ -26,6 +27,8 @@ export interface ClaimedRewards {
   completionIds?: ReadonlySet<string>;
   /** Parcelles de la ferme achetées à la boutique ; absent : aucune. */
   farmPlots?: number;
+  /** Pages du Musée remplies (catégories), bonus acquis pour toujours ; absent : aucune. */
+  museumPages?: ReadonlySet<string>;
 }
 
 /** Espèces capturées (Pokédex normal) et capturées en version shiny (Pokédex shiny). */
@@ -38,6 +41,9 @@ export interface DexCatches {
   /** Formes capturées en version shiny (complétion chromatique des expéditions) ; absent : aucune. */
   caughtShinyFormIds?: ReadonlySet<number>;
 }
+
+/** Ce qui remplit une collection : espèces et formes capturées. */
+type CollectionCatches = Pick<DexCatches, 'caughtSpeciesIds' | 'caughtFormIds'>;
 
 /** Aucune récompense réclamée (nouveau joueur, tests). */
 export const NO_CLAIMS: ClaimedRewards = { collectionIds: new Set() };
@@ -78,7 +84,7 @@ export function dexProgress(
 /** Espèces (forme par défaut) et formes capturées d'une collection. */
 export function collectionProgress(
   collection: Collection,
-  progress: Pick<DexCatches, 'caughtSpeciesIds' | 'caughtFormIds'>,
+  progress: CollectionCatches,
 ): { caught: number; total: number; complete: boolean } {
   const speciesIds = [...new Set(collection.speciesIds)];
   const formIds = [...new Set(collection.formIds)];
@@ -100,7 +106,7 @@ export type RewardState = 'locked' | 'claimable' | 'claimed';
 /** État de la récompense d'une collection pour un joueur. */
 export function collectionState(
   collection: Collection,
-  progress: Pick<DexCatches, 'caughtSpeciesIds' | 'caughtFormIds'>,
+  progress: CollectionCatches,
   claimed: ClaimedRewards,
 ): RewardState {
   if (claimed.collectionIds.has(collection.id)) return 'claimed';
@@ -172,14 +178,15 @@ export type PlayerBonuses = Record<PermanentBonusType, number> & {
 export const NO_BONUSES: PlayerBonuses = { capture: 1, xp: 1, money: 1, shiny: 1 };
 
 /**
- * Bonus permanents d'un joueur : ceux des récompenses réclamées (additionnés par type), et les
- * bonus d'XP par région des complétions d'expédition.
+ * Bonus permanents d'un joueur : ceux des récompenses réclamées (additionnés par type), l'argent
+ * des pages remplies du Musée, et les bonus d'XP par région des complétions d'expédition.
  */
 export function playerBonuses(ctx: GameContext, claimed: ClaimedRewards): PlayerBonuses {
   const bonuses: PlayerBonuses = { ...NO_BONUSES };
   for (const reward of claimedRewardList(ctx, claimed)) {
     for (const b of reward.bonuses) bonuses[b.type] += b.percent / 100;
   }
+  if (claimed.museumPages) bonuses.money += museumMoneyBonus(ctx, claimed.museumPages);
   const regionXp: Record<string, number> = {};
   for (const { regionId, bonus } of claimedCompletionRegionBonuses(ctx, claimed)) {
     if (bonus.type === 'xp') regionXp[regionId] = (regionXp[regionId] ?? 0) + bonus.percent / 100;

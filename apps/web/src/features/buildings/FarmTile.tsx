@@ -19,7 +19,14 @@ import {
   useFarm,
   useInventory,
 } from '../../lib/queries';
-import { errorText, formatDuration, itemIcon, itemName, yieldRange } from '../../lib/labels';
+import {
+  errorText,
+  formatDuration,
+  itemIcon,
+  itemName,
+  stacksText,
+  yieldRange,
+} from '../../lib/labels';
 import { AssistantCircle } from './AssistantCard';
 import { LockIcon, SproutIcon } from './tileIcons';
 import {
@@ -178,11 +185,7 @@ export function FarmTile({ ctx }: { ctx: GameContext }) {
         </TileFooter>
         {harvested && (
           <p className="text-xs text-emerald-700 dark:text-emerald-400">
-            Récolte :{' '}
-            {harvested.harvested
-              .map((h) => `${h.quantity} × ${itemName(ctx, h.itemId)}`)
-              .join(', ')}
-            .
+            Récolte : {stacksText(ctx, harvested.harvested)}.
           </p>
         )}
         {error && <p className="text-xs text-red-600">{errorText(error)}</p>}

@@ -29,7 +29,7 @@ src/
     releases.ts       Le journal des nouveautés (`RELEASES`), lu par `ChangelogPage`
   features/           Les écrans du jeu, un dossier par domaine
     pages.ts          La liste des pages (une par onglet), chargées à la demande
-    expeditions/ pc/ battles/ dungeons/ daycare/ farm/ museum/ center/ quests/ shop/ bag/
+    expeditions/ pc/ battles/ dungeons/ daycare/ farm/ laboratory/ center/ underground/ quests/ shop/ bag/
     pokedex/ teams/ trainer/ guild/ wiki/
                       Un domaine : sa page `…Page.tsx`, ses dialogues et ses morceaux
     buildings/        Colonne des bâtiments (grand écran), assistants, pièces communes
@@ -43,18 +43,18 @@ public/               `sw.js`, `manifest.webmanifest`, icônes
 
 Tout passe par `lib/queries/` : un écran n'écrit aucune adresse de l'API.
 
-| Fichier                       | Contenu                                                           |
-| ----------------------------- | ----------------------------------------------------------------- |
-| `keys.ts`                     | Clés de cache, `refresh()` et les `refreshAfter…` par famille     |
-| `cache.ts`                    | Retouches du cache sans relire le serveur (`patchPokemon`…)       |
-| `clock.ts`                    | Heure locale envoyée au serveur, écart avec l'horloge du serveur  |
-| `player.ts`                   | Compte, profil, contenu du jeu, avancement, récompenses           |
-| `pokemon.ts`, `pokedex.ts`    | PC, étiquettes, équipes, Bonbons, évolutions ; Pokédex            |
-| `inventory.ts`, `shop.ts`     | Sac, coffres ; boutique                                           |
-| `expeditions.ts`, `combat.ts` | Expéditions ; dresseurs, donjons, légendaires                     |
-| `buildings.ts`                | Pension, couveuses, Musée, Ferme, Centre, assistants              |
-| `guild.ts`, `quests.ts`       | Guildes ; quêtes                                                  |
-| `trainers.ts`, `settings.ts`  | Fiche Dresseur, classements, autres joueurs ; notifications, bêta |
+| Fichier                       | Contenu                                                                 |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `keys.ts`                     | Clés de cache, `refresh()` et les `refreshAfter…` par famille           |
+| `cache.ts`                    | Retouches du cache sans relire le serveur (`patchPokemon`…)             |
+| `clock.ts`                    | Heure locale envoyée au serveur, écart avec l'horloge du serveur        |
+| `player.ts`                   | Compte, profil, contenu du jeu, avancement, récompenses                 |
+| `pokemon.ts`, `pokedex.ts`    | PC, étiquettes, équipes, Bonbons, évolutions ; Pokédex                  |
+| `inventory.ts`, `shop.ts`     | Sac, coffres, objets tenus ; boutique                                   |
+| `expeditions.ts`, `combat.ts` | Expéditions ; dresseurs, donjons, légendaires                           |
+| `buildings.ts`                | Pension, couveuses, Laboratoire, Ferme, Souterrains, Centre, assistants |
+| `guild.ts`, `quests.ts`       | Guildes ; quêtes                                                        |
+| `trainers.ts`, `settings.ts`  | Fiche Dresseur, classements, autres joueurs ; notifications, bêta       |
 
 1. Une lecture est un hook (`useExpeditions()`, `usePokemon()`…), qui appelle `api()` sous une clé
    de `keys`.

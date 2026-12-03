@@ -2,6 +2,7 @@ import type { Dungeon, DungeonDifficultySettings, TrainerPokemon, Weather } from
 import { STAT_NAMES } from '@poke/data';
 import type { Stats } from '@poke/data';
 import type { GameContext } from '../context';
+import { withHeldItem } from '../held-items';
 import { computeStats } from '../pokemon';
 import type { PokemonInstance } from '../pokemon';
 import { imposedWeather, weatherOrClear } from '../abilities';
@@ -152,7 +153,11 @@ export function buildCombatSetup(
   const typesOf = (list: readonly DungeonFighter[]) => [...new Set(list.flatMap((f) => f.types))];
   const baseTeam = team.map((m) => {
     const species = ctx.species(m.speciesId, m.formId)!;
-    return fighter(species, m, effectiveDungeonMove(species, m, m.move));
+    return withHeldItem(
+      ctx,
+      fighter(species, m, effectiveDungeonMove(species, m, m.move)),
+      m.heldItem,
+    );
   });
   const baseEnemies = [...arena.enemies];
   // Adversaires : premier talent de leur espèce (ou forme), si l'équilibrage l'active.

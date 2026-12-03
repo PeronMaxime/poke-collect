@@ -19,7 +19,7 @@ import {
 import type { PokemonRow } from './store';
 
 /**
- * Musée : le joueur y dépose un fossile (consommé), qui devient un Pokémon une fois la durée de
+ * Laboratoire : le joueur y dépose un fossile (consommé), qui devient un Pokémon une fois la durée de
  * restauration écoulée. Comme pour les œufs, le serveur décide de tout.
  */
 
@@ -39,7 +39,7 @@ export function toFossilRevivalDto(row: FossilRevivalRow): FossilRevivalDto {
   };
 }
 
-/** Fossiles encore au Musée (en restauration, ou restaurés mais pas récupérés). */
+/** Fossiles encore au Laboratoire (en restauration, ou restaurés mais pas récupérés). */
 export async function activeRevivals(db: Db, userId: string): Promise<FossilRevivalRow[]> {
   return db
     .select()
@@ -49,7 +49,7 @@ export async function activeRevivals(db: Db, userId: string): Promise<FossilRevi
 }
 
 /**
- * Dépose un fossile au Musée, à la première place libre (places débloquées) : l'assistant
+ * Dépose un fossile au Laboratoire, à la première place libre (places débloquées) : l'assistant
  * de cette place agit sur la restauration.
  */
 export async function depositFossil(
@@ -63,7 +63,7 @@ export async function depositFossil(
   await requireStartedProfile(db, userId);
   const effect = fossilEffect(ctx, itemId);
   if (!effect || !ctx.species(effect.speciesId)) throw new GameError(400, 'NOT_A_FOSSIL');
-  const places = await playerFacilityPlaces(db, ctx, userId, 'museum');
+  const places = await playerFacilityPlaces(db, ctx, userId, 'laboratory');
 
   return playerTransaction(db, userId, async (tx) => {
     const taken = new Set(
@@ -75,11 +75,11 @@ export async function depositFossil(
       ).map((r) => r.slot),
     );
     const slotIndex = Array.from({ length: places }, (_, i) => i).find((i) => !taken.has(i));
-    if (slotIndex === undefined) throw new GameError(409, 'MUSEUM_FULL');
+    if (slotIndex === undefined) throw new GameError(409, 'LABORATORY_FULL');
     if (!(await takeItems(tx, userId, itemId, 1))) {
       throw new GameError(409, 'ITEM_MISSING', { itemId });
     }
-    const helper = await assistantHolder(tx, userId, 'museum', slotIndex);
+    const helper = await assistantHolder(tx, userId, 'laboratory', slotIndex);
     const [row] = await tx
       .insert(fossilRevivals)
       .values({

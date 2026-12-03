@@ -10,7 +10,7 @@ export const notificationSettingsSchema = z.object({
   expeditions: z.boolean(),
   /** Œuf prêt à éclore. */
   eggs: z.boolean(),
-  /** Fossile restauré au Musée (absent des réglages enregistrés avant le Musée). */
+  /** Fossile restauré au Laboratoire (absent des réglages enregistrés avant le Laboratoire). */
   fossils: z.boolean().default(true),
 });
 

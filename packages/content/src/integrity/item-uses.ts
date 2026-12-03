@@ -37,11 +37,13 @@ function itemSourcesOutsideShop(content: GameContentData): Map<string, string[]>
 
 /**
  * Objets qu'un joueur peut obtenir : article actif de la boutique, butin, coffre, cadeau d'achat,
- * récompense ou inventaire de départ (sans regarder les conditions de déblocage).
+ * récompense, inventaire de départ ou Méga-Gemme d'un boss de donjon (sans regarder les
+ * conditions de déblocage).
  */
 export function obtainableItemIds(content: GameContentData): Set<string> {
   const ids = new Set(itemSourcesOutsideShop(content).keys());
   for (const e of content.shopEntries) if (e.enabled) ids.add(e.itemId);
+  for (const d of content.dungeons) if (d.gemItemId) ids.add(d.gemItemId);
   return ids;
 }
 

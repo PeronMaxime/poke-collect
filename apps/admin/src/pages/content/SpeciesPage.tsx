@@ -33,7 +33,7 @@ const STAT_SHORT = ['PV', 'Atq', 'Déf', 'AtqS', 'DéfS', 'Vit'];
 interface SpeciesLocation {
   zones: { zone: Zone; active: boolean }[];
   quests: Quest[];
-  /** Fossiles qui redonnent vie à l'espèce (ou à la forme) au Musée. */
+  /** Fossiles qui redonnent vie à l'espèce (ou à la forme) au Laboratoire. */
   fossils: Item[];
   starter: boolean;
   /** Rencontres spéciales (formes événementielles) et le Pokémon requis dans l'équipe. */

@@ -8,23 +8,23 @@ import { createRng } from './rng';
 import { shinyProbability } from './shiny';
 
 /**
- * Musée : un fossile déposé redonne vie à un Pokémon après la durée de son effet. Le Pokémon
+ * Laboratoire : un fossile déposé redonne vie à un Pokémon après la durée de son effet. Le Pokémon
  * se calcule à la restauration, à partir du seed tiré au dépôt.
  */
 
 export type FossilEffect = Extract<ItemEffect, { type: 'fossil' }>;
 
-/** Effet « fossile » de l'objet ; absent si l'objet ne se dépose pas au Musée. */
+/** Effet « fossile » de l'objet ; absent si l'objet ne se dépose pas au Laboratoire. */
 export function fossilEffect(ctx: GameContext, itemId: string): FossilEffect | undefined {
   return ctx.itemEffect(itemId, 'fossil');
 }
 
-const museumEnv = (helper: AbilityHolder | null | undefined): AbilityEnv => ({
-  activity: 'museum',
+const laboratoryEnv = (helper: AbilityHolder | null | undefined): AbilityEnv => ({
+  activity: 'laboratory',
   team: helper ? [helper] : [],
 });
 
-/** Durée de restauration d'un fossile, modifiée par le talent de l'assistant du Musée. */
+/** Durée de restauration d'un fossile, modifiée par le talent de l'assistant du Laboratoire. */
 export function restoreMinutes(
   ctx: GameContext,
   effect: Pick<FossilEffect, 'minutes'>,
@@ -32,13 +32,13 @@ export function restoreMinutes(
 ): number {
   return Math.max(
     1,
-    Math.round(effect.minutes * abilityMultiplier(ctx, museumEnv(helper), 'restoreTime')),
+    Math.round(effect.minutes * abilityMultiplier(ctx, laboratoryEnv(helper), 'restoreTime')),
   );
 }
 
 /**
  * Fossile restauré : généré comme un Pokémon sauvage (Charme Chroma compris), puis les talents
- * de l'assistant du Musée au dépôt (shiny, IV parfaits, talent caché, Synchro).
+ * de l'assistant du Laboratoire au dépôt (shiny, IV parfaits, talent caché, Synchro).
  */
 export function reviveFossil(
   ctx: GameContext,
@@ -52,7 +52,7 @@ export function reviveFossil(
   },
 ): PokemonInstance {
   const rng = createRng(input.seed);
-  const env = museumEnv(input.helper);
+  const env = laboratoryEnv(input.helper);
   const pokemon = generatePokemon(ctx, rng, input.speciesId, input.level, {
     shinyProbability: Math.min(
       1,

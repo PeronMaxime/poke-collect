@@ -3,26 +3,26 @@ import { slugSchema } from '@poke/content';
 import type { PokemonDto } from './pokemon';
 
 /**
- * Musée : fossiles à restaurer.
+ * Laboratoire : fossiles à restaurer.
  */
 
 export const depositFossilInputSchema = z.object({ itemId: slugSchema });
 
 export type DepositFossilInput = z.infer<typeof depositFossilInputSchema>;
 
-/** Fossile en cours de restauration au Musée. */
+/** Fossile en cours de restauration au Laboratoire. */
 export interface FossilRevivalDto {
   id: string;
   itemId: string;
   speciesId: number;
   formId: number | null;
-  /** Place du Musée. */
+  /** Place du Laboratoire. */
   slotIndex: number;
   startedAt: string;
   readyAt: string;
 }
 
-export interface MuseumResponse {
+export interface LaboratoryResponse {
   /** Fossiles restaurables en même temps. */
   slots: number;
   serverTime: string;

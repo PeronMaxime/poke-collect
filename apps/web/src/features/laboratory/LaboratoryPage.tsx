@@ -1,5 +1,5 @@
 /**
- * Onglet du Musée : places de restauration, fossiles du sac à déposer et où en trouver.
+ * Onglet du Laboratoire : places de restauration, fossiles du sac à déposer et où en trouver.
  */
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -18,7 +18,7 @@ import {
   shownPlaces,
   useAssistants,
   useInventory,
-  useMuseum,
+  useLaboratory,
   withdrawFossil,
 } from '../../lib/queries';
 import {
@@ -39,40 +39,43 @@ import {
 } from '../buildings/BuildingParts';
 import { HatchReveal } from '../daycare/HatchReveal';
 
-/** État de l'onglet du Musée : places, fossiles du sac, sites de fouille et actions. */
-function useMuseumPage({ ctx }: { ctx: GameContext }) {
+/** État de l'onglet du Laboratoire : places, fossiles du sac, sites de fouille et actions. */
+function useLaboratoryPage({ ctx }: { ctx: GameContext }) {
   const queryClient = useQueryClient();
-  const museum = useMuseum();
+  const laboratory = useLaboratory();
   const inventory = useInventory();
   const assistants = useAssistants();
   const now = useNow();
   const [revived, setRevived] = useState<ReviveFossilsResponse | null>(null);
 
   // Dépôt et annulation : fossile du sac. Réanimation : nouveaux Pokémon, donc Pokédex et quêtes.
-  const refreshMuseum = () => refresh(queryClient, keys.museum, keys.inventory);
+  const refreshLaboratory = () => refresh(queryClient, keys.laboratory, keys.inventory);
   const deposit = useMutation({
     mutationFn: (itemId: string) => depositFossil(itemId),
-    onSuccess: refreshMuseum,
+    onSuccess: refreshLaboratory,
   });
   const cancel = useMutation({
     mutationFn: (id: string) => withdrawFossil(id),
-    onSuccess: refreshMuseum,
+    onSuccess: refreshLaboratory,
   });
   const revive = useMutation({
     mutationFn: () => reviveFossils(),
     onSuccess: (data) => {
       setRevived(data);
-      return Promise.all([refreshMuseum(), refresh(queryClient, keys.pokemon, ...PROGRESS_KEYS)]);
+      return Promise.all([
+        refreshLaboratory(),
+        refresh(queryClient, keys.pokemon, ...PROGRESS_KEYS),
+      ]);
     },
   });
 
-  const data = museum.data;
-  const serverNow = now + serverOffset(data, museum.dataUpdatedAt);
+  const data = laboratory.data;
+  const serverNow = now + serverOffset(data, laboratory.dataUpdatedAt);
   const revivals = data?.revivals ?? [];
   const slots = data?.slots ?? 0;
   const shown = shownPlaces(slots, [
     ...revivals.map((r) => r.slotIndex),
-    ...assistantPlaces(assistants.data, 'museum'),
+    ...assistantPlaces(assistants.data, 'laboratory'),
   ]);
   const full = revivals.filter((r) => r.slotIndex < slots).length >= slots;
   const ready = revivals.filter((r) => Date.parse(r.readyAt) <= serverNow).length;
@@ -91,13 +94,13 @@ function useMuseumPage({ ctx }: { ctx: GameContext }) {
   return {
     ctx,
     queryClient,
-    museum,
+    laboratory,
     inventory,
     assistants,
     now,
     revived,
     setRevived,
-    refreshMuseum,
+    refreshLaboratory,
     deposit,
     cancel,
     revive,
@@ -115,12 +118,12 @@ function useMuseumPage({ ctx }: { ctx: GameContext }) {
   };
 }
 
-/** Ce qu'affichent les pièces de `MuseumPage`. */
-type MuseumPageModel = ReturnType<typeof useMuseumPage>;
+/** Ce qu'affichent les pièces de `LaboratoryPage`. */
+type LaboratoryPageModel = ReturnType<typeof useLaboratoryPage>;
 
-/** Musée : les fossiles trouvés en expédition y redeviennent des Pokémon, après un délai. */
-export function MuseumPage({ ctx }: { ctx: GameContext }) {
-  const m = useMuseumPage({ ctx });
+/** Laboratoire : les fossiles trouvés en expédition y redeviennent des Pokémon, après un délai. */
+export function LaboratoryPage({ ctx }: { ctx: GameContext }) {
+  const m = useLaboratoryPage({ ctx });
   const {
     revived,
     setRevived,
@@ -137,9 +140,9 @@ export function MuseumPage({ ctx }: { ctx: GameContext }) {
   return (
     <div className="space-y-5">
       <BuildingSection
-        id="museum.places"
-        title="Musée"
-        label="le Musée"
+        id="laboratory.places"
+        title="Laboratoire"
+        label="le Laboratoire"
         count={`${revivals.filter((r) => r.slotIndex < slots).length}/${slots}`}
         countTitle="Fossiles en restauration / places"
         actions={
@@ -153,8 +156,8 @@ export function MuseumPage({ ctx }: { ctx: GameContext }) {
         }
         intro={
           <>
-            Confie un fossile aux scientifiques du Musée : après quelques heures, il redevient un
-            Pokémon. Chaque place a son assistant : son talent agit sur le fossile qu’on y dépose
+            Confie un fossile aux scientifiques du Laboratoire : après quelques heures, il redevient
+            un Pokémon. Chaque place a son assistant : son talent agit sur le fossile qu’on y dépose
             (la première place libre).
           </>
         }
@@ -181,7 +184,7 @@ export function MuseumPage({ ctx }: { ctx: GameContext }) {
                 <span className="grid flex-1 place-items-center text-center text-sm">
                   {i < slots ? 'Place libre' : 'Place fermée'}
                 </span>
-                <AssistantCard ctx={ctx} post="museum" slot={i} closed={i >= slots} />
+                <AssistantCard ctx={ctx} post="laboratory" slot={i} closed={i >= slots} />
               </div>
             );
           })}
@@ -201,11 +204,11 @@ export function MuseumPage({ ctx }: { ctx: GameContext }) {
 }
 
 /** Fossiles du sac à déposer, et où en trouver. */
-function FossilsSection({ m }: { m: MuseumPageModel }) {
+function FossilsSection({ m }: { m: LaboratoryPageModel }) {
   const { ctx, deposit, full, fossils, digSites, pending } = m;
   return (
     <BuildingSection
-      id="museum.fossils"
+      id="laboratory.fossils"
       title="Tes fossiles"
       label="tes fossiles"
       count={fossils.reduce((n, s) => n + s.quantity, 0)}
@@ -243,7 +246,7 @@ function FossilsSection({ m }: { m: MuseumPageModel }) {
                 <button
                   className="btn-primary px-3 py-2"
                   disabled={full || pending}
-                  title={full ? 'Toutes les places du Musée sont occupées.' : undefined}
+                  title={full ? 'Toutes les places du Laboratoire sont occupées.' : undefined}
                   onClick={() => deposit.mutate(s.itemId)}
                 >
                   Déposer
@@ -325,7 +328,7 @@ function RevivalCard({
           </button>
         )}
       </div>
-      <AssistantCard ctx={ctx} post="museum" slot={revival.slotIndex} closed={closed} />
+      <AssistantCard ctx={ctx} post="laboratory" slot={revival.slotIndex} closed={closed} />
     </div>
   );
 }

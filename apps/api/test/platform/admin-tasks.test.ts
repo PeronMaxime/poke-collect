@@ -19,12 +19,14 @@ describe('tâches de suivi', () => {
     const call = await admin('suivi@example.com');
     const { status, body } = await call<AdminTaskDto[]>('GET', '/api/admin/tasks');
     expect(status).toBe(200);
-    expect(body.length).toBeGreaterThan(10);
-    expect(body.every((t) => t.doneAt === null)).toBe(true);
-    const dated = body.map((t) => t.dueOn).filter((d) => d !== null);
+    // Les migrations peuvent aussi clore une tâche d'une mise à jour précédente (0161).
+    const open = body.filter((t) => t.doneAt === null);
+    expect(open.length).toBeGreaterThan(10);
+    expect(body.slice(0, open.length)).toEqual(open);
+    const dated = open.map((t) => t.dueOn).filter((d) => d !== null);
     expect(dated).toEqual([...dated].sort());
-    expect(body.findIndex((t) => t.dueOn !== null)).toBeGreaterThan(
-      body.findLastIndex((t) => t.dueOn === null),
+    expect(open.findIndex((t) => t.dueOn !== null)).toBeGreaterThan(
+      open.findLastIndex((t) => t.dueOn === null),
     );
   });
 

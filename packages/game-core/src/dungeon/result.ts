@@ -8,6 +8,7 @@ import type { PlayerBonuses } from '../progression';
 import { abilityBonuses, abilityHappiness, scaledByAbility } from '../abilities';
 import type { AbilityEnv } from '../abilities';
 import { createRng } from '../rng';
+import { heldMoneyMultiplier } from '../held-items';
 import { simulateDungeon } from './simulation';
 import type { DungeonOutcome } from './state';
 import type { DungeonCommand, DungeonSetup } from './types';
@@ -121,7 +122,9 @@ export function resolveDungeonRun(ctx: GameContext, input: DungeonRunInput): Dun
     xpPerMember,
     team: applyTeamXp(ctx, input.team, xpPerMember, happiness, bonuses),
     knockedOut: input.team.filter((_, i) => state.hp[i] === 0).map((m) => m.id),
-    money: win ? Math.floor(dungeon.money * bonuses.money) : 0,
+    money: win
+      ? Math.floor(dungeon.money * bonuses.money * heldMoneyMultiplier(ctx, input.team))
+      : 0,
     loot: [...loot].map(([itemId, quantity]) => ({ itemId, quantity })),
     gemItemId,
     gemRoll,

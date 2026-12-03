@@ -203,6 +203,7 @@ describe('createGameContext', () => {
       'giratina-originel',
       'shaymin-celeste',
       'motisma',
+      'plaques-arceus',
       'artikodin-galar',
       'electhor-galar',
       'sulfura-galar',

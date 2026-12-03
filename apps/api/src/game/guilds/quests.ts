@@ -1,24 +1,28 @@
 import { and, eq, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
-import { guildMembers, guildQuestContributions, guildWeeklyQuests } from '@poke/db';
+import { guildMembers, guildQuestContributions, guildWeeklyQuests, users } from '@poke/db';
 import type { Db } from '@poke/db';
 import { CHEST_RARITY_LABELS, GUILD_QUEST_PERIODS } from '@poke/content';
 import type { ChestRarity, GuildQuestPeriod } from '@poke/content';
 import {
   drawGuildQuests,
+  guildActiveSince,
+  guildDrawMembers,
   guildObjectiveAmount,
   guildPeriod,
+  guildQuestsToUnlock,
   guildQuestTarget,
 } from '@poke/game-core';
-import type { GameContext, GuildActivity } from '@poke/game-core';
+import type { GameContext, GuildActivity, GuildDrawMembers } from '@poke/game-core';
 import type { AdminGuildQuestsResetResponse } from '@poke/shared';
-import { addItems } from '../store';
+import { addItems, playerProgress } from '../store';
 import { transaction } from '../tx';
 import { memberCount, membership, systemMessage } from './common';
 
 /**
  * Quêtes de guilde, du jour et de la semaine.
  *
- * Elles sont tirées au premier besoin de la période (graine enregistrée), avancées par les actions
+ * Elles sont tirées au premier besoin de la période (graine enregistrée, parmi les quêtes débloquées
+ * par les membres actifs : une quête de donjons attend que plusieurs aient ouvert les Donjons), avancées par les actions
  * des membres (`recordGuildActivity`, appelé par les autres domaines) et récompensées par des
  * coffres à la fin de la période (`settleGuildQuests`, tâche de fond).
  */
@@ -36,9 +40,37 @@ function questKey(quest: Pick<WeeklyQuestRow, 'guildId' | 'period' | 'week' | 's
 }
 
 /**
+ * Membres de la guilde au tirage : leur nombre et, pour chaque quête à débloquer, combien de membres
+ * actifs (vus ces `questActiveDays` derniers jours) remplissent sa condition. L'avancée n'est lue
+ * que s'il y a une telle quête, et seulement celle des membres actifs.
+ */
+async function drawMembers(
+  db: Db,
+  ctx: GameContext,
+  guildId: string,
+  now: Date,
+): Promise<GuildDrawMembers> {
+  const quests = guildQuestsToUnlock(ctx);
+  if (quests.length === 0)
+    return { count: await memberCount(db, guildId), active: 0, unlocked: {} };
+  const rows = await db
+    .select({ userId: guildMembers.userId, lastSeenAt: users.lastSeenAt })
+    .from(guildMembers)
+    .innerJoin(users, eq(users.id, guildMembers.userId))
+    .where(eq(guildMembers.guildId, guildId));
+  const since = guildActiveSince(ctx, now);
+  const active = await Promise.all(
+    rows
+      .filter((r) => r.lastSeenAt !== null && r.lastSeenAt >= since)
+      .map((r) => playerProgress(db, ctx, r.userId)),
+  );
+  return guildDrawMembers(ctx, rows.length, active, quests);
+}
+
+/**
  * Quêtes du jour ou de la semaine de la guilde, tirées à la première demande (objectif selon le
- * nombre de membres à ce moment). Deux tirages simultanés donnent les mêmes quêtes : le second
- * est ignoré.
+ * nombre de membres à ce moment, quêtes selon l'avancée des membres actifs). Deux tirages simultanés donnent les
+ * mêmes quêtes : le second est ignoré. `members` n'est appelé qu'en cas de tirage.
  */
 async function periodQuests(
   db: Db,
@@ -46,6 +78,7 @@ async function periodQuests(
   guildId: string,
   kind: GuildQuestPeriod,
   now: Date,
+  members: () => Promise<GuildDrawMembers>,
 ): Promise<WeeklyQuestRow[]> {
   const period = guildPeriod(kind, now);
   const where = and(
@@ -59,7 +92,7 @@ async function periodQuests(
     .where(where)
     .orderBy(guildWeeklyQuests.slot);
   if (rows.length > 0) return rows;
-  const draws = drawGuildQuests(ctx, guildId, kind, period.id, await memberCount(db, guildId));
+  const draws = drawGuildQuests(ctx, guildId, kind, period.id, await members());
   if (draws.length === 0) return [];
   await db
     .insert(guildWeeklyQuests)
@@ -68,16 +101,21 @@ async function periodQuests(
   return db.select().from(guildWeeklyQuests).where(where).orderBy(guildWeeklyQuests.slot);
 }
 
-/** Quêtes en cours de la guilde : celles du jour, puis celles de la semaine. */
+/**
+ * Quêtes en cours de la guilde : celles du jour, puis celles de la semaine. Les membres ne sont
+ * lus qu'une fois, même quand les deux périodes se tirent ensemble.
+ */
 export async function currentQuests(
   db: Db,
   ctx: GameContext,
   guildId: string,
   now: Date,
 ): Promise<WeeklyQuestRow[]> {
+  let members: Promise<GuildDrawMembers> | undefined;
+  const drawn = () => (members ??= drawMembers(db, ctx, guildId, now));
   const quests: WeeklyQuestRow[] = [];
   for (const kind of GUILD_QUEST_PERIODS) {
-    quests.push(...(await periodQuests(db, ctx, guildId, kind, now)));
+    quests.push(...(await periodQuests(db, ctx, guildId, kind, now, drawn)));
   }
   return quests;
 }

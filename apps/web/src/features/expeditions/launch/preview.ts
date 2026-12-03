@@ -35,9 +35,6 @@ export function formatChance(p: number): string {
   return pct < 1 ? '< 1 %' : `${Math.round(pct)} %`;
 }
 
-/** Première lettre en majuscule. */
-export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
 /** Durée courte lisible, donnée en minutes : « 30 s », « 3 min », « 3 min 30 s ». */
 export function formatShortMinutes(minutes: number): string {
   const seconds = Math.round(minutes * 60);

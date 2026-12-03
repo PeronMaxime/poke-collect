@@ -118,6 +118,23 @@ export interface DungeonFighter {
   enrage?: { hpFraction: number; percent: number };
   /** Effets de talent en donjon ; absent = aucun. */
   traits?: DungeonTraits;
+  /**
+   * Objet tenu à bonus (`withHeldItem`) : ses bonus de dégâts et de critique, que la neutralisation
+   * d'un talent ne retire pas (sa Vitesse est déjà dans `stats`). Absent = aucun (combats antérieurs
+   * compris).
+   */
+  held?: {
+    itemId: string;
+    level: number;
+    damage?: DamageModifier[];
+    /** Points ajoutés à la chance de coup critique (0,2 = +20 points). */
+    critChance?: number;
+    /**
+     * Restes : part de ses PV max (`hpShare`) rendue toutes les `everyMs` ms du combat (aux
+     * multiples de `everyMs` depuis le départ), tant qu'il est au combat.
+     */
+    regen?: { fraction: number; everyMs: number };
+  };
   /** Statistiques sans ses propres talents (talent neutralisé) ; absent = `stats`. */
   baseStats?: Stats;
   /**

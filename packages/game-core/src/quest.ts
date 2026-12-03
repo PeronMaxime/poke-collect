@@ -281,8 +281,16 @@ export function questStatus(
 }
 
 /**
- * Pokémon offert par une quête : généré comme un Pokémon sauvage, puis `perfectIvs` statistiques
- * tirées au hasard passent à 31. L'ordre des tirages est figé (seeds reproductibles).
+ * Niveau du Pokémon offert par une quête, une fois capturé : celui de son combat légendaire (le
+ * joueur capture le Pokémon qu'il a combattu) ; un fuyard, sans combat, garde celui de la récompense.
+ */
+export const questPokemonLevel = (reward: QuestPokemon): number =>
+  reward.roaming === null ? (reward.battle.level ?? reward.level) : reward.level;
+
+/**
+ * Pokémon offert par une quête : généré comme un Pokémon sauvage au niveau de `questPokemonLevel`,
+ * puis `perfectIvs` statistiques tirées au hasard passent à 31. L'ordre des tirages est figé
+ * (seeds reproductibles).
  */
 export function generateQuestPokemon(
   ctx: GameContext,
@@ -290,7 +298,7 @@ export function generateQuestPokemon(
   reward: QuestPokemon,
   shinyProbability: number,
 ): PokemonInstance {
-  const pokemon = generatePokemon(ctx, rng, reward.speciesId, reward.level, {
+  const pokemon = generatePokemon(ctx, rng, reward.speciesId, questPokemonLevel(reward), {
     shinyProbability,
     formId: reward.formId,
   });

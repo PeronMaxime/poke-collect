@@ -45,7 +45,8 @@ export function useEvolutionActions(
     const newEntries = data.newSpeciesIds.length > 0 || data.newFormIds.length > 0;
     return refresh(
       queryClient,
-      ...(data.consumedItemId ? [keys.inventory] : []),
+      ...(data.consumedItemId || data.returnedHeldItemId ? [keys.inventory] : []),
+      ...(data.returnedHeldItemId ? [keys.heldItems] : []),
       ...(newEntries ? PROGRESS_KEYS : []),
     );
   };

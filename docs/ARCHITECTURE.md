@@ -133,6 +133,9 @@ graine), **attendre** (rien ne tourne), **réclamer** (calculer, appliquer).
   comptes est relu en base au plus toutes les 30 s (`AccountStatusCache`, `game/moderation.ts`) :
   c'est aussi ce qui ferme le jeu à un compte supprimé dont le cookie de session est encore en
   cache.
+- Un joueur signale un dresseur ou un message de sa guilde (`game/reports.ts`, table
+  `player_reports`, avec une copie du message) ; l'admin les traite dans Modération →
+  Signalements.
 
 ## 4. Le contenu du jeu
 
@@ -201,7 +204,7 @@ Postgres (en CI).
 
 `PlayerSettler` (`apps/api/src/game/settle.ts`) est appelé avant chaque requête de jeu
 (`requireUser`). Il rattrape ce qui s'est terminé pendant l'absence du joueur : combat ou donjon
-fini, places de pension ou du Musée fermées, Balls des expéditions en cours. Il ne touche pas la
+fini, places de pension ou du Laboratoire fermées, Balls des expéditions en cours. Il ne touche pas la
 base tant qu'il n'y a rien à faire : la prochaine échéance de chaque joueur est gardée en mémoire.
 
 Beaucoup d'états sont de plus calculés **à la lecture** plutôt qu'enregistrés : œufs pondus

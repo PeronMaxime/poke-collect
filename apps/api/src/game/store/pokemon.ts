@@ -9,6 +9,7 @@ import {
   pokemonTags,
   trainerRuns,
   legendaryBattles,
+  undergroundDigs,
 } from '@poke/db';
 import type { Db } from '@poke/db';
 import { isHealing, lineageId, NO_ABILITY, transferCandies } from '@poke/game-core';
@@ -16,14 +17,14 @@ import type { GameContext, PokemonInstance, TeamMember } from '@poke/game-core';
 import type { PokemonActivity, PokemonDto, PokemonOrigin, UpdatePokemonInput } from '@poke/shared';
 import { countSpecies } from '../capture-stats';
 import { GameError } from '../errors';
-import { addItems } from './inventory';
+import { addHeldItems, addItems } from './inventory';
 
 /**
  * Les Pokémon d'un joueur : lecture du PC, création (capture, éclosion, starter), disponibilité
  * et transfert.
  *
  * Un Pokémon est **occupé** tant qu'il est en expédition, en combat, en donjon, à la pension, au
- * Centre ou assistant d'un bâtiment (`pokemonActivities`) : `assertAvailable` refuse alors de
+ * Centre, dans les souterrains ou assistant d'un bâtiment (`pokemonActivities`) : `assertAvailable` refuse alors de
  * l'engager ailleurs. Le transfert le supprime et rend des Bonbons de sa lignée.
  */
 
@@ -52,7 +53,23 @@ export function toInstance(row: PokemonRow): TeamMember {
     isShiny: row.isShiny,
     gender: row.gender,
     happiness: row.happiness,
+    heldItem: heldItemOf(row),
   };
+}
+
+/** Attaque de donjon enregistrée, oubliée si la nouvelle forme n'a plus son type. */
+export function keptDungeonMove(
+  ctx: GameContext,
+  row: Pick<PokemonRow, 'speciesId' | 'dungeonMove'>,
+  formId: number | null,
+) {
+  const types = ctx.species(row.speciesId, formId)?.types ?? [];
+  return row.dungeonMove && types.includes(row.dungeonMove.type) ? row.dungeonMove : null;
+}
+
+/** Objet tenu à bonus du Pokémon et son niveau, ou null. */
+export function heldItemOf(row: Pick<PokemonRow, 'heldItemId' | 'heldItemLevel'>) {
+  return row.heldItemId ? { itemId: row.heldItemId, level: row.heldItemLevel ?? 1 } : null;
 }
 
 /** Le Pokémon tel que le jeu le reçoit ; `activity` dit ce qui l'occupe (null : disponible). */
@@ -75,6 +92,7 @@ export function toPokemonDto(row: PokemonRow, activity: PokemonActivity | null =
     tagIds: row.tagIds,
     dungeonMove: row.dungeonMove,
     megaStone: row.megaStone,
+    heldItem: heldItemOf(row),
   };
 }
 
@@ -127,14 +145,14 @@ export async function insertPokemon(
 }
 
 /**
- * Pokémon occupés (expédition, combat ou donjon non réclamé, pension) et leur activité. Un Pokémon
- * occupé ne peut pas être engagé ailleurs, ni transféré.
+ * Pokémon occupés (expédition, combat ou donjon non réclamé, pension, souterrains, assistant) et
+ * leur activité. Un Pokémon occupé ne peut pas être engagé ailleurs, ni transféré.
  */
 export async function pokemonActivities(
   db: Db,
   ownerId: string,
 ): Promise<Map<string, PokemonActivity>> {
-  const [running, battles, legendary, pensions, runs, helpers] = await Promise.all([
+  const [running, battles, legendary, pensions, runs, helpers, digs] = await Promise.all([
     db
       .select({ team: expeditions.team })
       .from(expeditions)
@@ -156,6 +174,10 @@ export async function pokemonActivities(
       .from(dungeonRuns)
       .where(and(eq(dungeonRuns.ownerId, ownerId), isNull(dungeonRuns.claimedAt))),
     db.select({ id: assistants.pokemonId }).from(assistants).where(eq(assistants.ownerId, ownerId)),
+    db
+      .select({ team: undergroundDigs.team })
+      .from(undergroundDigs)
+      .where(and(eq(undergroundDigs.ownerId, ownerId), isNull(undergroundDigs.claimedAt))),
   ]);
   const activities = new Map<string, PokemonActivity>();
   for (const r of running) for (const id of r.team) activities.set(id, 'expedition');
@@ -165,6 +187,7 @@ export async function pokemonActivities(
     for (const id of [p.a, p.b]) if (id) activities.set(id, 'daycare');
   }
   for (const h of helpers) activities.set(h.id, 'assistant');
+  for (const d of digs) for (const id of d.team) activities.set(id, 'underground');
   return activities;
 }
 
@@ -191,7 +214,7 @@ export async function assertAvailable(
 }
 
 /**
- * Supprime des Pokémon du joueur contre des Bonbons de lignée (Méga-Gemmes tenues rendues au sac,
+ * Supprime des Pokémon du joueur contre des Bonbons de lignée (Méga-Gemmes et objets tenus rendus,
  * transferts comptés par espèce), sans vérification : à l'appelant de s'assurer qu'ils peuvent
  * partir (transfert du PC, transfert automatique au retour d'expédition). À appeler dans une
  * transaction : si un Pokémon a déjà disparu (transfert simultané), lève `POKEMON_NOT_FOUND`.
@@ -243,6 +266,11 @@ export async function transferRows(
     db,
     ownerId,
     rows.flatMap((r) => (r.megaStone ? [{ itemId: r.megaStone, quantity: 1 }] : [])),
+  );
+  await addHeldItems(
+    db,
+    ownerId,
+    rows.flatMap((r) => heldItemOf(r) ?? []),
   );
   const transferred = new Map<number, number>();
   for (const r of rows) transferred.set(r.speciesId, (transferred.get(r.speciesId) ?? 0) + 1);

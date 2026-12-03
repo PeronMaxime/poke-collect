@@ -12,6 +12,7 @@ const NONE: TabCounts = {
   koWaiting: 0,
   fossilsReady: 0,
   berriesReady: 0,
+  digsReady: 0,
   questsReady: 0,
   shopNew: 0,
   rewardsReady: 0,
@@ -94,8 +95,9 @@ describe('lockedTabsOf', () => {
       battles: undefined,
       daycare: undefined,
       quests: undefined,
-      museum: undefined,
+      laboratory: undefined,
       farm: undefined,
+      underground: undefined,
       dungeons: undefined,
     });
     expect(locked.size).toBe(0);

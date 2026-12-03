@@ -11,6 +11,7 @@ import type {
   GuildRole,
   GuildSearchResponse,
   GuildStateResponse,
+  ReportMessageInput,
 } from '@poke/shared';
 import { api } from '../api';
 import { keys } from './keys';
@@ -92,3 +93,7 @@ export const postGuildMessage = (body: string) =>
 /** Supprime un message de la discussion. */
 export const deleteGuildMessage = (id: string) =>
   api(`/api/guild/messages/${id}`, { method: 'DELETE' });
+
+/** Signale un message d'un autre membre à la modération (rien à recharger : rien ne change). */
+export const reportGuildMessage = (id: string, input: ReportMessageInput) =>
+  api(`/api/guild/messages/${id}/report`, { method: 'POST', json: input });

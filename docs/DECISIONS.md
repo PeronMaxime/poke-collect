@@ -409,8 +409,33 @@ dans le cookie de session, gardé 5 min) coupe l'accès tout de suite dans ce pr
 après dans un autre.
 
 **Prix.** Une lecture de `users` par joueur et par tranche de 30 s. Un suspendu peut créer un autre
-compte : la suspension vise un compte, pas une personne. Pas de bouton « Signaler » côté joueurs :
-un abus se découvre en le voyant, ou par e-mail.
+compte : la suspension vise un compte, pas une personne. Les joueurs signalent eux-mêmes un abus
+depuis le 26 novembre (voir « Signalements des joueurs », ci-dessous).
+
+## Signalements des joueurs : copie de ce qui a été vu, limités, traités dans l'admin
+
+**Choix.** Un joueur signale un dresseur depuis sa fiche (`POST /api/trainers/:name/report`) ou
+un message de la discussion de sa guilde (`POST /api/guild/messages/:id/report`) : un motif dans
+une liste fermée (`REPORT_REASONS`, sans le nom ni la triche pour un message), et un contexte
+libre facultatif. Le signalement copie le nom du dresseur visé et, pour un message, son texte, sa
+date et le nom de la guilde (`player_reports`) : la modération lit ce que le joueur a vu, même
+après une suppression, la purge des 90 jours ou un renommage. Un seul signalement ouvert par
+joueur sur le même dresseur ou le même message (409 `ALREADY_REPORTED`), au plus 10 par 24 h
+glissantes (429 `REPORT_LIMIT_REACHED`), comptés en base dans la transaction du joueur. La page
+Modération → Signalements les liste (à traiter, traités), ouvre la fiche du joueur visé et
+supprime le message ; traiter, classer sans suite ou rouvrir est journalisé
+(`moderation.report_update`), avec une note.
+
+**Pourquoi.** Avec la discussion des guildes, un abus ne se voit plus en passant : il faut que
+ceux qui le subissent puissent le dire, sans quitter le jeu. Garder une copie évite qu'un auteur
+efface la preuve en supprimant son message. Le joueur n'apprend pas la suite et la personne
+signalée ne sait pas qui l'a signalée.
+
+**Prix.** La limite de 10 par jour est une constante du serveur (`game/reports.ts`), pas un
+réglage du contenu : c'est un garde-fou contre les abus, pas une règle de jeu. Rien ne prévient
+l'exploitant d'un nouveau signalement : le nombre à traiter est en tête de la page (suivi dans
+« À faire »). Un texte copié reste en base après la purge de la discussion, jusqu'à la
+suppression du signalement (aucune pour l'instant).
 
 ## Débit : budgets par route lourde et pour les écritures, discussion limitée en base
 
@@ -539,4 +564,309 @@ Sinnoh (migration `0157_sinnoh`, 24 nov.) suit Hoenn : même courbe de PE, de ni
   réveillent.
 - **Pas d'objet d'évolution dans le butin** : les espèces qui n'évoluent qu'avec un objet tenu
   (Dimoret, Scorvol, Rhinastoc, Élekable, Maganon, Porygon-Z, Noctunoir) attendent une mécanique
-  d'obtention à venir ; elles sont notées dans « À faire ».
+  d'obtention à venir ; elles sont notées dans « À faire ». Elles l'ont depuis : les souterrains (ci-dessous).
+
+## Souterrains : les objets d'évolution s'obtiennent en y creusant, zone après zone
+
+**Choix.** Un bâtiment, ouvert avec Sinnoh (`tabUnlocks.underground`, migrations 0159-0160, 25
+nov.) : le joueur envoie de 1 à 3 Pokémon Sol dans **l'unique galerie** pour la durée de son choix
+(1 à 24 h). Pendant la fouille, ils descendent de zone en zone, une par palier d'objets
+(`undergroundZones`) : Galeries les 2 premières heures, Profondeurs de 2 h à 10 h, Cœur de la Terre
+au-delà (0163, 26 nov.). Chaque Pokémon donne un coup de pioche par heure (`digMinutes`), qui ne tire
+que dans la table de la zone où il est à ce moment (`zoneDigCounts`) : toutes les pierres dans les
+Galeries (les rares un peu moins souvent, 0162), les objets d'évolution à tenir au Cœur de la
+Terre ; les Profondeurs attendaient de nouveaux objets (ce sont depuis les objets tenus à bonus,
+ci-dessous). Le butin se calcule à la réclamation, avec la graine et
+la version de contenu du départ, comme une expédition. Rappelés avant la fin, les Pokémon rentrent
+**sans rien** (sauf avec Roc Solide : voir les talents des souterrains, ci-dessous) ; une fouille terminée ne se rappelle plus, elle se réclame. Un palier peut avoir une
+condition (`unlock`), figée au départ dans `tier_ids` : c'est ainsi que les objets des régions à
+venir s'ajouteront, dans une zone ouverte par leur région ; une zone fermée ne rapporte rien (les
+Pokémon y passent quand même). Les objets déjà trouvés dans des zones d'expédition y restent.
+
+**Pourquoi.** Les espèces de Sinnoh qui évoluent avec un objet tenu n'avaient aucune source, et le
+butin des zones les avait volontairement perdues (0142). Une source à part, réglable par zone,
+donne la main sur leur rareté sans toucher l'équilibrage des expéditions. Des zones traversées
+plutôt que des paliers cumulés : la durée choisie dit vraiment où l'on va (une fouille courte pour
+les pierres, une longue pour les objets tenus), et l'avancement se lit sur la barre. Une seule
+galerie (0164 retire son numéro et le réglage du nombre de galeries) : la fouille prend toute la
+largeur de l'onglet pour montrer où en sont les Pokémon. Le rappel sans rien évite de lancer 24 h
+« pour voir » et de rappeler dès qu'un objet tombe (le butin n'est pas connu avant la fin, de
+toute façon).
+
+**Prix.** Les chances de départ (2 %, 1,5 %, 0,6 % par coup) sont posées sans simulation : à
+surveiller (« À faire »), d'autant que les pierres ne profitent plus que de 6 coups de pioche au
+plus par fouille (deux heures, trois Pokémon), quelle qu'en soit la durée. La Pierre Ovale n'y est
+pas, pour garder Leveinard au Parc Safari. Pas encore de notification de fin de fouille.
+
+## Talents des souterrains : des talents de Pokémon Sol, des bonus figés au départ
+
+**Choix.** Cinq talents existants reçoivent un effet de fouille en plus de leurs effets
+(migrations 0169-0170, 26 nov.), choisis parce que seuls des Pokémon Sol les ont, ou presque :
+Piège Sable (cadence +33 %, `digRate`, pour lui seul), Voile Sable (cadence +10 %), Ruée Sable
+(descente +50 %, `digDescent`, pour l'équipe), Force Sable (descente +10 %), Roc Solide (brique
+`keepDigOnRecall` : rappelée avant la fin, la fouille rapporte ce qu'elle a trouvé sur les minutes
+entières écoulées). La cadence divise l'intervalle entre deux coups de pioche du Pokémon ; la
+descente divise la durée d'entrée de chaque zone, arrondie à la minute supérieure (+50 % : 2 h →
+1 h 20). Les descentes s'additionnent **sans plafond** (trois Sablaireau : +150 %, le Cœur de la
+Terre en 4 h). Les bonus sont **figés au départ** (`underground_digs.bonuses`, calculés par
+`digBonuses`) ; une fouille partie avant n'en a aucun (colonne à `null`).
+
+**Pourquoi.** Des paramètres à part plutôt que `lootRolls` : ajouter les souterrains à ce dernier
+aurait donné un bonus de fouille à Ramassage, Glue ou Œil Composé sans qu'on le décide. Le cumul
+sans plafond est voulu : réunir trois porteurs d'un talent caché (Patch Talent) est un
+investissement. Figer les bonus garde le résultat recalculé à la réclamation identique à l'aperçu
+du départ, même si le talent ou son réglage change entre-temps. Sans bonus, le calcul et l'ordre
+des tirages sont ceux d'avant : les fouilles en cours au déploiement rapportent la même chose.
+
+**Prix.** Roc Solide affaiblit la raison du rappel sans rien (lancer 24 h « pour voir ») : c'est le
+bonus qu'il apporte. La cadence n'est pas un nombre rond de minutes (+33 % : environ 45 min).
+
+## Objets tenus : un emplacement à part, cinq niveaux, 20 exemplaires pour le maximum
+
+**Choix.** Un Pokémon tient un objet à bonus (effet `heldBonus`, migrations 0165-0166, 26 nov.)
+**en plus** d'une Méga-Gemme ou d'un objet de forme : deux colonnes de `pokemon`, `mega_stone` et
+`held_item_id`/`held_item_level`. Un objet trouvé est au niveau 1 ; l'améliorer consomme des
+exemplaires identiques **au niveau 1** (`balance.heldItems.upgradeCosts`, 2, 4, 5 puis 8 : cinq
+niveaux, 20 exemplaires en tout pour le niveau 5). Le bonus de l'effet est celui du niveau maximal ;
+chaque niveau en donne une part égale (+4 % par niveau pour un objet de type). Les exemplaires au
+niveau 1 restent dans `inventory`, les exemplaires améliorés qu'aucun Pokémon ne tient vont dans
+`held_item_stock` (une ligne par objet et par niveau) : ils sont interchangeables, une quantité
+suffit. 27 objets : un par type sans les encens (la Peau Métal, déjà objet d'évolution, sert aux
+deux), Bandeau Muscle, Lunettes Sages, Ceinture Pro, Vive Griffe, Lentilscope, Œuf Chance, Pièce
+Rune, Grelot Zen et les Restes (ajoutés le 27 nov.). Ils ne se trouvent qu'au palier 2 des souterrains
+(2 % chacun par coup) : les objets de type dans les Profondeurs, les autres dans les Cavernes
+Oubliées (0189).
+
+**Où les bonus jouent.**
+
+- Dégâts, Vitesse, critique : dans les **combats en temps réel** (donjons, dresseurs, légendaires),
+  figés dans la mise en place (`withHeldItem`, avant les talents). Le bonus de dégâts est un facteur
+  à part (`held` de `DungeonFighter`) : neutraliser un talent (Gaz Inhibiteur) ne le retire pas. La
+  PE et les expéditions ne changent pas : les objets décrivent des attaques, qu'une expédition n'a
+  pas.
+- Lentilscope : **+20 points** au taux de critique (6,25 % → 26,25 %), pas × 1,2 (7,5 %, invisible).
+- Restes (bonus `hpRegen`, 0179, 27 nov., demande de l'exploitant) : 1/16 des PV max toutes les
+  5 s au niveau maximal (`percent` 6,25 et `intervalSeconds` 5 sur l'effet). Le soin tombe aux
+  multiples de l'intervalle depuis le départ, pour le Pokémon au combat à cet instant : une horloge
+  fixe, comme les pertes de statut, que rappeler le Pokémon ne remet pas à zéro (sinon des
+  changements rapprochés le priveraient de soin). À instant égal, il passe après les attaques et
+  les pertes de statut ; rien à pleins PV. L'intervalle est sur l'effet, pas dans l'équilibrage :
+  l'objet se décrit seul (« toutes les 5 s ») et un autre objet de soin pourrait avoir le sien.
+- Œuf Chance : toute l'XP gagnée par le porteur (expéditions, combats, pension), pas les Super
+  Bonbons ni les Bonbons de lignée, qui donnent des niveaux. Grelot Zen : tous les gains de bonheur
+  (Baie Grena comprise), les pertes ne changent pas. Pièce Rune : l'argent des combats (dresseurs,
+  donjons), la meilleure de l'équipe seulement.
+- Ces trois-là se lisent **au résultat** sur l'objet tenu à ce moment ; un Pokémon occupé ne peut ni
+  changer d'objet ni l'améliorer (`POKEMON_BUSY`), pour que le résultat ne dépende pas d'un
+  changement en cours de route.
+
+**Un objet de type ne va qu'à un Pokémon de ce type** (demande de l'exploitant, 26 nov.) :
+`canHoldItem` refuse le Charbon à Pikachu ; la fiche ne le propose pas et le serveur répond
+`CANNOT_HOLD_ITEM`. Les types comptés sont ceux de la forme durable (Raichu d'Alola tient la
+Cuillère Tordue) ; une forme qui vient de ce que le Pokémon tient (Méga-Évolution, objet de forme,
+Arceus avec une Plaque) compte pour les types de son espèce, puisqu'elle part avec l'objet : sinon
+Dracaufeu Méga X garderait son Croc Dragon une fois redevenu Feu/Vol. Une évolution qui fait perdre
+le type rend l'objet au joueur (`returnedHeldItemId`, Évoli → Aquali avec un Mouchoir Soie), dit à
+l'écran de l'évolution ; refuser l'évolution aurait bloqué une lignée pour un objet qui se reprend.
+Les objets sans type (Vive Griffe, Œuf Chance…) vont à tous.
+
+**Pourquoi.** Un emplacement à part : les Méga-Gemmes fixent une forme, les objets tenus donnent un
+bonus ; les mêler aurait fait choisir entre Méga-Évolution et objet. Peu de niveaux et un total fixe
+(demande de l'exploitant : 20 exemplaires pour le maximum) gardent l'amélioration lisible ; les coûts
+croissants récompensent d'abord le premier niveau. Les coûts sont du contenu : en retirer un
+ramène les objets au-delà au nouveau maximum (`heldBonusPercent` plafonne), sans rien écrire.
+
+**Prix.** La chance de 2 % (environ 12 objets par fouille complète, répartis sur 26) est posée sans
+simulation : à surveiller (« À faire »). Les joueurs qui n'ont pas Sinnoh n'y ont pas accès.
+
+## Multi-Type : la Plaque change la forme d'Arceus, pas seulement son type
+
+**Choix.** Le talent d'Arceus (brique `heldItemType`, migration 0167, 26 nov.) lui fait prendre le
+type de la Plaque qu'il tient : une Plaque est un objet tenu à bonus (+20 % au type, dans
+l'emplacement `held_item_id`) qui porte en plus l'effet `typeChange`. Donner ou reprendre l'objet
+(et débloquer le talent avec une Pilule) **écrit la forme** du type dans `pokemon.form_id` (Arceus
+Feu, l'une des formes PokéAPI d'un seul type), enregistrée au Pokédex ; sans Plaque, forme normale.
+L'attaque suit les types de la forme, comme pour tout Pokémon (`effectiveDungeonMove`). Les deux
+modificateurs d'attente de Multi-Type (+15 % de dégâts infligés, −10 % subis) sont retirés s'ils
+n'avaient pas été retouchés.
+
+**Arceus seul tient une Plaque** (demande de l'exploitant) : `canHoldItem` réserve un objet à
+`typeChange` aux espèces dont un talent possible a la brique, même avant que la Pilule débloque ce
+talent. Les autres Pokémon ne voient pas les Plaques dans la liste des objets à tenir de leur fiche,
+et le serveur les refuse (`CANNOT_HOLD_ITEM`). La règle part du talent plutôt que du numéro
+d'Arceus : un autre talent du même genre (Système Alpha de Silvallié) suivrait sans code. Les 17
+Plaques (0168, 26 nov. ; ni Renouveau ni Légende, propres à Légendes Pokémon : Arceus) sont
+épiques, revendues 3 000 ₽ ; elles se trouvent dans les Strates Originelles des souterrains
+(ci-dessous).
+
+**Pourquoi.** Le type d'un Pokémon se lit partout à partir de sa forme (`ctx.species(id, formId)` :
+affinités des zones, combats, faiblesses, wiki, sprite). Calculer le type à la volée aurait demandé
+de passer l'objet tenu à chacun de ces endroits ; écrire la forme au moment où l'objet change, comme
+pour une Méga-Gemme, ne touche qu'aux trois actions qui la changent et rend les formes d'Arceus
+trouvables (collections). Un Pokémon occupé ne peut pas changer d'objet : sa forme ne bouge pas en
+cours d'activité.
+
+## Souterrains par paliers : un parcours choisi au départ, les Plaques d'Arceus au palier 3
+
+**Choix.** Les souterrains se descendent **par paliers** (migrations 0173-0177, 26 nov.) : chaque
+zone a son palier (`tier.level` : Galeries 1, Profondeurs 2, Cœur de la Terre et Strates
+Originelles 3), et toutes les zones d'un palier ont la même durée d'entrée. Au départ d'une
+fouille, le joueur choisit **une zone par palier**, son parcours, en la touchant dans l'arbre
+des zones de la fenêtre de départ (les paliers de haut en bas, un tunnel relie les zones choisies
+depuis l'entrée, et la durée se règle à l'ascenseur, à droite : plus la fouille est longue, plus
+la cabine descend ; 3 déc., à la place du cylindre de chaque palier sur la barre horizontale ;
+la section « Zones et objets » de l'onglet, qui le gardait, est retirée le même jour : la fenêtre
+de départ montre déjà les objets de chaque zone ; sur téléphone, les zones d'un
+palier s'empilent, une par ligne, pour que leur nom se lise en entier) ; la première zone
+d'un palier est celle par défaut (`digRoute`). Le parcours est enregistré complet avec la fouille
+(`underground_digs.route`), comme les zones ouvertes et les bonus. Le serveur refuse une zone
+fermée (sauf la zone par défaut, traversée sans rien rapporter), inconnue ou deux zones d'un même
+palier (`INVALID_DIG_ROUTE`). Les 17 Plaques sont dans les **Strates Originelles**, 1 % chacune
+par coup de pioche, ouvertes par la quête de forme « Les Plaques d'Arceus » (après celle d'Arceus :
+une expédition avec Arceus, des Pages de carnet, des captures et des expéditions de Pokémon Sol,
+puis Basile), qui ne donne rien d'autre que cette zone.
+
+**Pourquoi.** Une zone en plus au bout du chemin aurait allongé toutes les fouilles ou mélangé les
+Plaques aux objets d'évolution. Une zone à choisir à son palier garde la durée telle quelle et
+fait d'un vrai choix ce qui se cherche : les objets pour faire évoluer, ou les Plaques pour
+Arceus. Ranger les zones par palier, plutôt qu'en remplaçantes d'une zone précise (premier essai,
+`alternativeTo`, 0174), laisse ajouter d'autres zones à n'importe quel palier sans code. La quête
+vient après Arceus, puisque seul Arceus tient une Plaque ; elle n'offre pas de Plaque, pour que
+toutes se cherchent au même endroit.
+
+**Prix.** 1 % par Plaque et par coup, sans simulation : une fouille de 24 h à trois Pokémon donne
+42 coups dans les Strates, soit environ 7 Plaques, et chaque Plaque y a environ une chance sur
+trois ; il en faut 20 pour le niveau maximal. À surveiller (« À faire »). Les objets du Cœur de la
+Terre ne s'obtiennent pas pendant une fouille vers les Strates.
+
+**Les appareils de Motisma au palier 2** (demande de l'exploitant, 28 nov., migration 0181) : sur
+le même modèle, la quête de forme « Les appareils de Motisma » ne donne plus les cinq appareils
+(ni les 50 000 ₽ des autres quêtes de formes) : elle ouvre le **Laboratoire de Charon**, au palier
+2 avec les Profondeurs et les Cavernes Oubliées (de 2 h à 10 h), où les cinq appareils sont à 2 % chacun par coup de pioche.
+Une fouille de 10 h ou plus à trois Pokémon y donne 24 coups, soit environ 2 à 3 appareils, et
+chaque appareil un peu plus d'une chance sur trois : il n'en faut qu'un de chaque, d'où une chance
+double de celle des Plaques. Le choix se paie en objets tenus, que les deux autres zones du palier ne
+donnent pas pendant ce temps. Les joueurs qui avaient déjà terminé la quête gardent leurs appareils.
+
+## Quêtes de guilde selon l'avancée des membres
+
+**Choix.** Une quête de guilde n'est tirée que si ses membres peuvent la faire avancer : chaque
+modèle a sa condition de déblocage (`unlock`, la brique des régions et des lots de coffres). Elle
+doit être celle de l'onglet où l'on fait avancer son objectif (`GUILD_OBJECTIVE_TABS`,
+`packages/content/src/schemas/guilds.ts` : donjons réussis → Donjons, œufs éclos → Pension,
+captures et expéditions → Expéditions, combats et argent → Combats) ; le contrôle de cohérence
+alerte sinon (`checkQuestFeatureUnlock`, `packages/content/src/integrity/guilds.ts`). Quand elle n'est pas
+`always`, la quête attend que `balance.guilds.questUnlockedMembers` membres actifs (2 par défaut,
+tous les membres actifs s'ils sont moins nombreux ; les inactifs ne comptent pas, une guilde dont un
+seul membre est actif est traitée comme une guilde d'un membre) la remplissent (`isGuildQuestAvailable`,
+`packages/game-core/src/guilds.ts`). Un membre est actif s'il est venu jouer ces
+`balance.guilds.questActiveDays` derniers jours (7 ; `users.last_seen_at`, `guildActiveSince`).
+L'avancée des membres actifs est lue au tirage, une fois par jour et par semaine (`drawMembers`,
+`apps/api/src/game/guilds/quests.ts`), et seulement s'il y a une quête à débloquer
+(`guildQuestsToUnlock`).
+
+**Pourquoi.** Une guilde de débutants recevait des quêtes de donjons qu'aucun membre ne pouvait
+avancer : un coffre perdu d'avance. Un champ par quête plutôt qu'une règle déduite de l'objectif
+(première version, jamais en production) : deux quêtes de même objectif peuvent s'ouvrir à des
+moments différents, et l'admin voit et règle la condition sur la quête. Un seuil de plusieurs
+membres plutôt qu'un seul : une quête difficile tirée pour un seul membre avancé reposerait sur
+lui. Les membres actifs seulement : un membre avancé parti depuis longtemps ne la ferait pas
+avancer.
+
+**Prix.** Les quêtes déjà tirées restent jusqu'à la fin de leur période, même si un membre avancé
+quitte la guilde. Une condition ne suit pas d'elle-même l'onglet de son objectif : changer la condition
+des Donjons dans l'équilibrage demande de changer aussi celle de la quête de donjons (le contrôle
+de cohérence le rappelle, en alerte). Une guilde de débutants tire ses quêtes difficiles parmi moins de modèles.
+
+## Invocations : un objet qui lance un combat légendaire, consommé au départ
+
+**Choix.** Un objet peut invoquer un Pokémon (effet `summon`, la Clé de Voûte pour Spiritomb) :
+utilisé depuis le sac, il lance le même combat qu'un légendaire de quête (renfort, déchaînement,
+une seule Ball à chance fixe). Le combat est une ligne de `legendary_battles` dont la source est
+l'objet (`summon_item_id`) au lieu de la quête (`quest_id`, une contrainte exige l'un ou l'autre),
+et le Pokémon visé se lit sur l'effet de l'objet (`summonTarget`). L'objet est consommé au
+lancement ; il n'y a ni délai avant de recommencer ni Pokédex régional imposé à l'équipe. Une
+nouvelle invocation du même objet attend que le Pokémon vaincu ait reçu sa Ball ; un seul combat
+légendaire (quête ou invocation) à la fois. Le Pokémon capturé a l'origine `summon`.
+
+**Pourquoi.** Réutiliser la table et le moteur des combats légendaires donne d'un coup le combat en
+temps réel, le règlement en absence (`settleFinishedLegendaryBattle`), la Ball et la chaîne
+chromatique, sans une seconde série de routes. Un effet générique, réglé dans l'admin (Pokémon,
+niveau, IV, combat), permet d'ajouter d'autres invocations sans code. L'objet consommé au départ
+remplace le délai des légendaires : sa rareté (1 % par coup de pioche dans les Cavernes Oubliées, depuis 0189) règle
+la fréquence des combats. Pas de Pokédex régional : l'objet ne vient d'aucune quête de région.
+
+**Prix.** Une défaite, une fuite ou une Ball ratée coûtent une clé entière. Le combat d'invocation
+se suit depuis le Sac seulement, pas depuis l'onglet Quêtes (qui le compte toutefois comme un combat
+en cours).
+
+## Artefacts : des trésors à vendre ou à exposer
+
+**Choix.** 24 artefacts (Petit Champi, Perle, Pépite, Vieux Sou… jusqu'au Vieux Tortil), de la
+catégorie `artifact`, n'ont pas d'effet : ils se vendent, à leur prix des jeux (de 200 à 300 000), sauf trois reliques baissées (0190).
+Ils se trouvent dans les souterrains, mêlés aux autres objets, d'autant plus profond qu'ils sont
+précieux (voir « Souterrains : deux zones par palier » plus bas). Ils s'exposent au Musée, dans
+leur page (voir « Musée » ci-dessous) ; leur ancienne collection « Artefacts »
+(`collection.itemIds`, jamais mise en production) a été retirée (0192-0193), ses dépôts gardés.
+
+## Musée : un exemplaire de chaque objet, une page par catégorie
+
+**Choix.** Onglet `museum` (section Collection). Chaque page est une catégorie d'objets réglée dans
+l'admin (`balance.museum.pages` : catégorie, titre, bonus) et montre les objets **obtenables** de
+la catégorie (`obtainableItemIds` : boutique active, butin, coffre, récompense, Méga-Gemme de
+donjon) et **exposables** : chaque objet a son attribut `museum` (case « Exposable au Musée » de
+sa fiche dans l'admin, oui par défaut ; `museumItemIdsByCategory`). Le Charme Chroma est à non
+(0195) : il n'agit que dans le sac et perdrait son effet une fois exposé ; le contrôle de cohérence
+alerte si un objet à effet « au sac » reste exposable. Le joueur dépose un objet à la fois (`POST /api/museum/deposit`) : un exemplaire quitte
+le sac pour toujours (`item_deposits`). Le dépôt qui remplit une page l'inscrit dans
+`reward_claims` (`kind = 'museum'`, `reward_id` = catégorie) : son bonus d'argent gagné en combat
+(`moneyPercent`, 5 % par défaut, 2 % avant 0197) s'ajoute à `playerBonuses` et reste acquis même si des objets
+s'ajoutent ensuite à la page ; une page retirée dans l'admin ne compte plus, et le bonus suit le
+réglage en vigueur.
+
+**Pourquoi.** Choix de l'utilisateur : déposer plutôt que « trouvé une fois » (un vrai arbitrage
+entre vendre ou utiliser et compléter), pages choisies dans l'admin (les objets de quête, rendus,
+les coffres, ouverts, et les objets de forme, gagnés une seule fois en récompense de leur quête,
+ne s'y prêtent pas : la page « Objets de forme » a été retirée en 0196 et le contrôle de cohérence
+alerte si une de ces pages revient), bonus limité à l'argent des combats (le bonus
+`money` existant). Le bonus inscrit au dépôt plutôt que recalculé : une nouvelle région qui ajoute
+des Méga-Gemmes ne retire pas un bonus déjà gagné. Le dépôt est objet par objet ; le dernier
+exemplaire du sac demande une confirmation, car rien ne revient.
+
+**Affichage.** Chaque page est une salle dessinée dans le code (`roomBackdrop.ts`, perspective à
+un point de fuite ; la salle prend toute la largeur et sa hauteur suit la fenêtre : le sol remonte
+et le mur rétrécit pour qu'elle tienne sans défiler) où les objets sont posés sur des piédestaux en fausse 3D, en cercle sur une estrade qu'on
+fait tourner ; seul l'objet de devant montre sa plaque et son bouton « Déposer ». Une page de plus
+de 12 objets garde une seule salle mais a plusieurs alcôves (`pageAlcoves`), le cercle restant
+lisible ; le panneau du haut ne parle que de la page entière (c'est elle qui donne le bonus) ; les flèches du panneau passent d'une page à l'autre. Deux
+panneaux de bois sont plantés au premier plan, dessinés dans la salle comme le reste
+(`roomSigns.ts`) : à gauche la pancarte du plan du Musée (chaque page, son avancée, son bonus), à
+droite des flèches côte à côte, sans texte, vers l'alcôve précédente ou suivante (une seule au
+bout : les alcôves ne bouclent pas). Découper en salles enchaînées par les
+flèches perdait le joueur dans les grandes catégories. La géométrie est un calcul pur (`roomGeometry.ts`, testé). Choix de l'utilisateur, d'après une
+maquette.
+
+## Souterrains : deux zones par palier, artefacts et fossiles mêlés aux autres objets
+
+**Choix.** Chaque palier a deux zones ouvertes à tous, la première par défaut : Galeries (pierres
+de Kanto) ou Grotte Cristalline (les autres pierres) ; Profondeurs (objets de type, Peau Métal
+comprise) ou Cavernes Oubliées (les autres objets tenus, la Clé de Voûte) ; Cœur de la Terre
+(objets d'évolution des premières régions) ou Faille Magmatique (ceux de Sinnoh). Les zones d'une
+quête (Laboratoire de Charon, Strates Originelles) s'y ajoutent. Artefacts et fossiles n'ont pas
+de zone à eux : ils sont répartis au hasard entre les deux zones ouvertes à tous de chaque palier
+(`MIXED` dans `seed/underground.ts`, migration 0189). Palier 1 : les 8 artefacts les moins chers
+(6 %, 4 % à 1 000) et les fossiles courants (Nautile, Dôme, Racine, Griffe, 4 %, comme les sites
+de fouilles des expéditions) ; palier 2 : les 8 de prix moyen (1,5 % ou 1 %) et les fossiles
+rares (Crâne, Armure 1,5 %, Vieil Ambre 0,8 %) ; palier 3 : les 8 plus chers (de 1 % au Vieux
+Ducat à 0,1 % au Vieux Tortil), jamais dans les zones d'une quête.
+
+**Pourquoi.** Choix de l'utilisateur, qui remplace les trois zones d'artefacts et le Gisement
+Fossile du palier 1 (jamais en production) : une zone réservée aux artefacts ou aux fossiles
+n'était qu'un détour, alors qu'un trésor trouvé au milieu des objets utiles récompense chaque
+fouille. Les chances tiennent compte du nombre de coups de pioche de chaque palier (6 au plus au
+palier 1, 24 au palier 2, 42 au palier 3, à trois Pokémon) : environ trois artefacts par fouille au
+palier 1 comme avant, et environ 30 000 d'artefacts par fouille de 24 h au palier 3 (le Vieux
+Tortil une fouille sur 24 environ), à surveiller (tâche « Zones des souterrains »). Les souterrains
+s'ouvrent avec Sinnoh, donc les fossiles de Kanto, Hoenn et Sinnoh sont toujours débloqués quand
+on y creuse : pas de condition par fossile. Les fossiles d'une région à venir s'ajouteront aux
+tables, ou à une zone ouverte par cette région (`tier.unlock`) s'il faut les réserver.

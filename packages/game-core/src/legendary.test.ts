@@ -9,6 +9,7 @@ import {
   legendaryRetryAt,
   legendaryTarget,
   resolveLegendaryBattle,
+  summonTarget,
 } from './legendary';
 import { member, testContext } from './test-helpers';
 
@@ -141,5 +142,14 @@ describe('combat légendaire', () => {
       new Date(endedAt.getTime() + minutes * 60_000),
     );
     expect(legendaryRetryAt(ctx, { endedAt }, endedAt.getTime() + minutes * 60_000)).toBeNull();
+  });
+
+  it('invoque Spiritomb avec la Clé de Voûte, sans Pokédex régional imposé', () => {
+    const spiritomb = summonTarget(ctx, 'odd-keystone')!;
+    expect(spiritomb).toMatchObject({ speciesId: 442, formId: null, roaming: null });
+    expect(legendaryBoss(ctx, spiritomb)!.level).toBe(spiritomb.level);
+    expect(summonTarget(ctx, 'poke-ball')).toBeUndefined();
+    // Des Pokémon de Kanto peuvent l'affronter : aucune région n'est imposée.
+    expect(checkLegendaryTeam(ctx, { regionId: null }, spiritomb, strongTeam)).toEqual([]);
   });
 });

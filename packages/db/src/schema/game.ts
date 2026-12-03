@@ -13,3 +13,4 @@ export * from './shop';
 export * from './progression';
 export * from './push';
 export * from './guilds';
+export * from './reports';

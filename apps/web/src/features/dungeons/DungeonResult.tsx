@@ -70,7 +70,13 @@ export function DungeonResult({
   onClose: () => void;
 }) {
   return (
-    <Modal open={!!run?.result} onClose={onClose} wide className={LAUNCH_DIALOG_CLASS}>
+    <Modal
+      closeButton={false}
+      open={!!run?.result}
+      onClose={onClose}
+      wide
+      className={LAUNCH_DIALOG_CLASS}
+    >
       {run?.result && <ResultContent ctx={ctx} run={run} currency={currency} onClose={onClose} />}
     </Modal>
   );

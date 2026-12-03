@@ -226,10 +226,13 @@ export function useVisibleCollections(ctx: GameContext): Collection[] {
 /** Onglet des collections sans région (toujours visibles), affiché seulement s'il y en a. */
 const NO_REGION_TAB = { id: 'toutes-regions', label: 'Toutes régions' };
 
+/** Onglet d'une collection : celui de sa région. */
+const collectionTab = (c: Collection) => c.regionId ?? NO_REGION_TAB.id;
+
 /**
  * Collections de formes, un onglet par région débloquée (plus « Toutes régions » pour celles qui
- * n'en ont pas), à réclamer une fois complètes. Pastille sur les onglets qui ont une collection
- * à réclamer.
+ * n'en ont pas), à réclamer une fois complètes. Pastille sur les onglets qui ont une collection à
+ * réclamer.
  */
 export function CollectionsView({ ctx, progress }: { ctx: GameContext; progress: Progress }) {
   const claimed = useClaimedRewards();
@@ -237,13 +240,13 @@ export function CollectionsView({ ctx, progress }: { ctx: GameContext; progress:
   const playerProgress = usePlayerProgress();
   const collections = useVisibleCollections(ctx);
   const [savedRegion, setRegionId] = useSavedRegionTab('collections');
-  const leading = collections.some((c) => c.regionId === null) ? [NO_REGION_TAB] : [];
+  const tabs = new Set(collections.map(collectionTab));
+  const leading = tabs.has(NO_REGION_TAB.id) ? [NO_REGION_TAB] : [];
   const tabId = currentRegionTab(ctx, playerProgress, savedRegion, leading);
-  const regionOf = (c: Collection) => c.regionId ?? NO_REGION_TAB.id;
-  const list = collections.filter((c) => regionOf(c) === tabId);
+  const list = collections.filter((c) => collectionTab(c) === tabId);
   const claimableIn = (id: string) =>
     collections.some(
-      (c) => regionOf(c) === id && collectionState(c, progress, claimed) === 'claimable',
+      (c) => collectionTab(c) === id && collectionState(c, progress, claimed) === 'claimable',
     );
 
   return (
@@ -262,17 +265,21 @@ export function CollectionsView({ ctx, progress }: { ctx: GameContext; progress:
         <p className="text-slate-500">Aucune collection dans cette région pour le moment.</p>
       ) : (
         <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
-          {list.map((c) => (
-            <CollectionCard
-              key={c.id}
-              ctx={ctx}
-              collection={c}
-              progress={progress}
-              state={collectionState(c, progress, claimed)}
-              pending={claim.isPending}
-              onClaim={() => claim.mutate({ kind: 'collection', rewardId: c.id })}
-            />
-          ))}
+          {list.map((c) => {
+            const state = collectionState(c, progress, claimed);
+            const onClaim = () => claim.mutate({ kind: 'collection', rewardId: c.id });
+            return (
+              <CollectionCard
+                key={c.id}
+                ctx={ctx}
+                collection={c}
+                progress={progress}
+                state={state}
+                pending={claim.isPending}
+                onClaim={onClaim}
+              />
+            );
+          })}
         </ul>
       )}
     </div>

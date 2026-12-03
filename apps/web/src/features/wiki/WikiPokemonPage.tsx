@@ -19,10 +19,11 @@ import type { GameContext, GameSpecies } from '@poke/game-core';
 import { PokemonSprite, TypeBadge } from '../../components/ui';
 import { usePokedex, usePokedexForms } from '../../lib/queries';
 import {
-  STAT_LABELS,
   abilityLabel,
   evolutionMethodText,
+  formatPercent,
   itemName,
+  STAT_LABELS,
   typeLabel,
 } from '../../lib/labels';
 import { heldFormLabel, levelRange, pokemonSources } from '../pokedex/pokemonSources';
@@ -86,9 +87,6 @@ export const DEFAULT_POKEMON_FILTERS: PokemonFilters = {
 const ATTACK_TYPES = Object.keys(TYPE_COLORS);
 
 const statTotal = (s: GameSpecies) => STAT_NAMES.reduce((sum, stat) => sum + s.baseStats[stat], 0);
-
-const formatPercent = (p: number) =>
-  `${(p * 100).toLocaleString('fr-FR', { maximumFractionDigits: p < 0.01 ? 2 : 1 })} %`;
 
 const dexNumber = (id: number) => `N° ${String(id).padStart(3, '0')}`;
 
@@ -652,10 +650,13 @@ const GROWTH_LABELS: Record<string, string> = {
   'slow-then-very-fast': 'Erratique',
 };
 
-/** Façons d'obtenir le Pokémon : zones d'expédition, quêtes, fossiles, œufs, évolution, Méga. */
+/**
+ * Façons d'obtenir le Pokémon : zones d'expédition, quêtes, fossiles, invocations, œufs, évolution,
+ * Méga.
+ */
 function Locations({ ctx, entry }: { ctx: GameContext; entry: WikiEntry }) {
   const { speciesId, formId } = entry;
-  const { zones, specials, quests, fossils, heldOf, parent, fromEgg } = pokemonSources(
+  const { zones, specials, quests, fossils, summons, heldOf, parent, fromEgg } = pokemonSources(
     ctx,
     speciesId,
     formId,
@@ -710,7 +711,15 @@ function Locations({ ctx, entry }: { ctx: GameContext; entry: WikiEntry }) {
   for (const item of fossils) {
     lines.push(
       <p key={`f-${item.id}`}>
-        Ranimé au Musée à partir du fossile <strong>{itemName(ctx, item.id)}</strong>.
+        Ranimé au Laboratoire à partir du fossile <strong>{itemName(ctx, item.id)}</strong>.
+      </p>,
+    );
+  }
+  for (const item of summons) {
+    lines.push(
+      <p key={`i-${item.id}`}>
+        Invoqué depuis le sac avec la <strong>{itemName(ctx, item.id)}</strong>, puis vaincu et
+        capturé.
       </p>,
     );
   }

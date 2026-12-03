@@ -57,11 +57,84 @@
     "daycare": {
       "initialSlots": 1
     },
-    "museum": {
+    "laboratory": {
       "slots": 2
     },
     "farm": {
       "initialPlots": 1
+    },
+    "underground": {
+      "maxTeamSize": 3,
+      "requiredType": "ground",
+      "minMinutes": 60,
+      "maxMinutes": 1440,
+      "digMinutes": 60,
+      "tiers": [
+        {
+          "id": "galeries",
+          "name": "Galeries",
+          "level": 1,
+          "minMinutes": 0,
+          "lootTableId": "butin-souterrains-galeries"
+        },
+        {
+          "id": "grotte-cristalline",
+          "name": "Grotte Cristalline",
+          "level": 1,
+          "minMinutes": 0,
+          "lootTableId": "butin-souterrains-grotte-cristalline"
+        },
+        {
+          "id": "profondeurs",
+          "name": "Profondeurs",
+          "level": 2,
+          "minMinutes": 120,
+          "lootTableId": "butin-souterrains-profondeurs"
+        },
+        {
+          "id": "cavernes-oubliees",
+          "name": "Cavernes Oubliées",
+          "level": 2,
+          "minMinutes": 120,
+          "lootTableId": "butin-souterrains-cavernes-oubliees"
+        },
+        {
+          "id": "laboratoire-charon",
+          "name": "Laboratoire de Charon",
+          "level": 2,
+          "minMinutes": 120,
+          "lootTableId": "butin-souterrains-labo-charon",
+          "unlock": {
+            "type": "questCompleted",
+            "questId": "motisma"
+          }
+        },
+        {
+          "id": "coeur",
+          "name": "Cœur de la Terre",
+          "level": 3,
+          "minMinutes": 600,
+          "lootTableId": "butin-souterrains-coeur"
+        },
+        {
+          "id": "faille-magmatique",
+          "name": "Faille Magmatique",
+          "level": 3,
+          "minMinutes": 600,
+          "lootTableId": "butin-souterrains-faille-magmatique"
+        },
+        {
+          "id": "strates-originelles",
+          "name": "Strates Originelles",
+          "level": 3,
+          "minMinutes": 600,
+          "lootTableId": "butin-souterrains-strates",
+          "unlock": {
+            "type": "questCompleted",
+            "questId": "plaques-arceus"
+          }
+        }
+      ]
     },
     "center": {
       "slots": 6,
@@ -168,6 +241,14 @@
       },
       "enemyAbilities": true
     },
+    "heldItems": {
+      "upgradeCosts": [
+        2,
+        4,
+        5,
+        8
+      ]
+    },
     "dungeons": {
       "maxTeamSize": 6,
       "defaultOpponentIv": 15,
@@ -209,6 +290,8 @@
       "creationCost": 100000,
       "maxMembers": 30,
       "rejoinCooldownHours": 24,
+      "questUnlockedMembers": 2,
+      "questActiveDays": 7,
       "quests": {
         "daily": {
           "easy": {
@@ -254,8 +337,9 @@
         [
           "center",
           "daycare",
-          "museum",
-          "farm"
+          "laboratory",
+          "farm",
+          "underground"
         ],
         [
           "pc",
@@ -277,6 +361,42 @@
         "Dresseur"
       ]
     },
+    "museum": {
+      "pages": [
+        {
+          "category": "ball",
+          "moneyPercent": 5
+        },
+        {
+          "category": "berry",
+          "moneyPercent": 5
+        },
+        {
+          "category": "evolution",
+          "moneyPercent": 5
+        },
+        {
+          "category": "endgame",
+          "moneyPercent": 5
+        },
+        {
+          "category": "fossil",
+          "moneyPercent": 5
+        },
+        {
+          "category": "megaStone",
+          "moneyPercent": 5
+        },
+        {
+          "category": "heldItem",
+          "moneyPercent": 5
+        },
+        {
+          "category": "artifact",
+          "moneyPercent": 5
+        }
+      ]
+    },
     "tabUnlocks": {
       "farm": {
         "type": "regionUnlocked",
@@ -285,11 +405,6 @@
       "guild": {
         "type": "regionUnlocked",
         "regionId": "johto"
-      },
-      "museum": {
-        "type": "badgeCount",
-        "count": 6,
-        "regionId": "kanto"
       },
       "quests": {
         "type": "trainerDefeated",
@@ -304,6 +419,15 @@
         "type": "badgeCount",
         "count": 1,
         "regionId": "kalos"
+      },
+      "laboratory": {
+        "type": "badgeCount",
+        "count": 6,
+        "regionId": "kanto"
+      },
+      "underground": {
+        "type": "regionUnlocked",
+        "regionId": "sinnoh"
       }
     },
     "facilityUnlocks": {
@@ -342,7 +466,7 @@
         }
       ],
       "incubator": [],
-      "museum": [
+      "laboratory": [
         {
           "amount": 2,
           "unlock": {
@@ -1724,6 +1848,31 @@
           "value": 15,
           "scope": "team",
           "conditions": []
+        },
+        {
+          "type": "modifier",
+          "param": "digRate",
+          "value": 33,
+          "scope": "self",
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "aura-guard",
+      "description": "",
+      "effects": [
+        {
+          "type": "modifier",
+          "param": "damageTaken",
+          "value": -30,
+          "scope": "self",
+          "conditions": [
+            {
+              "type": "attackCategory",
+              "category": "physical"
+            }
+          ]
         }
       ]
     },
@@ -1734,7 +1883,7 @@
         {
           "type": "inflictStatus",
           "status": "sleep",
-          "chance": 0.2,
+          "chance": 0.1,
           "trigger": "attack",
           "conditions": []
         },
@@ -2347,7 +2496,7 @@
         {
           "type": "modifier",
           "param": "specialAttack",
-          "value": 50,
+          "value": 30,
           "scope": "self",
           "conditions": [
             {
@@ -3285,17 +3434,25 @@
       "description": "",
       "effects": [
         {
-          "type": "immunity",
-          "attackType": "electric",
-          "heal": 0,
-          "conditions": []
-        },
-        {
           "type": "modifier",
           "param": "speed",
           "value": 20,
           "scope": "self",
           "conditions": []
+        },
+        {
+          "type": "modifier",
+          "param": "damageTaken",
+          "value": -75,
+          "scope": "self",
+          "conditions": [
+            {
+              "type": "attackType",
+              "types": [
+                "electric"
+              ]
+            }
+          ]
         }
       ]
     },
@@ -3332,17 +3489,7 @@
       "description": "",
       "effects": [
         {
-          "type": "modifier",
-          "param": "damageDealt",
-          "value": 15,
-          "scope": "self",
-          "conditions": []
-        },
-        {
-          "type": "modifier",
-          "param": "damageTaken",
-          "value": -10,
-          "scope": "self",
+          "type": "heldItemType",
           "conditions": []
         }
       ]
@@ -3975,6 +4122,13 @@
               ]
             }
           ]
+        },
+        {
+          "type": "modifier",
+          "param": "digDescent",
+          "value": 10,
+          "scope": "team",
+          "conditions": []
         }
       ]
     },
@@ -4006,6 +4160,13 @@
               ]
             }
           ]
+        },
+        {
+          "type": "modifier",
+          "param": "digDescent",
+          "value": 50,
+          "scope": "team",
+          "conditions": []
         }
       ]
     },
@@ -4048,6 +4209,13 @@
               ]
             }
           ]
+        },
+        {
+          "type": "modifier",
+          "param": "digRate",
+          "value": 10,
+          "scope": "self",
+          "conditions": []
         }
       ]
     },
@@ -4248,14 +4416,14 @@
         {
           "type": "modifier",
           "param": "speed",
-          "value": -40,
+          "value": -50,
           "scope": "self",
           "conditions": []
         },
         {
           "type": "modifier",
           "param": "attack",
-          "value": 20,
+          "value": 50,
           "scope": "self",
           "conditions": []
         }
@@ -4388,6 +4556,10 @@
               "type": "superEffective"
             }
           ]
+        },
+        {
+          "type": "keepDigOnRecall",
+          "conditions": []
         }
       ]
     },
@@ -5125,7 +5297,8 @@
           "type": "abilityChange",
           "hidden": false
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "ability-patch",
@@ -5140,7 +5313,8 @@
           "type": "abilityChange",
           "hidden": true
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "abomasite",
@@ -5155,7 +5329,8 @@
           "type": "megaEvolution",
           "formId": 10060
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "absolite",
@@ -5170,7 +5345,8 @@
           "type": "megaEvolution",
           "formId": 10057
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "absolite-z",
@@ -5185,7 +5361,8 @@
           "type": "megaEvolution",
           "formId": 10307
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "adamant-crystal",
@@ -5200,7 +5377,8 @@
           "type": "formChange",
           "formId": 10245
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "adamant-mint",
@@ -5215,7 +5393,8 @@
           "type": "mint",
           "nature": "adamant"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "aerodactylite",
@@ -5230,7 +5409,8 @@
           "type": "megaEvolution",
           "formId": 10042
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "aggronite",
@@ -5245,7 +5425,8 @@
           "type": "megaEvolution",
           "formId": 10053
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "alakazite",
@@ -5260,7 +5441,8 @@
           "type": "megaEvolution",
           "formId": 10037
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "altarianite",
@@ -5275,7 +5457,8 @@
           "type": "megaEvolution",
           "formId": 10067
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "ampharosite",
@@ -5290,7 +5473,25 @@
           "type": "megaEvolution",
           "formId": 10045
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "amulet-coin",
+      "name": "Pièce Rune",
+      "description": "Objet à tenir. Augmente l’argent gagné en combat si le porteur est dans l’équipe.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "money",
+          "percent": 50
+        }
+      ],
+      "museum": true
     },
     {
       "id": "arcenciaile",
@@ -5300,7 +5501,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "argentaile",
@@ -5310,12 +5512,13 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "armor-fossil",
       "name": "Fossile Armure",
-      "description": "Un fossile ancien. Le Musée peut en faire renaître un Dinoclier.",
+      "description": "Un fossile ancien. Le Laboratoire peut en faire renaître un Dinoclier.",
       "icon": null,
       "category": "fossil",
       "rarity": "rare",
@@ -5328,7 +5531,8 @@
           "level": 10,
           "minutes": 180
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "auspicious-armor",
@@ -5338,7 +5542,19 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "balm-mushroom",
+      "name": "Champi Suave",
+      "description": "Un champignon rare qui répand un agréable parfum autour de lui. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "rare",
+      "sellPrice": 6250,
+      "effects": [],
+      "museum": true
     },
     {
       "id": "banettite",
@@ -5353,7 +5569,19 @@
           "type": "megaEvolution",
           "formId": 10056
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "beach-glass",
+      "name": "Galet de Verre",
+      "description": "Un morceau de verre coloré arrondi par les vagues. Sa texture est légèrement rugueuse. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "common",
+      "sellPrice": 300,
+      "effects": [],
+      "museum": true
     },
     {
       "id": "beedrillite",
@@ -5368,7 +5596,8 @@
           "type": "megaEvolution",
           "formId": 10090
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "berry-sweet",
@@ -5378,7 +5607,41 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "big-mushroom",
+      "name": "Gros Champi",
+      "description": "Un grand champignon assez rare. Il est très populaire auprès de certains gourmets. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "rare",
+      "sellPrice": 2500,
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "big-nugget",
+      "name": "Maxi Pépite",
+      "description": "Une grosse pépite d’or pur qui brille d’un éclat magnifique. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "epic",
+      "sellPrice": 20000,
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "big-pearl",
+      "name": "Grande Perle",
+      "description": "Une grosse perle qui brille d’une jolie couleur argent. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "rare",
+      "sellPrice": 4000,
+      "effects": [],
+      "museum": true
     },
     {
       "id": "black-augurite",
@@ -5388,7 +5651,44 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "black-belt",
+      "name": "Ceinture Noire",
+      "description": "Objet à tenir. Une ceinture d’art martial qui augmente la puissance des capacités de type Combat.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "fighting",
+          "percent": 20
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "black-glasses",
+      "name": "Lunettes Noires",
+      "description": "Objet à tenir. Une paire de lunettes à l’aspect louche qui augmente la puissance des capacités de type Ténèbres.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "dark",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "blastoisinite",
@@ -5403,7 +5703,8 @@
           "type": "megaEvolution",
           "formId": 10036
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "blazikenite",
@@ -5418,7 +5719,8 @@
           "type": "megaEvolution",
           "formId": 10050
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "blue-orb",
@@ -5433,7 +5735,8 @@
           "type": "formChange",
           "formId": 10077
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "bold-mint",
@@ -5448,7 +5751,8 @@
           "type": "mint",
           "nature": "bold"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "bottle-cap",
@@ -5463,7 +5767,8 @@
           "type": "ivCap",
           "all": false
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "braise-eternelle",
@@ -5473,7 +5778,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "brave-mint",
@@ -5488,7 +5794,8 @@
           "type": "mint",
           "nature": "brave"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "calm-mint",
@@ -5503,7 +5810,8 @@
           "type": "mint",
           "nature": "calm"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "cameruptite",
@@ -5518,7 +5826,8 @@
           "type": "megaEvolution",
           "formId": 10087
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "careful-mint",
@@ -5533,7 +5842,8 @@
           "type": "mint",
           "nature": "careful"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "carte-membre",
@@ -5543,7 +5853,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "cendre-ardente",
@@ -5553,7 +5864,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "chaine-rouge",
@@ -5563,7 +5875,26 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "charcoal",
+      "name": "Charbon",
+      "description": "Objet à tenir. Un combustible qui augmente la puissance des capacités de type Feu.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "fire",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "charizardite-x",
@@ -5578,7 +5909,8 @@
           "type": "megaEvolution",
           "formId": 10034
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "charizardite-y",
@@ -5593,7 +5925,8 @@
           "type": "megaEvolution",
           "formId": 10035
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "chimechite",
@@ -5608,7 +5941,8 @@
           "type": "megaEvolution",
           "formId": 10306
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "chipped-pot",
@@ -5618,12 +5952,13 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "claw-fossil",
       "name": "Fossile Griffe",
-      "description": "Un fossile ancien. Le Musée peut en faire renaître un Anorith.",
+      "description": "Un fossile ancien. Le Laboratoire peut en faire renaître un Anorith.",
       "icon": null,
       "category": "fossil",
       "rarity": "rare",
@@ -5636,7 +5971,8 @@
           "level": 10,
           "minutes": 180
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "clefablite",
@@ -5651,7 +5987,8 @@
           "type": "megaEvolution",
           "formId": 10278
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "clochette-oceane",
@@ -5661,7 +5998,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "clover-sweet",
@@ -5671,7 +6009,19 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "comet-shard",
+      "name": "Morceau Comète",
+      "description": "Un fragment de comète, tombé au sol quand elle traversait l’atmosphère. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "epic",
+      "sellPrice": 15000,
+      "effects": [],
+      "museum": true
     },
     {
       "id": "cracked-pot",
@@ -5681,7 +6031,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "cristal-aurore",
@@ -5691,7 +6042,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "cristal-du-savoir",
@@ -5701,7 +6053,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "darkranite",
@@ -5716,7 +6069,8 @@
           "type": "megaEvolution",
           "formId": 10312
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "dawn-stone",
@@ -5726,7 +6080,8 @@
       "category": "evolution",
       "rarity": "rare",
       "sellPrice": 1500,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "deep-sea-scale",
@@ -5736,7 +6091,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "deep-sea-tooth",
@@ -5746,7 +6102,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "destiny-knot",
@@ -5761,12 +6118,13 @@
           "type": "breedingIvs",
           "count": 5
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "dome-fossil",
       "name": "Fossile Dôme",
-      "description": "Un fossile ancien. Le Musée peut en faire renaître un Kabuto.",
+      "description": "Un fossile ancien. Le Laboratoire peut en faire renaître un Kabuto.",
       "icon": null,
       "category": "fossil",
       "rarity": "rare",
@@ -5779,7 +6137,48 @@
           "level": 10,
           "minutes": 120
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "draco-plate",
+      "name": "Plaque Draco",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Dragon. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "dragon",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "dragon"
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "dragon-fang",
+      "name": "Croc Dragon",
+      "description": "Objet à tenir. Un croc dur et pointu qui augmente la puissance des capacités de type Dragon.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "dragon",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "dragon-scale",
@@ -5789,7 +6188,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "dragoninite",
@@ -5804,7 +6204,30 @@
           "type": "megaEvolution",
           "formId": 10281
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "dread-plate",
+      "name": "Plaque Ombre",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Ténèbres. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "dark",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "dark"
+        }
+      ],
+      "museum": true
     },
     {
       "id": "dubious-disc",
@@ -5814,7 +6237,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "dusk-stone",
@@ -5824,7 +6248,30 @@
       "category": "evolution",
       "rarity": "rare",
       "sellPrice": 1500,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "earth-plate",
+      "name": "Plaque Terre",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Sol. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "ground",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "ground"
+        }
+      ],
+      "museum": true
     },
     {
       "id": "eau-purifiee",
@@ -5834,7 +6281,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "ecaille-coeur",
@@ -5844,7 +6292,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "echantillon-adn",
@@ -5854,7 +6303,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "eclat-de-distorsion",
@@ -5864,7 +6314,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "eclat-de-givre",
@@ -5874,7 +6325,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "eclat-de-jade",
@@ -5884,7 +6336,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "eclat-de-tonnerre",
@@ -5894,7 +6347,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "eclat-de-volonte",
@@ -5904,7 +6358,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "eclat-dore",
@@ -5914,7 +6369,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "eclat-ecarlate",
@@ -5924,7 +6380,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "electirizer",
@@ -5934,7 +6391,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "everstone",
@@ -5949,7 +6407,43 @@
           "type": "breedingNature",
           "chance": 1
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "expert-belt",
+      "name": "Ceinture Pro",
+      "description": "Objet à tenir. Une ceinture usée qui augmente la puissance des capacités super efficaces.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "superEffectiveDamage",
+          "percent": 20
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "fairy-feather",
+      "name": "Plume Enchantée",
+      "description": "Objet à tenir. Cette plume augmente la puissance des capacités de type Fée. Elle brille d’une pâle lueur lorsqu’on l’expose à la lumière.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "fairy",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "feraligite",
@@ -5964,7 +6458,8 @@
           "type": "megaEvolution",
           "formId": 10283
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "fire-stone",
@@ -5974,7 +6469,52 @@
       "category": "evolution",
       "rarity": "rare",
       "sellPrice": 1500,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "fist-plate",
+      "name": "Plaque Poing",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Combat. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "fighting",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "fighting"
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "flame-plate",
+      "name": "Plaque Flamme",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Feu. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "fire",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "fire"
+        }
+      ],
+      "museum": true
     },
     {
       "id": "flower-sweet",
@@ -5984,7 +6524,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "flute-azur",
@@ -5994,7 +6535,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "fragment-de-meteorite",
@@ -6004,7 +6546,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "fragment-de-plaque",
@@ -6014,7 +6557,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "fragment-magnetique",
@@ -6024,7 +6568,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "froslassite",
@@ -6039,7 +6584,8 @@
           "type": "megaEvolution",
           "formId": 10285
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "galarica-cuff",
@@ -6049,7 +6595,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "galarica-wreath",
@@ -6059,7 +6606,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "galladite",
@@ -6074,7 +6622,8 @@
           "type": "megaEvolution",
           "formId": 10068
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "garchompite",
@@ -6089,7 +6638,8 @@
           "type": "megaEvolution",
           "formId": 10058
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "garchompite-z",
@@ -6104,7 +6654,8 @@
           "type": "megaEvolution",
           "formId": 10309
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "gardevoirite",
@@ -6119,7 +6670,8 @@
           "type": "megaEvolution",
           "formId": 10051
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "gengarite",
@@ -6134,7 +6686,8 @@
           "type": "megaEvolution",
           "formId": 10038
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "gentle-mint",
@@ -6149,7 +6702,8 @@
           "type": "mint",
           "nature": "gentle"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "glalitite",
@@ -6164,7 +6718,8 @@
           "type": "megaEvolution",
           "formId": 10074
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "gold-bottle-cap",
@@ -6179,7 +6734,19 @@
           "type": "ivCap",
           "all": true
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "gold-leaf",
+      "name": "Feuille Dorée",
+      "description": "Une feuille dorée mystérieuse. Elle ne semble appartenir à aucun arbre connu. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "uncommon",
+      "sellPrice": 1000,
+      "effects": [],
+      "museum": true
     },
     {
       "id": "goutte-d-espace",
@@ -6189,7 +6756,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "gracidea",
@@ -6204,7 +6772,8 @@
           "type": "formChange",
           "formId": 10006
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "grain-de-temps",
@@ -6214,7 +6783,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "great-ball",
@@ -6229,7 +6799,8 @@
           "type": "ball",
           "catchMultiplier": 1.5
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "griseous-orb",
@@ -6244,7 +6815,8 @@
           "type": "formChange",
           "formId": 10007
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "guild-chest-bronze",
@@ -6259,7 +6831,8 @@
           "type": "guildChest",
           "rarity": "bronze"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "guild-chest-gold",
@@ -6274,7 +6847,8 @@
           "type": "guildChest",
           "rarity": "gold"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "guild-chest-silver",
@@ -6289,7 +6863,8 @@
           "type": "guildChest",
           "rarity": "silver"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "gyaradosite",
@@ -6304,7 +6879,26 @@
           "type": "megaEvolution",
           "formId": 10041
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "hard-stone",
+      "name": "Pierre Dure",
+      "description": "Objet à tenir. Une pierre incassable qui augmente la puissance des capacités de type Roche.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "rock",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "hasty-mint",
@@ -6319,7 +6913,8 @@
           "type": "mint",
           "nature": "hasty"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "heatranite",
@@ -6334,12 +6929,13 @@
           "type": "megaEvolution",
           "formId": 10311
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "helix-fossil",
       "name": "Fossile Nautile",
-      "description": "Un fossile ancien. Le Musée peut en faire renaître un Amonita.",
+      "description": "Un fossile ancien. Le Laboratoire peut en faire renaître un Amonita.",
       "icon": null,
       "category": "fossil",
       "rarity": "rare",
@@ -6352,7 +6948,8 @@
           "level": 10,
           "minutes": 120
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "heracronite",
@@ -6367,7 +6964,8 @@
           "type": "megaEvolution",
           "formId": 10047
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "houndoominite",
@@ -6382,7 +6980,8 @@
           "type": "megaEvolution",
           "formId": 10048
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "ice-stone",
@@ -6392,7 +6991,30 @@
       "category": "evolution",
       "rarity": "rare",
       "sellPrice": 1500,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "icicle-plate",
+      "name": "Plaque Glace",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Glace. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "ice",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "ice"
+        }
+      ],
+      "museum": true
     },
     {
       "id": "impish-mint",
@@ -6407,7 +7029,52 @@
           "type": "mint",
           "nature": "impish"
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "insect-plate",
+      "name": "Plaque Insecte",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Insecte. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "bug",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "bug"
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "iron-plate",
+      "name": "Plaque Fer",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Acier. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "steel",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "steel"
+        }
+      ],
+      "museum": true
     },
     {
       "id": "jolly-mint",
@@ -6422,7 +7089,8 @@
           "type": "mint",
           "nature": "jolly"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "kangaskhanite",
@@ -6437,7 +7105,8 @@
           "type": "megaEvolution",
           "formId": 10039
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "kings-rock",
@@ -6447,7 +7116,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "larme-du-lac",
@@ -6457,7 +7127,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "latiasite",
@@ -6472,7 +7143,8 @@
           "type": "megaEvolution",
           "formId": 10062
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "latiosite",
@@ -6487,7 +7159,8 @@
           "type": "megaEvolution",
           "formId": 10063
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "lave-linge",
@@ -6502,7 +7175,8 @@
           "type": "formChange",
           "formId": 10009
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "lax-mint",
@@ -6517,7 +7191,8 @@
           "type": "mint",
           "nature": "lax"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "leaf-stone",
@@ -6527,7 +7202,26 @@
       "category": "evolution",
       "rarity": "rare",
       "sellPrice": 1500,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "leftovers",
+      "name": "Restes",
+      "description": "Objet à tenir. Le porteur récupère régulièrement quelques PV en combat.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "hpRegen",
+          "percent": 6.25,
+          "intervalSeconds": 5
+        }
+      ],
+      "museum": true
     },
     {
       "id": "lettre-du-prof",
@@ -6537,7 +7231,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "linking-cord",
@@ -6547,7 +7242,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 2500,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "lonely-mint",
@@ -6562,7 +7258,8 @@
           "type": "mint",
           "nature": "lonely"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "lopunnite",
@@ -6577,7 +7274,8 @@
           "type": "megaEvolution",
           "formId": 10088
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "love-sweet",
@@ -6587,7 +7285,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "lucarionite",
@@ -6602,7 +7301,8 @@
           "type": "megaEvolution",
           "formId": 10059
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "lucarionite-z",
@@ -6617,7 +7317,25 @@
           "type": "megaEvolution",
           "formId": 10310
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "lucky-egg",
+      "name": "Œuf Chance",
+      "description": "Objet à tenir. Un œuf rempli de joie qui augmente l’expérience gagnée par le porteur.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "xp",
+          "percent": 50
+        }
+      ],
+      "museum": true
     },
     {
       "id": "lustrous-globe",
@@ -6632,7 +7350,8 @@
           "type": "formChange",
           "formId": 10246
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "magmarizer",
@@ -6642,7 +7361,26 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "magnet",
+      "name": "Aimant",
+      "description": "Objet à tenir. Un aimant puissant qui augmente la puissance des capacités de type Électrik.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "electric",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "malicious-armor",
@@ -6652,7 +7390,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "manectite",
@@ -6667,7 +7406,8 @@
           "type": "megaEvolution",
           "formId": 10055
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "master-ball",
@@ -6683,7 +7423,8 @@
           "catchMultiplier": 255,
           "guaranteed": true
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "masterpiece-teacup",
@@ -6693,7 +7434,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "mawilite",
@@ -6708,7 +7450,30 @@
           "type": "megaEvolution",
           "formId": 10052
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "meadow-plate",
+      "name": "Plaque Herbe",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Plante. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "grass",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "grass"
+        }
+      ],
+      "museum": true
     },
     {
       "id": "medichamite",
@@ -6723,7 +7488,8 @@
           "type": "megaEvolution",
           "formId": 10054
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "meganiumite",
@@ -6738,7 +7504,8 @@
           "type": "megaEvolution",
           "formId": 10282
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "metagrossite",
@@ -6753,7 +7520,8 @@
           "type": "megaEvolution",
           "formId": 10076
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "metal-alloy",
@@ -6763,17 +7531,26 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "metal-coat",
       "name": "Peau Métal",
       "description": "Objet à tenir. Une pellicule métallique spéciale qui augmente la puissance des capacités de type Acier.",
       "icon": null,
-      "category": "evolution",
+      "category": "heldItem",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "steel",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "meteorite-attaque",
@@ -6788,7 +7565,8 @@
           "type": "formChange",
           "formId": 10001
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "meteorite-defense",
@@ -6803,7 +7581,8 @@
           "type": "formChange",
           "formId": 10002
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "meteorite-shard",
@@ -6818,7 +7597,8 @@
           "type": "megaEvolution",
           "formId": 10079
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "meteorite-vitesse",
@@ -6833,7 +7613,8 @@
           "type": "formChange",
           "formId": 10003
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "mewtwonite-x",
@@ -6848,7 +7629,8 @@
           "type": "megaEvolution",
           "formId": 10043
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "mewtwonite-y",
@@ -6863,7 +7645,8 @@
           "type": "megaEvolution",
           "formId": 10044
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "micro-ondes",
@@ -6878,7 +7661,8 @@
           "type": "formChange",
           "formId": 10008
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "mild-mint",
@@ -6893,7 +7677,48 @@
           "type": "mint",
           "nature": "mild"
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "mind-plate",
+      "name": "Plaque Esprit",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Psy. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "psychic",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "psychic"
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "miracle-seed",
+      "name": "Graine Miracle",
+      "description": "Objet à tenir. Une graine remplie de vie qui augmente la puissance des capacités de type Plante.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "grass",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "modest-mint",
@@ -6908,7 +7733,8 @@
           "type": "mint",
           "nature": "modest"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "moon-stone",
@@ -6918,7 +7744,43 @@
       "category": "evolution",
       "rarity": "rare",
       "sellPrice": 1500,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "muscle-band",
+      "name": "Bandeau Muscle",
+      "description": "Objet à tenir. Un bandeau qui augmente la puissance des capacités physiques.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "physicalDamage",
+          "percent": 20
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "mystic-water",
+      "name": "Eau Mystique",
+      "description": "Objet à tenir. Une gemme en forme de goutte d’eau qui augmente la puissance des capacités de type Eau.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "water",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "naive-mint",
@@ -6933,7 +7795,8 @@
           "type": "mint",
           "nature": "naive"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "nanab-berry",
@@ -6954,7 +7817,8 @@
           "minYield": 1,
           "maxYield": 3
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "naughty-mint",
@@ -6969,7 +7833,68 @@
           "type": "mint",
           "nature": "naughty"
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "never-melt-ice",
+      "name": "Glace Éternelle",
+      "description": "Objet à tenir. Un morceau de glace qui réfléchit la chaleur et augmente la puissance des capacités de type Glace.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "ice",
+          "percent": 20
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "nugget",
+      "name": "Pépite",
+      "description": "Une pépite d’or pur qui brille d’un éclat magnifique. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "rare",
+      "sellPrice": 5000,
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "odd-keystone",
+      "name": "Clé de Voûte",
+      "description": "Une pierre étrange où sommeillent 108 esprits. Utilisée depuis le sac, elle invoque Spiritomb pour un combat.",
+      "icon": null,
+      "category": "misc",
+      "rarity": "epic",
+      "sellPrice": null,
+      "effects": [
+        {
+          "type": "summon",
+          "speciesId": 442,
+          "formId": null,
+          "level": 60,
+          "perfectIvs": 3,
+          "battle": {
+            "level": null,
+            "iv": 31,
+            "hpMultiplier": 4,
+            "statMultiplier": 1.1,
+            "enrageHpFraction": 0.5,
+            "enragePercent": 20,
+            "timeLimitSeconds": 300,
+            "minPower": 0,
+            "requiredTypes": [],
+            "captureChance": 40
+          }
+        }
+      ],
+      "museum": true
     },
     {
       "id": "oeuf-mysterieux",
@@ -6979,12 +7904,13 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "old-amber",
       "name": "Vieil Ambre",
-      "description": "Un fossile ancien. Le Musée peut en faire renaître un Ptéra.",
+      "description": "Un fossile ancien. Le Laboratoire peut en faire renaître un Ptéra.",
       "icon": null,
       "category": "fossil",
       "rarity": "epic",
@@ -6997,7 +7923,8 @@
           "level": 10,
           "minutes": 240
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "ombre-figee",
@@ -7007,7 +7934,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "orbe-bleu",
@@ -7017,7 +7945,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "orbe-de-jade",
@@ -7027,7 +7956,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "orbe-rouge",
@@ -7037,7 +7967,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "oval-stone",
@@ -7047,7 +7978,19 @@
       "category": "evolution",
       "rarity": "rare",
       "sellPrice": 1500,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "page-de-carnet",
+      "name": "Page de carnet",
+      "description": "Page arrachée au carnet d’un montagnard, couverte de plans de galeries qui descendent toujours plus bas.",
+      "icon": "/api/sprites/items/journal.png",
+      "category": "quest",
+      "rarity": "rare",
+      "sellPrice": null,
+      "effects": [],
+      "museum": true
     },
     {
       "id": "page-du-journal",
@@ -7057,7 +8000,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "parcelle-ferme",
@@ -7072,7 +8016,8 @@
           "type": "farmPlot",
           "priceGrowth": 1.5
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "parchemin-des-abysses",
@@ -7082,7 +8027,30 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "pearl",
+      "name": "Perle",
+      "description": "Une petite perle qui brille d’une jolie couleur argent. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "uncommon",
+      "sellPrice": 1000,
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "pearl-string",
+      "name": "Perle Triple",
+      "description": "Une grappe de perles brillant d’une jolie couleur argent. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "epic",
+      "sellPrice": 15000,
+      "effects": [],
+      "museum": true
     },
     {
       "id": "peat-block",
@@ -7092,7 +8060,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "perle-d-espace",
@@ -7102,7 +8071,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "petale-de-gracidee",
@@ -7112,7 +8082,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "pidgeotite",
@@ -7127,7 +8098,8 @@
           "type": "megaEvolution",
           "formId": 10073
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "piece-detachee",
@@ -7137,7 +8109,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "pierre-magma",
@@ -7147,7 +8120,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "pinsirite",
@@ -7162,7 +8136,30 @@
           "type": "megaEvolution",
           "formId": 10040
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "pixie-plate",
+      "name": "Plaque Pixie",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Fée. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "fairy",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "fairy"
+        }
+      ],
+      "museum": true
     },
     {
       "id": "plume-foudre",
@@ -7172,7 +8169,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "plume-lune",
@@ -7182,7 +8180,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "plume-martiale",
@@ -7192,7 +8191,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "plume-psychique",
@@ -7202,7 +8202,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "plume-sombre",
@@ -7212,7 +8213,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "poil-soyeux",
@@ -7222,7 +8224,26 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "poison-barb",
+      "name": "Pic Venin",
+      "description": "Objet à tenir. Un petit pic empoisonné qui augmente la puissance des capacités de type Poison.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "poison",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "poke-ball",
@@ -7237,7 +8258,19 @@
           "type": "ball",
           "catchMultiplier": 1
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "polished-mud-ball",
+      "name": "Boulette de Boue",
+      "description": "Une boulette de boue si bien polie qu’elle brille de mille feux. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "common",
+      "sellPrice": 200,
+      "effects": [],
+      "museum": true
     },
     {
       "id": "pomeg-berry",
@@ -7258,7 +8291,8 @@
           "minYield": 1,
           "maxYield": 3
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "poussiere-d-etoile",
@@ -7268,7 +8302,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "premier-ball",
@@ -7283,7 +8318,8 @@
           "type": "ball",
           "catchMultiplier": 1
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "prism-scale",
@@ -7293,7 +8329,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "protector",
@@ -7303,7 +8340,25 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "quick-claw",
+      "name": "Vive Griffe",
+      "description": "Objet à tenir. Une griffe légère mais tranchante qui augmente la Vitesse du porteur en combat.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "speed",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "quiet-mint",
@@ -7318,7 +8373,8 @@
           "type": "mint",
           "nature": "quiet"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "raichunite-x",
@@ -7333,7 +8389,8 @@
           "type": "megaEvolution",
           "formId": 10304
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "raichunite-y",
@@ -7348,7 +8405,19 @@
           "type": "megaEvolution",
           "formId": 10305
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "rare-bone",
+      "name": "Os Rare",
+      "description": "Un os d’une grande valeur pour l’archéologie Pokémon. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "rare",
+      "sellPrice": 2500,
+      "effects": [],
+      "museum": true
     },
     {
       "id": "rare-candy",
@@ -7363,7 +8432,8 @@
           "type": "levelUp",
           "levels": 1
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "rash-mint",
@@ -7378,7 +8448,8 @@
           "type": "mint",
           "nature": "rash"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "razor-claw",
@@ -7388,7 +8459,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "razor-fang",
@@ -7398,7 +8470,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "razz-berry",
@@ -7419,7 +8492,8 @@
           "minYield": 1,
           "maxYield": 3
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "reaper-cloth",
@@ -7429,7 +8503,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "red-orb",
@@ -7444,7 +8519,8 @@
           "type": "formChange",
           "formId": 10078
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "refrigerateur",
@@ -7459,7 +8535,8 @@
           "type": "formChange",
           "formId": 10010
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "relaxed-mint",
@@ -7474,7 +8551,85 @@
           "type": "mint",
           "nature": "relaxed"
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "relic-band",
+      "name": "Vieux Bijou",
+      "description": "Un bijou d’une civilisation vieille de plus de 3 000 ans. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "legendary",
+      "sellPrice": 75000,
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "relic-copper",
+      "name": "Vieux Sou",
+      "description": "Une pièce de cuivre d’une civilisation vieille de plus de 3 000 ans. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "uncommon",
+      "sellPrice": 1000,
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "relic-crown",
+      "name": "Vieux Tortil",
+      "description": "Une couronne d’une civilisation vieille de plus de 3 000 ans. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "legendary",
+      "sellPrice": 150000,
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "relic-gold",
+      "name": "Vieux Ducat",
+      "description": "Une pièce d’or d’une civilisation vieille de plus de 3 000 ans. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "epic",
+      "sellPrice": 10000,
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "relic-silver",
+      "name": "Vieil Écu",
+      "description": "Une pièce d’argent d’une civilisation vieille de plus de 3 000 ans. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "rare",
+      "sellPrice": 5000,
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "relic-statue",
+      "name": "Vieux Santon",
+      "description": "Une statuette d’une civilisation vieille de plus de 3 000 ans. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "legendary",
+      "sellPrice": 100000,
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "relic-vase",
+      "name": "Vieux Vase",
+      "description": "Un vase d’une civilisation vieille de plus de 3 000 ans. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "legendary",
+      "sellPrice": 50000,
+      "effects": [],
+      "museum": true
     },
     {
       "id": "revive",
@@ -7488,7 +8643,8 @@
         {
           "type": "revive"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "ribbon-sweet",
@@ -7498,7 +8654,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "roche-volcanique",
@@ -7508,12 +8665,13 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "root-fossil",
       "name": "Fossile Racine",
-      "description": "Un fossile ancien. Le Musée peut en faire renaître un Lilia.",
+      "description": "Un fossile ancien. Le Laboratoire peut en faire renaître un Lilia.",
       "icon": null,
       "category": "fossil",
       "rarity": "rare",
@@ -7526,7 +8684,8 @@
           "level": 10,
           "minutes": 180
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "rosee-du-voile-rouge",
@@ -7536,7 +8695,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "sablenite",
@@ -7551,7 +8711,8 @@
           "type": "megaEvolution",
           "formId": 10066
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "sachet",
@@ -7561,7 +8722,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "salamencite",
@@ -7576,7 +8738,8 @@
           "type": "megaEvolution",
           "formId": 10089
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "sassy-mint",
@@ -7591,7 +8754,8 @@
           "type": "mint",
           "nature": "sassy"
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "sceptilite",
@@ -7606,7 +8770,8 @@
           "type": "megaEvolution",
           "formId": 10065
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "scizorite",
@@ -7621,7 +8786,25 @@
           "type": "megaEvolution",
           "formId": 10046
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "scope-lens",
+      "name": "Lentilscope",
+      "description": "Objet à tenir. Une lentille qui augmente le taux de critiques du porteur.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "critChance",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "scroll-of-darkness",
@@ -7631,7 +8814,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "scroll-of-waters",
@@ -7641,7 +8825,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "serious-mint",
@@ -7656,7 +8841,26 @@
           "type": "mint",
           "nature": "serious"
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "sharp-beak",
+      "name": "Bec Pointu",
+      "description": "Objet à tenir. Un bec long et pointu qui augmente la puissance des capacités de type Vol.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "flying",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "sharpedonite",
@@ -7671,7 +8875,8 @@
           "type": "megaEvolution",
           "formId": 10070
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "shiny-charm",
@@ -7686,7 +8891,8 @@
           "type": "shinyCharm",
           "multiplier": 3
         }
-      ]
+      ],
+      "museum": false
     },
     {
       "id": "shiny-stone",
@@ -7696,7 +8902,55 @@
       "category": "evolution",
       "rarity": "rare",
       "sellPrice": 1500,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "silk-scarf",
+      "name": "Mouchoir Soie",
+      "description": "Objet à tenir. Un mouchoir somptueux qui augmente la puissance des capacités de type Normal.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "normal",
+          "percent": 20
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "silver-leaf",
+      "name": "Feuille Argentée",
+      "description": "Une feuille argentée mystérieuse. Elle ne semble appartenir à aucun arbre connu. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "common",
+      "sellPrice": 500,
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "silver-powder",
+      "name": "Poudre Argentée",
+      "description": "Objet à tenir. De la poudre d’argent brillante qui augmente la puissance des capacités de type Insecte.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "bug",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "sitrus-berry",
@@ -7718,7 +8972,8 @@
           "minYield": 1,
           "maxYield": 3
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "skarmorite",
@@ -7733,12 +8988,13 @@
           "type": "megaEvolution",
           "formId": 10284
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "skull-fossil",
       "name": "Fossile Crâne",
-      "description": "Un fossile ancien. Le Musée peut en faire renaître un Kranidos.",
+      "description": "Un fossile ancien. Le Laboratoire peut en faire renaître un Kranidos.",
       "icon": null,
       "category": "fossil",
       "rarity": "rare",
@@ -7751,7 +9007,30 @@
           "level": 10,
           "minutes": 180
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "sky-plate",
+      "name": "Plaque Ciel",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Vol. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "flying",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "flying"
+        }
+      ],
+      "museum": true
     },
     {
       "id": "slowbronite",
@@ -7766,7 +9045,116 @@
           "type": "megaEvolution",
           "formId": 10071
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "soft-sand",
+      "name": "Sable Doux",
+      "description": "Objet à tenir. Du sable fin et soyeux qui augmente la puissance des capacités de type Sol.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "ground",
+          "percent": 20
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "soothe-bell",
+      "name": "Grelot Zen",
+      "description": "Objet à tenir. Un grelot dont le carillon calme le porteur et multiplie ses gains de bonheur.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "happiness",
+          "percent": 200
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "spell-tag",
+      "name": "Rune Sort",
+      "description": "Objet à tenir. Un talisman sinistre et étrange qui augmente la puissance des capacités de type Spectre.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "ghost",
+          "percent": 20
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "splash-plate",
+      "name": "Plaque Hydro",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Eau. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "water",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "water"
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "spooky-plate",
+      "name": "Plaque Fantôme",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Spectre. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "ghost",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "ghost"
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "star-piece",
+      "name": "Morceau d’Étoile",
+      "description": "Un fragment de gemme qui brille d’un éclat rouge. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "rare",
+      "sellPrice": 3000,
+      "effects": [],
+      "museum": true
     },
     {
       "id": "star-sweet",
@@ -7776,7 +9164,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "staraptite",
@@ -7791,7 +9180,19 @@
           "type": "megaEvolution",
           "formId": 10308
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "stardust",
+      "name": "Poussière Étoile",
+      "description": "Du sable rouge ravissant, aux grains très fins. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "uncommon",
+      "sellPrice": 1000,
+      "effects": [],
+      "museum": true
     },
     {
       "id": "starminite",
@@ -7806,7 +9207,8 @@
           "type": "megaEvolution",
           "formId": 10280
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "statuette-de-l-autel",
@@ -7816,7 +9218,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "steelixite",
@@ -7831,7 +9234,41 @@
           "type": "megaEvolution",
           "formId": 10072
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "stone-plate",
+      "name": "Plaque Roc",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Roche. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "rock",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "rock"
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "strange-souvenir",
+      "name": "Bibelot Bizarre",
+      "description": "Un ornement à l’image d’un Pokémon vénéré depuis des temps immémoriaux dans une contrée lointaine. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "uncommon",
+      "sellPrice": 1500,
+      "effects": [],
+      "museum": true
     },
     {
       "id": "strawberry-sweet",
@@ -7841,7 +9278,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "sun-stone",
@@ -7851,7 +9289,8 @@
       "category": "evolution",
       "rarity": "rare",
       "sellPrice": 1500,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "swampertite",
@@ -7866,7 +9305,8 @@
           "type": "megaEvolution",
           "formId": 10064
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "sweet-apple",
@@ -7876,7 +9316,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "syrupy-apple",
@@ -7886,7 +9327,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "tablette-d-acier",
@@ -7896,7 +9338,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "tablette-de-glace",
@@ -7906,7 +9349,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "tablette-de-roche",
@@ -7916,7 +9360,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "tart-apple",
@@ -7926,7 +9371,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "thunder-stone",
@@ -7936,7 +9382,8 @@
       "category": "evolution",
       "rarity": "rare",
       "sellPrice": 1500,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "ticket-eon",
@@ -7946,7 +9393,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "timid-mint",
@@ -7961,7 +9409,19 @@
           "type": "mint",
           "nature": "timid"
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "tiny-mushroom",
+      "name": "Petit Champi",
+      "description": "Un petit champignon assez rare. Il est plutôt populaire auprès de certains gourmets. Un artefact des souterrains, à vendre ou à exposer au Musée.",
+      "icon": null,
+      "category": "artifact",
+      "rarity": "common",
+      "sellPrice": 250,
+      "effects": [],
+      "museum": true
     },
     {
       "id": "tondeuse",
@@ -7976,7 +9436,48 @@
           "type": "formChange",
           "formId": 10012
         }
-      ]
+      ],
+      "museum": true
+    },
+    {
+      "id": "toxic-plate",
+      "name": "Plaque Toxicité",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Poison. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "poison",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "poison"
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "twisted-spoon",
+      "name": "Cuillère Tordue",
+      "description": "Objet à tenir. Une cuillère contenant un pouvoir télékinétique qui augmente la puissance des capacités de type Psy.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "psychic",
+          "percent": 20
+        }
+      ],
+      "museum": true
     },
     {
       "id": "tyranitarite",
@@ -7991,7 +9492,8 @@
           "type": "megaEvolution",
           "formId": 10049
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "ultra-ball",
@@ -8006,7 +9508,8 @@
           "type": "ball",
           "catchMultiplier": 2
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "unremarkable-teacup",
@@ -8016,7 +9519,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "up-grade",
@@ -8026,7 +9530,8 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "ventilateur",
@@ -8041,7 +9546,8 @@
           "type": "formChange",
           "formId": 10011
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "venusaurite",
@@ -8056,7 +9562,8 @@
           "type": "megaEvolution",
           "formId": 10033
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "victreebelite",
@@ -8071,7 +9578,8 @@
           "type": "megaEvolution",
           "formId": 10279
         }
-      ]
+      ],
+      "museum": true
     },
     {
       "id": "vieille-carte-marine",
@@ -8081,7 +9589,8 @@
       "category": "quest",
       "rarity": "rare",
       "sellPrice": null,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "water-stone",
@@ -8091,7 +9600,8 @@
       "category": "evolution",
       "rarity": "rare",
       "sellPrice": 1500,
-      "effects": []
+      "effects": [],
+      "museum": true
     },
     {
       "id": "whipped-dream",
@@ -8101,10 +9611,734 @@
       "category": "evolution",
       "rarity": "epic",
       "sellPrice": 3000,
-      "effects": []
+      "effects": [],
+      "museum": true
+    },
+    {
+      "id": "wise-glasses",
+      "name": "Lunettes Sages",
+      "description": "Objet à tenir. Une paire de lunettes épaisses qui augmente la puissance des capacités spéciales.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "rare",
+      "sellPrice": 1000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "specialDamage",
+          "percent": 20
+        }
+      ],
+      "museum": true
+    },
+    {
+      "id": "zap-plate",
+      "name": "Plaque Volt",
+      "description": "Objet à tenir. Une tablette en pierre augmentant la puissance des capacités de type Électrik. Tenue par Arceus, elle lui donne son type.",
+      "icon": null,
+      "category": "heldItem",
+      "rarity": "epic",
+      "sellPrice": 3000,
+      "effects": [
+        {
+          "type": "heldBonus",
+          "bonus": "typeDamage",
+          "attackType": "electric",
+          "percent": 20
+        },
+        {
+          "type": "typeChange",
+          "pokemonType": "electric"
+        }
+      ],
+      "museum": true
     }
   ],
   "lootTables": [
+    {
+      "id": "butin-souterrains-cavernes-oubliees",
+      "name": "Souterrains — Cavernes Oubliées",
+      "entries": [
+        {
+          "itemId": "quick-claw",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "scope-lens",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "muscle-band",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "wise-glasses",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "expert-belt",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "lucky-egg",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "amulet-coin",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "soothe-bell",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "leftovers",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "odd-keystone",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "strange-souvenir",
+          "chance": 0.015,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "rare-bone",
+          "chance": 0.015,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "nugget",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "balm-mushroom",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "armor-fossil",
+          "chance": 0.015,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "butin-souterrains-coeur",
+      "name": "Souterrains — Cœur de la Terre",
+      "entries": [
+        {
+          "itemId": "kings-rock",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "metal-coat",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "dragon-scale",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "up-grade",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "deep-sea-tooth",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "deep-sea-scale",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "prism-scale",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "linking-cord",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "relic-gold",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "comet-shard",
+          "chance": 0.008,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "relic-vase",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "relic-statue",
+          "chance": 0.0015,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "butin-souterrains-faille-magmatique",
+      "name": "Souterrains — Faille Magmatique",
+      "entries": [
+        {
+          "itemId": "protector",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "electirizer",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "magmarizer",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "dubious-disc",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "reaper-cloth",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "razor-claw",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "razor-fang",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "pearl-string",
+          "chance": 0.008,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "big-nugget",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "relic-band",
+          "chance": 0.002,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "relic-crown",
+          "chance": 0.001,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "butin-souterrains-galeries",
+      "name": "Souterrains — Galeries",
+      "entries": [
+        {
+          "itemId": "fire-stone",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "water-stone",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "thunder-stone",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "leaf-stone",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "moon-stone",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "polished-mud-ball",
+          "chance": 0.06,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "silver-leaf",
+          "chance": 0.06,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "pearl",
+          "chance": 0.04,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "relic-copper",
+          "chance": 0.04,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "helix-fossil",
+          "chance": 0.04,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "claw-fossil",
+          "chance": 0.04,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "butin-souterrains-grotte-cristalline",
+      "name": "Souterrains — Grotte Cristalline",
+      "entries": [
+        {
+          "itemId": "sun-stone",
+          "chance": 0.015,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "ice-stone",
+          "chance": 0.015,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "dawn-stone",
+          "chance": 0.015,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "dusk-stone",
+          "chance": 0.015,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "shiny-stone",
+          "chance": 0.015,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "tiny-mushroom",
+          "chance": 0.06,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "beach-glass",
+          "chance": 0.06,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "stardust",
+          "chance": 0.04,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "gold-leaf",
+          "chance": 0.04,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "dome-fossil",
+          "chance": 0.04,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "root-fossil",
+          "chance": 0.04,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "butin-souterrains-labo-charon",
+      "name": "Souterrains — Laboratoire de Charon",
+      "entries": [
+        {
+          "itemId": "micro-ondes",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "lave-linge",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "refrigerateur",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "ventilateur",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "tondeuse",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "butin-souterrains-profondeurs",
+      "name": "Souterrains — Profondeurs",
+      "entries": [
+        {
+          "itemId": "silver-powder",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "soft-sand",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "hard-stone",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "miracle-seed",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "black-glasses",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "black-belt",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "magnet",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "mystic-water",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "sharp-beak",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "poison-barb",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "never-melt-ice",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "spell-tag",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "twisted-spoon",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "charcoal",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "dragon-fang",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "silk-scarf",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "fairy-feather",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "metal-coat",
+          "chance": 0.02,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "big-mushroom",
+          "chance": 0.015,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "star-piece",
+          "chance": 0.015,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "big-pearl",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "relic-silver",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "skull-fossil",
+          "chance": 0.015,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "old-amber",
+          "chance": 0.008,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "butin-souterrains-strates",
+      "name": "Souterrains — Strates Originelles",
+      "entries": [
+        {
+          "itemId": "flame-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "splash-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "zap-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "meadow-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "icicle-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "fist-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "toxic-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "earth-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "sky-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "mind-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "insect-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "stone-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "spooky-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "draco-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "dread-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "iron-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "itemId": "pixie-plate",
+          "chance": 0.01,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
     {
       "id": "butin-zone-antre-dynamax",
       "name": "Butin — Antre Dynamax",
@@ -36983,6 +39217,78 @@
         "type": "always"
       },
       "questId": "motisma"
+    },
+    {
+      "id": "quete-plaques-basile",
+      "regionId": "sinnoh",
+      "zoneId": "ruines-bonville",
+      "order": 148,
+      "name": "Basile",
+      "trainerClass": "Montagnard",
+      "sprite": "/api/sprites/trainers/hiker-gen4.png",
+      "team": [
+        {
+          "speciesId": 76,
+          "formId": null,
+          "level": 86,
+          "iv": 31,
+          "nature": null
+        },
+        {
+          "speciesId": 464,
+          "formId": null,
+          "level": 87,
+          "iv": 31,
+          "nature": null
+        },
+        {
+          "speciesId": 450,
+          "formId": null,
+          "level": 87,
+          "iv": 31,
+          "nature": null
+        },
+        {
+          "speciesId": 473,
+          "formId": null,
+          "level": 88,
+          "iv": 31,
+          "nature": null
+        },
+        {
+          "speciesId": 472,
+          "formId": null,
+          "level": 88,
+          "iv": 31,
+          "nature": null
+        },
+        {
+          "speciesId": 445,
+          "formId": null,
+          "level": 90,
+          "iv": 31,
+          "nature": null
+        }
+      ],
+      "timeLimitSeconds": 240,
+      "rules": {
+        "teamSize": null,
+        "maxLevel": null,
+        "requiredTypes": [],
+        "forbiddenTypes": [],
+        "minPower": 0
+      },
+      "money": 25000,
+      "lootTableId": null,
+      "lootRolls": 0,
+      "badge": null,
+      "repeatable": false,
+      "cooldownMinutes": null,
+      "enabled": true,
+      "unlock": {
+        "type": "always"
+      },
+      "questId": "plaques-arceus"
     }
   ],
   "dungeons": [
@@ -50266,7 +52572,7 @@
       "kind": "form",
       "order": 18,
       "name": "Les appareils de Motisma",
-      "description": "Charon, le scientifique de la Team Galaxie, a mis au point cinq appareils dans lesquels Motisma peut se glisser. Il les cache aux Éoliennes.",
+      "description": "Charon, le scientifique de la Team Galaxie, a mis au point cinq appareils dans lesquels Motisma peut se glisser. Il les cache dans un laboratoire enfoui sous les Éoliennes : terminer la quête ouvre le Laboratoire de Charon des souterrains.",
       "image": null,
       "regionId": "sinnoh",
       "enabled": true,
@@ -50348,33 +52654,110 @@
             "type": "trainerDefeated",
             "trainerId": "quete-motisma-charon"
           },
-          "outcome": "« Mes chefs-d’œuvre ! » Charon soupire et te remet ses cinq appareils : « Fais-en profiter Motisma. Il en fera meilleur usage que moi. »"
+          "outcome": "« Mes chefs-d’œuvre ! » Charon soupire et te tend la clé de son laboratoire, enfoui sous les Éoliennes : « Mes cinq appareils y sont restés. Au départ d’une fouille dans les souterrains, choisis mon laboratoire à la place des Profondeurs : Motisma en fera meilleur usage que moi. »"
         }
       ],
       "rewards": {
-        "currency": 50000,
-        "items": [
-          {
-            "itemId": "micro-ondes",
-            "quantity": 1
+        "currency": 0,
+        "items": [],
+        "expeditionSlots": 0,
+        "daycareSlots": 0,
+        "incubators": 0,
+        "bonuses": [],
+        "pokemon": []
+      }
+    },
+    {
+      "id": "plaques-arceus",
+      "kind": "form",
+      "order": 19,
+      "name": "Les Plaques d’Arceus",
+      "description": "À la naissance du monde, Arceus aurait semé ses plaques sous Sinnoh. Un vieux montagnard connaît le chemin des strates où elles dorment : terminer la quête ouvre les Strates Originelles des souterrains.",
+      "image": null,
+      "regionId": "sinnoh",
+      "enabled": true,
+      "unlock": {
+        "type": "questCompleted",
+        "questId": "arceus"
+      },
+      "steps": [
+        {
+          "name": "L’appel des plaques",
+          "description": "Réussis une expédition aux Colonnes Lances avec Arceus dans l’équipe.",
+          "condition": {
+            "type": "expedition",
+            "zoneId": "colonnes-lances",
+            "count": 1,
+            "memberType": null,
+            "memberCount": 0,
+            "minMemberPower": 0,
+            "speciesIds": [
+              493
+            ],
+            "weathers": [],
+            "timeOfDay": null
           },
-          {
-            "itemId": "lave-linge",
-            "quantity": 1
+          "outcome": "Arceus fixe le sol, immobile. Sous ses sabots, la pierre luit un instant de seize couleurs : ses plaques l’appellent, quelque part sous Sinnoh."
+        },
+        {
+          "name": "Le carnet du montagnard",
+          "description": "Trouve 3 Pages de carnet au Mont Couronné.",
+          "condition": {
+            "type": "questItem",
+            "itemId": "page-de-carnet",
+            "count": 3,
+            "zoneId": "mont-couronne",
+            "chance": 4,
+            "memberType": null,
+            "memberCount": 0,
+            "minMemberPower": 0,
+            "speciesIds": [],
+            "weathers": [],
+            "timeOfDay": null
           },
-          {
-            "itemId": "refrigerateur",
-            "quantity": 1
+          "outcome": "Les pages décrivent des galeries creusées plus bas que le Cœur de la Terre, et un passage gardé sous les Ruines de Bonville."
+        },
+        {
+          "name": "Les creuseurs",
+          "description": "Capture 10 Pokémon Sol à Sinnoh.",
+          "condition": {
+            "type": "catchPokemon",
+            "count": 10,
+            "pokemonType": "ground",
+            "speciesId": null,
+            "zoneId": null
           },
-          {
-            "itemId": "ventilateur",
-            "quantity": 1
+          "outcome": "Avec autant de Pokémon Sol, aucune roche ne te résistera. Il ne reste qu’à trouver l’auteur du carnet."
+        },
+        {
+          "name": "Le passage des ruines",
+          "description": "Réussis 2 expéditions aux Ruines de Bonville avec 2 Pokémon Sol de PE 1000 ou plus.",
+          "condition": {
+            "type": "expedition",
+            "zoneId": "ruines-bonville",
+            "count": 2,
+            "memberType": "ground",
+            "memberCount": 2,
+            "minMemberPower": 1000,
+            "speciesIds": [],
+            "weathers": [],
+            "timeOfDay": null
           },
-          {
-            "itemId": "tondeuse",
-            "quantity": 1
-          }
-        ],
+          "outcome": "Sous les ruines, tes Pokémon dégagent un escalier taillé dans le roc. Un montagnard t’y attend, pioche à l’épaule."
+        },
+        {
+          "name": "Le gardien des strates",
+          "description": "Basile garde l’accès aux Strates Originelles et veut voir ce que valent tes Pokémon : bats-le (quête).",
+          "condition": {
+            "type": "trainerDefeated",
+            "trainerId": "quete-plaques-basile"
+          },
+          "outcome": "« Tu as la force qu’il faut. » Basile s’écarte et te montre l’escalier qui s’enfonce sous les ruines : « Les plaques d’Arceus dorment là-dessous, dans les Strates Originelles. Au départ d’une fouille dans les souterrains, choisis-les à la place du Cœur de la Terre. »"
+        }
+      ],
+      "rewards": {
+        "currency": 0,
+        "items": [],
         "expeditionSlots": 0,
         "daycareSlots": 0,
         "incubators": 0,
@@ -50400,6 +52783,9 @@
         "countPerMember": 350000,
         "minCount": 525000
       },
+      "unlock": {
+        "type": "always"
+      },
       "enabled": true
     },
     {
@@ -50418,6 +52804,9 @@
       "weekly": {
         "countPerMember": 1000,
         "minCount": 1500
+      },
+      "unlock": {
+        "type": "always"
       },
       "enabled": true
     },
@@ -50438,6 +52827,9 @@
         "countPerMember": 210,
         "minCount": 315
       },
+      "unlock": {
+        "type": "always"
+      },
       "enabled": true
     },
     {
@@ -50456,6 +52848,9 @@
       "weekly": {
         "countPerMember": 180,
         "minCount": 270
+      },
+      "unlock": {
+        "type": "always"
       },
       "enabled": true
     },
@@ -50476,6 +52871,9 @@
         "countPerMember": 210,
         "minCount": 315
       },
+      "unlock": {
+        "type": "always"
+      },
       "enabled": true
     },
     {
@@ -50495,6 +52893,9 @@
         "countPerMember": 210,
         "minCount": 315
       },
+      "unlock": {
+        "type": "always"
+      },
       "enabled": true
     },
     {
@@ -50512,6 +52913,9 @@
       "weekly": {
         "countPerMember": 70,
         "minCount": 105
+      },
+      "unlock": {
+        "type": "always"
       },
       "enabled": true
     },
@@ -50531,6 +52935,11 @@
         "countPerMember": 70,
         "minCount": 95
       },
+      "unlock": {
+        "type": "badgeCount",
+        "count": 1,
+        "regionId": "kalos"
+      },
       "enabled": true
     },
     {
@@ -50549,6 +52958,11 @@
         "countPerMember": 300,
         "minCount": 450
       },
+      "unlock": {
+        "type": "badgeCount",
+        "count": 2,
+        "regionId": "kanto"
+      },
       "enabled": true
     },
     {
@@ -50566,6 +52980,9 @@
       "weekly": {
         "countPerMember": 400,
         "minCount": 750
+      },
+      "unlock": {
+        "type": "always"
       },
       "enabled": true
     },
@@ -50586,6 +53003,9 @@
         "countPerMember": 3000,
         "minCount": 4500
       },
+      "unlock": {
+        "type": "always"
+      },
       "enabled": true
     },
     {
@@ -50603,6 +53023,9 @@
       "weekly": {
         "countPerMember": 700,
         "minCount": 1000
+      },
+      "unlock": {
+        "type": "always"
       },
       "enabled": true
     }

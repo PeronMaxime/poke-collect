@@ -7,10 +7,7 @@ import { chestCandidates } from '@poke/game-core';
 import type { GameContext } from '@poke/game-core';
 import { HoverBubble } from '../../components/ui';
 import { usePlayerProgress } from '../../lib/queries';
-import { itemIcon } from '../../lib/labels';
-
-const percent = (chance: number) =>
-  `${(chance * 100).toLocaleString('fr-FR', { maximumFractionDigits: chance < 0.01 ? 2 : 1 })} %`;
+import { formatPercent, itemIcon } from '../../lib/labels';
 
 /** Lots débloqués d'un coffre de guilde et leur chance de sortir, au survol de son contenu. */
 export function ChestLootHover({
@@ -56,7 +53,7 @@ export function ChestLootHover({
                   {entry.lotSize > 1 && `${entry.lotSize} × `}
                   {ctx.item(entry.itemId)?.name ?? entry.itemId}
                 </span>
-                <span className="font-mono">{percent(chance)}</span>
+                <span className="font-mono">{formatPercent(chance)}</span>
               </span>
             ))}
           </>

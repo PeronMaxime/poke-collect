@@ -27,6 +27,7 @@ import {
   useExpeditions,
   usePlayerProgress,
   usePokemon,
+  useQuests,
   useShinyCharm,
 } from '../../lib/queries';
 import { errorMessage } from '../../lib/labels';
@@ -44,6 +45,7 @@ import { ZoneCard, useZoneDex } from './ZoneCard';
 import { useExpeditionActions, useRoamerRefresh } from './useExpeditionActions';
 import type { ExpeditionActions } from './useExpeditionActions';
 import { useLinkedZone } from './zoneLink';
+import { questZones } from './questZones';
 import type { ReactNode } from 'react';
 import type { PlayerProgress } from '@poke/game-core';
 
@@ -52,6 +54,7 @@ export function ExpeditionsPage({ ctx, profile }: { ctx: GameContext; profile: P
   const expeditions = useExpeditions();
   const pokemon = usePokemon();
   const progress = usePlayerProgress();
+  const quests = useQuests();
   const dex = useZoneDex();
   const now = useNow();
   const [launchZone, setLaunchZone] = useState<Zone | null>(null);
@@ -75,6 +78,7 @@ export function ExpeditionsPage({ ctx, profile }: { ctx: GameContext; profile: P
   const freeSlots = slots - active.filter((e) => e.slotIndex < slots).length;
   const chains = new Map(expeditions.data?.chains.map((c) => [c.zoneId, c]));
   const roamers = expeditions.data?.roamers ?? [];
+  const zoneQuests = questZones(quests.data?.quests ?? [], ctx.quest);
   useRoamerRefresh(roamers, serverNow);
   // Favoris : affichage optimiste pendant l'enregistrement.
   const favoriteIds = new Set(expeditions.data?.favoriteZoneIds);
@@ -112,6 +116,7 @@ export function ExpeditionsPage({ ctx, profile }: { ctx: GameContext; profile: P
       chain={chains.get(zone.id)}
       roamers={roamers.filter((r) => r.zoneId === zone.id)}
       specials={specialEncountersFor(ctx, zone, pokemon.data ?? [])}
+      quests={zoneQuests.get(zone.id)}
       serverNow={serverNow}
       onLaunch={() => setLaunchZone(zone)}
       favorite={favoriteIds.has(zone.id)}

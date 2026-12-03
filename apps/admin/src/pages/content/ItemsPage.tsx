@@ -5,14 +5,17 @@
 import {
   CHEST_RARITIES,
   CHEST_RARITY_LABELS,
+  HELD_BONUS_KINDS,
   ITEM_CATEGORIES,
   RARITIES,
   itemSchema,
   lowestUnitPrice,
   suggestedSellPrice,
 } from '@poke/content';
-import type { Item, ItemCategory, ItemEffect, Rarity } from '@poke/content';
-import { forms, items as pokeApiItems, natures } from '@poke/data';
+import { DEFAULT_LEGENDARY_BATTLE } from '@poke/content';
+import type { HeldBonusKind, Item, ItemCategory, ItemEffect, Rarity } from '@poke/content';
+import { forms, items as pokeApiItems, natures, pokemonTypes, typeWeaknesses } from '@poke/data';
+import type { GameContext } from '@poke/game-core';
 import { EntityPage } from '../../components/EntityPage';
 import type { EntityFormProps } from '../../components/EntityPage';
 import {
@@ -23,10 +26,12 @@ import {
   Section,
   SelectInput,
   TextInput,
+  Toggle,
 } from '../../components/forms/fields';
-import { FormSelect, ItemIcon, SpeciesSelect } from '../../components/forms/pickers';
+import { FormSelect, ItemIcon, SpeciesSelect, TypeSelect } from '../../components/forms/pickers';
 import type { FieldErrors } from '../../components/forms/fields';
 import type { WorkingVersion } from '../../lib/content';
+import { LegendaryBattleEditor } from './QuestPokemonEditor';
 
 const CATEGORY_LABELS: Record<ItemCategory, string> = {
   ball: 'Ball',
@@ -39,8 +44,10 @@ const CATEGORY_LABELS: Record<ItemCategory, string> = {
   fossil: 'Fossile',
   megaStone: 'Méga-Gemme',
   formItem: 'Objet de forme',
+  heldItem: 'Objet tenu',
   chest: 'Coffre',
   quest: 'Objet de quête',
+  artifact: 'Artefact',
   misc: 'Divers',
 };
 
@@ -118,7 +125,7 @@ const EFFECTS: Record<
   },
   fossil: {
     label: 'Fossile',
-    help: 'Déposé au Musée (consommé) : devient le Pokémon choisi, au niveau donné, après la durée de restauration.',
+    help: 'Déposé au Laboratoire (consommé) : devient le Pokémon choisi, au niveau donné, après la durée de restauration.',
     create: () => ({ type: 'fossil', speciesId: 138, formId: null, level: 10, minutes: 120 }),
   },
   megaEvolution: {
@@ -171,6 +178,42 @@ const EFFECTS: Record<
     help: 'Achetée en boutique : débloque aussitôt une parcelle de la ferme par objet, sans passer par le sac. Le prix de l’article (premier achat) est multiplié par ce facteur à chaque achat, arrondi à 3 chiffres ; un seul lot par achat.',
     create: () => ({ type: 'farmPlot', priceGrowth: 1.4 }),
   },
+  heldBonus: {
+    label: 'Objet tenu à bonus',
+    help: 'Donné à un Pokémon depuis sa fiche au PC (un par Pokémon, en plus d’une Méga-Gemme). Le bonus indiqué est celui du niveau maximal ; chaque niveau en donne une part égale (niveaux et coûts d’amélioration : Équilibrage → Objets tenus). Critique : points ajoutés au taux ; bonheur : +200 % = gains × 3. Pièce Rune : la meilleure de l’équipe compte, sans cumul. Soin régulier (Restes) : part des PV max rendue au porteur au combat à chaque intervalle (6,25 % = 1/16).',
+    create: () => ({ type: 'heldBonus', bonus: 'typeDamage', attackType: 'fire', percent: 20 }),
+  },
+  typeChange: {
+    label: 'Changement de type',
+    help: 'Plaque : objet tenu à bonus (ajouter aussi l’effet « Objet tenu à bonus ») que seules les espèces dont un talent change de type avec l’objet tenu peuvent tenir (Arceus, Multi-Type) ; les autres Pokémon ne la voient pas sur leur fiche. Avec son talent, le porteur prend ce type et passe dans la forme de son espèce de ce type (Arceus Feu), attaque comprise.',
+    create: () => ({ type: 'typeChange', pokemonType: 'fire' }),
+  },
+  summon: {
+    label: 'Invocation',
+    help: 'Utilisé depuis le sac (consommé au lancement) : le Pokémon choisi apparaît pour un combat réglé comme un combat légendaire, sans délai ni Pokédex régional imposé à l’équipe. Vaincu, il se capture d’une seule Ball à la chance indiquée (Master Ball : toujours) ; capturé, il garde son niveau en combat, avec au moins le nombre d’IV parfaits indiqué. Pas de nouvelle invocation du même objet tant qu’un Pokémon vaincu attend la Ball.',
+    create: () => ({
+      type: 'summon',
+      speciesId: 442,
+      formId: null,
+      level: 60,
+      perfectIvs: 3,
+      battle: { ...DEFAULT_LEGENDARY_BATTLE, requiredTypes: [] },
+    }),
+  },
+};
+
+/** Libellé de chaque bonus d'objet tenu, dans l'admin. */
+const HELD_BONUS_LABELS: Record<HeldBonusKind, string> = {
+  typeDamage: 'Dégâts d’un type d’attaque',
+  physicalDamage: 'Dégâts des attaques physiques',
+  specialDamage: 'Dégâts des attaques spéciales',
+  superEffectiveDamage: 'Dégâts des attaques super efficaces',
+  speed: 'Vitesse en combat',
+  critChance: 'Chance de critique (points)',
+  xp: 'XP gagnée',
+  money: 'Argent des combats (équipe)',
+  happiness: 'Gains de bonheur',
+  hpRegen: 'Soin régulier en combat (% des PV max)',
 };
 
 const pokeApiById = new Map(pokeApiItems.map((i) => [i.name, i]));
@@ -207,6 +250,7 @@ export function ItemsPage() {
         rarity: 'common',
         sellPrice: null,
         effects: [],
+        museum: true,
       })}
       duplicate={(i) => ({ ...structuredClone(i), id: `${i.id}-copie`, name: `${i.name} (copie)` })}
       renderForm={(p) => <ItemForm {...p} />}
@@ -303,6 +347,17 @@ function ItemForm({
               placeholder="Sprite PokéAPI par défaut"
             />
           </div>
+        </Field>
+        <Field
+          label="Musée"
+          hint="Décoché : l’objet n’a pas de case au Musée (objet qui n’agit que dans le sac, comme le Charme Chroma)."
+        >
+          <Toggle
+            checked={item.museum}
+            onChange={(v) => set('museum', v)}
+            disabled={disabled}
+            label="Exposable au Musée"
+          />
         </Field>
         <Field label="Description" className="sm:col-span-2" error={errors.get('description')}>
           <TextInput
@@ -451,6 +506,34 @@ function EffectCard({
         disabled={disabled}
         working={working}
       />
+      {effect.type === 'summon' && (
+        <SummonFields
+          ctx={working.ctx}
+          effect={effect}
+          i={i}
+          errors={errors}
+          update={update}
+          disabled={disabled}
+        />
+      )}
+      {effect.type === 'typeChange' && (
+        <Field label="Type donné" error={errors.get(`effects.${i}.pokemonType`)}>
+          <TypeSelect
+            value={effect.pokemonType}
+            disabled={disabled}
+            onChange={(pokemonType) => update({ ...effect, pokemonType })}
+          />
+        </Field>
+      )}
+      {effect.type === 'heldBonus' && (
+        <HeldBonusFields
+          effect={effect}
+          i={i}
+          errors={errors}
+          update={update}
+          disabled={disabled}
+        />
+      )}
       {editable && (
         <button
           type="button"
@@ -832,5 +915,142 @@ function PokemonEffectFields({
         </Field>
       )}
     </>
+  );
+}
+
+/** Champs d'un objet tenu à bonus : genre de bonus, type d'attaque, bonus au niveau maximal. */
+function HeldBonusFields({
+  effect,
+  i,
+  errors,
+  update,
+  disabled,
+}: {
+  effect: Extract<ItemEffect, { type: 'heldBonus' }>;
+  i: number;
+  errors: FieldErrors;
+  update: (e: ItemEffect) => void;
+  disabled: boolean;
+}) {
+  return (
+    <>
+      <Field label="Bonus" error={errors.get(`effects.${i}.bonus`)}>
+        <SelectInput
+          value={effect.bonus}
+          disabled={disabled}
+          onChange={(bonus) => {
+            const { attackType, intervalSeconds, ...rest } = effect;
+            update({
+              ...rest,
+              bonus,
+              ...(bonus === 'typeDamage' && { attackType: attackType ?? 'normal' }),
+              ...(bonus === 'hpRegen' && { intervalSeconds: intervalSeconds ?? 5 }),
+            });
+          }}
+          options={HELD_BONUS_KINDS.map((k) => ({ value: k, label: HELD_BONUS_LABELS[k] }))}
+        />
+      </Field>
+      {effect.bonus === 'typeDamage' && (
+        <Field label="Type d’attaque" error={errors.get(`effects.${i}.attackType`)}>
+          <TypeSelect
+            value={effect.attackType ?? 'normal'}
+            disabled={disabled}
+            onChange={(attackType) => update({ ...effect, attackType })}
+          />
+        </Field>
+      )}
+      {effect.bonus === 'hpRegen' && (
+        <Field label="Toutes les" error={errors.get(`effects.${i}.intervalSeconds`)}>
+          <NumberInput
+            className="w-24"
+            value={effect.intervalSeconds ?? 5}
+            min={1}
+            max={60}
+            unit="s"
+            disabled={disabled}
+            onChange={(intervalSeconds) => update({ ...effect, intervalSeconds })}
+          />
+        </Field>
+      )}
+      <Field label="Au niveau maximal" error={errors.get(`effects.${i}.percent`)}>
+        <NumberInput
+          className="w-32"
+          value={effect.percent}
+          min={0}
+          max={1000}
+          step={effect.bonus === 'hpRegen' ? 0.25 : 1}
+          unit={effect.bonus === 'critChance' ? 'points' : '%'}
+          disabled={disabled}
+          onChange={(v) => update({ ...effect, percent: v })}
+        />
+      </Field>
+    </>
+  );
+}
+
+/** Champs d'un objet d'invocation : Pokémon invoqué, niveau, IV parfaits, et son combat. */
+function SummonFields({
+  ctx,
+  effect,
+  i,
+  errors,
+  update,
+  disabled,
+}: {
+  ctx: GameContext;
+  effect: Extract<ItemEffect, { type: 'summon' }>;
+  i: number;
+  errors: FieldErrors;
+  update: (e: ItemEffect) => void;
+  disabled: boolean;
+}) {
+  return (
+    <div className="w-full space-y-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Pokémon invoqué" error={errors.get(`effects.${i}.speciesId`)}>
+          <SpeciesSelect
+            ctx={ctx}
+            value={effect.speciesId}
+            onChange={(speciesId) => update({ ...effect, speciesId, formId: null })}
+            disabled={disabled}
+          />
+          <FormSelect
+            speciesId={effect.speciesId}
+            value={effect.formId}
+            onChange={(formId) => update({ ...effect, formId })}
+            disabled={disabled}
+          />
+        </Field>
+        <Field label="Niveau" error={errors.get(`effects.${i}.level`)}>
+          <NumberInput
+            className="w-24"
+            value={effect.level}
+            min={1}
+            max={100}
+            disabled={disabled}
+            onChange={(level) => update({ ...effect, level })}
+          />
+        </Field>
+        <Field label="IV parfaits" error={errors.get(`effects.${i}.perfectIvs`)}>
+          <NumberInput
+            className="w-24"
+            value={effect.perfectIvs}
+            min={0}
+            max={6}
+            disabled={disabled}
+            onChange={(perfectIvs) => update({ ...effect, perfectIvs })}
+          />
+        </Field>
+      </div>
+      <LegendaryBattleEditor
+        value={effect.battle}
+        rewardLevel={effect.level}
+        weaknesses={typeWeaknesses(pokemonTypes(effect.speciesId, effect.formId))}
+        onChange={(battle) => update({ ...effect, battle })}
+        errors={errors}
+        prefix={`effects.${i}.battle`}
+        disabled={disabled}
+      />
+    </div>
   );
 }

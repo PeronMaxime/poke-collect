@@ -4,10 +4,10 @@
 import type { CSSProperties } from 'react';
 import { roamerMeetChance } from '@poke/game-core';
 import { PokemonSprite } from '../../../components/ui';
-import { formatDuration, speciesName } from '../../../lib/labels';
+import { capitalize, formatDuration, speciesName } from '../../../lib/labels';
 import { TEAM_WEATHER_NOTE, WeatherIcon } from '../../common/WeatherIcon';
 import { BANNER_LABEL, CHECKER, TINTED_BANNER } from '../../common/zoneBanner';
-import { capitalize, formatChance, formatShortMinutes } from './preview';
+import { formatChance, formatShortMinutes } from './preview';
 import type { LaunchModel } from './useLaunchExpedition';
 import { Stat } from './parts';
 

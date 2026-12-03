@@ -36,6 +36,7 @@ src/
                       et « Espèces par zone » (grille espèces × zones, menu Ajouter, Modifier ou Supprimer sur chaque case)
     PlayersPage       Joueurs et leur fiche ; PlayerModeration : suspension, levée, renommage
     GuildModerationPage   Guildes : nom, description, membres, discussion (supprimer un message)
+    ReportsPage       Signalements des joueurs : à traiter, traités ; fiche du joueur, message à supprimer
     TasksPage         « À faire » : ce qu'il reste à faire ou à surveiller (maintenant, plus tard, faites)
     TelemetryPage, ApiHealthPage, AuditLogPage
     DocsPage          Toute la documentation technique du dépôt, avec recherche

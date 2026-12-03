@@ -19,6 +19,7 @@ import { Modal, PokemonSprite, ShinyStar, TypeBadge } from '../../components/ui'
 import {
   abilityLabel,
   evolutionMethodText,
+  formatPercent,
   itemIcon,
   itemName,
   unlockConditionText,
@@ -82,9 +83,6 @@ const sameSlot = (a: DexSlot, b: DexSlot) => a.speciesId === b.speciesId && a.fo
 
 const dexNumber = (id: number) => String(id).padStart(3, '0');
 
-const formatPercent = (p: number) =>
-  `${(p * 100).toLocaleString('fr-FR', { maximumFractionDigits: p < 0.01 ? 2 : 1 })} %`;
-
 /**
  * Fiche d'une espèce ou d'une forme du Pokédex : illustration (normale ou chromatique), statut,
  * formes, lignée, façons de l'obtenir et talents. `stateOf` donne l'état normal (hors Pokédex
@@ -143,7 +141,7 @@ export function DexSheet({
   };
 
   return (
-    <Modal open onClose={onClose} wide="xl" className={LAUNCH_DIALOG_CLASS}>
+    <Modal closeButton={false} open onClose={onClose} wide="xl" className={LAUNCH_DIALOG_CLASS}>
       <header className="flex shrink-0 items-center gap-2 border-b-[3px] border-ink bg-hud px-3 py-2.5 text-white sm:gap-3 sm:px-4">
         <span className="pixel-label shrink-0 rounded border-2 border-hud-line bg-hud-pill px-1.5 text-[9px]">
           N° {dexNumber(slot.speciesId)}
@@ -418,8 +416,35 @@ function LineageMon({
   );
 }
 
+/** Phrases des quêtes, fossiles, invocations et œufs qui donnent le Pokémon. */
+function rewardLines(
+  ctx: GameContext,
+  sources: Pick<ReturnType<typeof pokemonSources>, 'quests' | 'fossils' | 'summons' | 'fromEgg'>,
+): ReactNode[] {
+  return [
+    ...sources.quests.map(({ quest, roaming }) => (
+      <p key={`q-${quest.id}`}>
+        Récompense de la quête <strong>{quest.name}</strong>
+        {roaming ? ' : un fuyard, qui change de zone chaque heure.' : '.'}
+      </p>
+    )),
+    ...sources.fossils.map((item) => (
+      <p key={`f-${item.id}`}>
+        Ranimé au Laboratoire à partir du fossile <strong>{itemName(ctx, item.id)}</strong>.
+      </p>
+    )),
+    ...sources.summons.map((item) => (
+      <p key={`i-${item.id}`}>
+        Invoqué depuis le sac avec la <strong>{itemName(ctx, item.id)}</strong>, puis vaincu et
+        capturé.
+      </p>
+    )),
+    ...(sources.fromEgg ? [<p key="egg">Éclosion d’un œuf de la Pension.</p>] : []),
+  ];
+}
+
 /**
- * Où trouver le Pokémon : phrases (évolution, Méga, quête, fossile, œuf), puis zones d'expédition
+ * Où trouver le Pokémon : phrases (évolution, Méga, quête, fossile, invocation, œuf), puis zones d'expédition
  * avec un départ direct. Sans zone propre, celles du premier de la lignée. Les zones des régions
  * encore verrouillées restent cachées, comme sur la page des expéditions.
  */
@@ -484,22 +509,7 @@ function Sources({
       </p>,
     );
   }
-  for (const { quest, roaming } of sources.quests) {
-    lines.push(
-      <p key={`q-${quest.id}`}>
-        Récompense de la quête <strong>{quest.name}</strong>
-        {roaming ? ' : un fuyard, qui change de zone chaque heure.' : '.'}
-      </p>,
-    );
-  }
-  for (const item of sources.fossils) {
-    lines.push(
-      <p key={`f-${item.id}`}>
-        Ranimé au Musée à partir du fossile <strong>{itemName(ctx, item.id)}</strong>.
-      </p>,
-    );
-  }
-  if (sources.fromEgg) lines.push(<p key="egg">Éclosion d’un œuf de la Pension.</p>);
+  lines.push(...rewardLines(ctx, sources));
 
   // Sans zone propre, les zones du premier de la lignée (Salamèche pour Dracaufeu).
   let zoneSlot = slot;

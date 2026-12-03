@@ -141,6 +141,18 @@ export const SECTION_GROUPS: AdminSectionGroup[] = [
         description:
           'Onglets du Sac, rubriques (catégories d’objets) qu’ils regroupent et leurs titres.',
       },
+      {
+        path: '/museum',
+        label: 'Musée',
+        description:
+          'Pages du Musée (une catégorie d’objets chacune), leur ordre et leur bonus d’argent.',
+      },
+      {
+        path: '/underground',
+        label: 'Souterrains',
+        description:
+          'Pokémon envoyés creuser, durées des fouilles et paliers d’objets (tables de butin).',
+      },
     ],
   },
   {
@@ -167,6 +179,12 @@ export const SECTION_GROUPS: AdminSectionGroup[] = [
   {
     title: 'Modération',
     sections: [
+      {
+        path: '/reports',
+        label: 'Signalements',
+        description:
+          'Dresseurs et messages de guilde signalés par les joueurs : à traiter, traités, classés sans suite.',
+      },
       {
         path: '/guild-moderation',
         label: 'Guildes et discussions',

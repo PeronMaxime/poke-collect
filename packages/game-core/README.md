@@ -19,25 +19,29 @@ Vue d'ensemble : [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md). Les mots du
 
 ## Les modules
 
-| Fichier                                            | Règles                                                                      |
-| -------------------------------------------------- | --------------------------------------------------------------------------- |
-| `pokemon.ts`                                       | Statistiques, PE, courbes d'XP, génération d'un Pokémon                     |
-| `expedition/`                                      | Rencontres, capture, pitié, plan de Balls, butin, cadence, XP d'équipe      |
-| `shiny.ts`                                         | Chromatiques : taux, chaîne, Charme, Masuda                                 |
-| `weather.ts`, `roaming.ts`                         | Météo horaire des zones ; cachette des Pokémon fuyards                      |
-| `dungeon/`                                         | Le moteur de combat en temps réel (`simulateDungeon`) et les donjons        |
-| `battle.ts`, `legendary.ts`                        | Combats de dresseurs et légendaires, sur le même moteur                     |
-| `abilities/`                                       | Talents : modificateurs, conditions, effets de combat, postes d'assistant   |
-| `breeding.ts`                                      | Pension, œufs, héritage, transfert et Bonbons de lignée                     |
-| `evolution.ts`, `forms.ts`, `mega.ts`              | Évolutions (formes comprises), Méga-Évolution et objets de forme            |
-| `endgame.ts`                                       | Objets utilisés sur un Pokémon : Capsules, Aromates, Pilule et Patch Talent |
-| `museum.ts`, `center.ts`, `farm.ts`                | Fossiles, soins, baies                                                      |
-| `progress.ts`                                      | Conditions de déblocage et avancement du joueur                             |
-| `progression.ts`, `completion.ts`, `facilities.ts` | Collections, complétions, bâtiments débloqués, bonus                        |
-| `quest.ts`, `guilds.ts`, `shop.ts`                 | Quêtes, quêtes et coffres de guilde, boutique                               |
-| `auto-team.ts`, `auto-transfer.ts`                 | Sélection automatique d'une équipe ; règles de transfert automatique        |
-| `simulate.ts`                                      | Simulateur de zone de l'admin (moyennes sur N expéditions)                  |
-| `rule-issues.ts`                                   | Alertes de cohérence qui demandent les règles du jeu (tableau de bord)      |
+| Fichier                                            | Règles                                                                                                                                |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `pokemon.ts`                                       | Statistiques, PE, courbes d'XP, génération d'un Pokémon                                                                               |
+| `expedition/`                                      | Rencontres, capture, pitié, plan de Balls, butin, cadence, XP d'équipe                                                                |
+| `shiny.ts`                                         | Chromatiques : taux, chaîne, Charme, Masuda                                                                                           |
+| `weather.ts`, `roaming.ts`                         | Météo horaire des zones ; cachette des Pokémon fuyards                                                                                |
+| `dungeon/`                                         | Le moteur de combat en temps réel (`simulateDungeon`) et les donjons                                                                  |
+| `battle.ts`, `legendary.ts`                        | Combats de dresseurs et légendaires, sur le même moteur                                                                               |
+| `abilities/`                                       | Talents : modificateurs, conditions, effets de combat, postes d'assistant                                                             |
+| `breeding.ts`                                      | Pension, œufs, héritage, transfert et Bonbons de lignée                                                                               |
+| `evolution.ts`, `forms.ts`, `mega.ts`              | Évolutions (formes comprises), Méga-Évolution et objets de forme                                                                      |
+| `held-items.ts`                                    | Objets tenus à bonus : niveaux, coûts, bonus de combat (dont le soin des Restes), XP, bonheur, argent ; forme de Multi-Type (Plaques) |
+| `endgame.ts`                                       | Objets utilisés sur un Pokémon : Capsules, Aromates, Pilule et Patch Talent                                                           |
+| `laboratory.ts`, `center.ts`, `farm.ts`            | Fossiles, soins, baies                                                                                                                |
+| `museum.ts`                                        | Pages du Musée (objets obtenables d'une catégorie), page remplie, bonus d'argent                                                      |
+| `underground.ts`                                   | Souterrains : creuseurs, durées, paliers et parcours, étapes traversées, butin et aperçu                                              |
+| `progress.ts`                                      | Conditions de déblocage et avancement du joueur                                                                                       |
+| `progression.ts`, `completion.ts`, `facilities.ts` | Collections (espèces, formes), complétions, bâtiments débloqués, bonus                                                                |
+| `quest.ts`, `guilds.ts`, `shop.ts`                 | Quêtes, quêtes et coffres de guilde, boutique                                                                                         |
+| `auto-team.ts`, `auto-transfer.ts`                 | Sélection automatique d'une équipe ; règles de transfert automatique                                                                  |
+| `simulate.ts`                                      | Simulateur de zone de l'admin (moyennes sur N expéditions)                                                                            |
+| `rule-issues.ts`                                   | Alertes de cohérence qui demandent les règles du jeu (tableau de bord)                                                                |
+| `item-sources.ts`                                  | Façons d'obtenir un objet : boutique, butins, objets de quête, récompenses, coffres de guilde, ferme (wiki des objets)                |
 
 `index.ts` est la surface publique du paquet : une liste explicite de ce que l'API, le jeu,
 l'admin et `@poke/db` utilisent. Ce qui ne sert qu'à l'intérieur du paquet n'y figure pas (les

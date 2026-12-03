@@ -62,7 +62,7 @@ export async function assertTabUnlocked(
 }
 
 /**
- * Places ouvertes d'un bâtiment (emplacements d'expédition, pensions, couveuses, places du Musée,
+ * Places ouvertes d'un bâtiment (emplacements d'expédition, pensions, couveuses, places du Laboratoire,
  * parcelles, Centres) : départ + paliers remplis, + récompenses réclamées pour les expéditions,
  * les pensions et les couveuses, + parcelles achetées pour la ferme.
  */
@@ -179,6 +179,7 @@ export async function claimedRewards(db: Db, ownerId: string): Promise<ClaimedRe
     questIds: new Set(quests.map((q) => q.questId)),
     completionIds: ids('completion'),
     farmPlots,
+    museumPages: ids('museum'),
   };
 }
 

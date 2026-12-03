@@ -22,6 +22,21 @@ export {
 } from './pokemon';
 export type { Gender, PokemonInstance } from './pokemon';
 export {
+  canHoldItem,
+  heldBonusEffect,
+  heldBonusPercent,
+  heldCopiesForLevel,
+  heldItemMaxLevel,
+  heldItemType,
+  heldTypeForm,
+  heldTypeFormId,
+  heldUpgradeCost,
+} from './held-items';
+export type { HeldItem } from './held-items';
+export { itemSources } from './item-sources';
+export type { ItemSource, ItemSourceKind } from './item-sources';
+export {
+  addStacks,
   applyTeamXp,
   BALL_CATEGORIES,
   captureProbability,
@@ -64,6 +79,7 @@ export type {
   ExpeditionRoamer,
   ExpeditionRun,
   ExpeditionSite,
+  ItemChance,
   IvBallCategory,
   TeamMember,
   TeamMemberResult,
@@ -190,6 +206,7 @@ export {
   isActionCondition,
   NEW_QUEST,
   questItemsGained,
+  questPokemonLevel,
   questItemsHandedIn,
   questStatus,
   questStepsDone,
@@ -207,11 +224,14 @@ export {
   legendaryTarget,
   releasableQuest,
   resolveLegendaryBattle,
+  summonTarget,
 } from './legendary';
 export type { LegendaryBattleResult } from './legendary';
 export { applyItemToPokemon, itemUseOptions, MAX_HAPPINESS } from './endgame';
 export { counterpartFormId, isEventForm } from './forms';
-export { fossilEffect, restoreMinutes, reviveFossil } from './museum';
+export { fossilEffect, restoreMinutes, reviveFossil } from './laboratory';
+export { museumMoneyBonus, museumPageOf, museumPageProgress, museumPages } from './museum';
+export type { MuseumPageView } from './museum';
 export { healMinutes, isHealing } from './center';
 export {
   berryGrowthSpeed,
@@ -221,6 +241,23 @@ export {
   rollBerryYield,
 } from './farm';
 export { facilityPlaces, facilityUnlocks } from './facilities';
+export {
+  canDig,
+  digBonuses,
+  digCount,
+  digPreview,
+  digRoute,
+  isValidDigDuration,
+  isValidDigRoute,
+  noDigBonuses,
+  openTierIds,
+  resolveDig,
+  undergroundLevels,
+  undergroundZones,
+  zoneDigCounts,
+  zoneIndexAt,
+} from './underground';
+export type { DigBonuses, DigPlan, UndergroundLevel, UndergroundZone } from './underground';
 export {
   attackIntervalMs,
   buildDungeonSetup,
@@ -321,16 +358,20 @@ export {
   GUILD_MESSAGE_MAX,
   GUILD_NAME_MAX,
   GUILD_NAME_MIN,
+  guildActiveSince,
   guildDay,
+  guildDrawMembers,
   guildMessagesPurgeBefore,
   guildMessageWaitSeconds,
   guildObjectiveAmount,
   guildPeriod,
+  guildQuestsToUnlock,
   guildQuestTarget,
   guildWeek,
+  isGuildQuestAvailable,
   openGuildChests,
 } from './guilds';
-export type { GuildActivity, GuildJoinMode, GuildRole } from './guilds';
+export type { GuildActivity, GuildDrawMembers, GuildJoinMode, GuildRole } from './guilds';
 export { autoTransferIndexes, hiddenEscapeIndexes } from './auto-transfer';
 export type { AutoTransferFilter } from './auto-transfer';
 export { autoTeam, hasAffinity } from './auto-team';

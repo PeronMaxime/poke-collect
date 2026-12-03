@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { slugSchema } from './common';
 import { nameSchema } from './internal';
 import { chestRaritySchema } from './items';
+import type { MenuTabId } from './menu';
 import { unlockConditionSchema } from './unlock';
 
 /**
@@ -92,6 +93,8 @@ export const DEFAULT_GUILD_SETTINGS = {
   creationCost: 100_000,
   maxMembers: 30,
   rejoinCooldownHours: 24,
+  questUnlockedMembers: 2,
+  questActiveDays: 7,
   quests: DEFAULT_GUILD_QUEST_TIERS,
   chestRolls: { bronze: 1, silver: 2, gold: 3 },
   chat: DEFAULT_GUILD_CHAT_SETTINGS,
@@ -103,6 +106,13 @@ export const guildSettingsSchema = z.object({
   maxMembers: z.int().min(2).max(200),
   /** Délai après avoir quitté une guilde avant d'en rejoindre (ou d'en créer) une autre. */
   rejoinCooldownHours: z.int().min(0).max(720),
+  /**
+   * Membres actifs qui doivent remplir la condition de déblocage d'une quête pour qu'elle soit
+   * tirée ; une guilde qui a moins de membres actifs les demande tous (les inactifs ne comptent pas).
+   */
+  questUnlockedMembers: z.int().min(1).max(200).default(2),
+  /** Un membre est actif (compté pour `questUnlockedMembers`) s'il a joué ces N derniers jours. */
+  questActiveDays: z.int().min(1).max(365).default(7),
   /** Quêtes tirées chaque jour et chaque semaine, par difficulté. */
   quests: z
     .object({ daily: guildQuestPeriodTiersSchema, weekly: guildQuestPeriodTiersSchema })
@@ -135,6 +145,20 @@ export type GuildObjective = z.infer<typeof guildObjectiveSchema>;
 
 export type GuildObjectiveType = GuildObjective['type'];
 
+/**
+ * Onglet du jeu où l'on fait avancer chaque objectif. La condition d'une quête de guilde doit être
+ * celle de cet onglet (contrôle de cohérence) : une quête n'est pas tirée avant que ses membres
+ * puissent la faire avancer. Un nouvel objectif déclare ici la fonction dont il dépend.
+ */
+export const GUILD_OBJECTIVE_TABS: Record<GuildObjectiveType, MenuTabId> = {
+  catchPokemon: 'expeditions',
+  expeditions: 'expeditions',
+  battlesWon: 'battles',
+  dungeonsWon: 'dungeons',
+  eggsHatched: 'daycare',
+  moneyEarned: 'battles',
+};
+
 /** Objectif d'une quête de guilde pour une période : ce nombre × membres, sans descendre sous `minCount`. */
 export const guildQuestGoalSchema = z.object({
   countPerMember: z.int().min(1).max(1_000_000),
@@ -159,6 +183,11 @@ export const guildQuestSchema = z.object({
   daily: guildQuestGoalSchema.nullable(),
   /** Objectif en quête de la semaine ; null = jamais tirée chaque semaine. */
   weekly: guildQuestGoalSchema.nullable(),
+  /**
+   * Condition de déblocage : la quête n'est tirée que si `questUnlockedMembers` membres actifs de
+   * la guilde la remplissent (ex. les Donjons ouverts pour une quête de donjons).
+   */
+  unlock: unlockConditionSchema,
   enabled: z.boolean(),
 });
 

@@ -2,7 +2,7 @@ import { evolutionChains, forms, getSpecies, items as dataItems } from '@poke/da
 import type { EvolutionNode } from '@poke/data';
 import type {
   BattleRules,
-  Item,
+  ItemInput,
   Region,
   ShopEntry,
   Trainer,
@@ -616,7 +616,7 @@ const evolutionItemIds = (() => {
   return [...ids].filter((id) => !KANTO_EVOLUTION_ITEMS.has(id)).sort();
 })();
 
-export const expansionItems: Omit<Item, 'sellPrice'>[] = evolutionItemIds.flatMap((id) => {
+export const expansionItems: Omit<ItemInput, 'sellPrice'>[] = evolutionItemIds.flatMap((id) => {
   const data = dataItems.find((i) => i.name === id);
   if (!data) return [];
   return [

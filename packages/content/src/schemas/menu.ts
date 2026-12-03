@@ -14,11 +14,13 @@ export const MENU_TABS = [
   { id: 'quests', label: 'Quêtes' },
   { id: 'center', label: 'Centre Pokémon' },
   { id: 'daycare', label: 'Pension' },
-  { id: 'museum', label: 'Musée' },
+  { id: 'laboratory', label: 'Laboratoire' },
   { id: 'farm', label: 'Ferme à baies' },
+  { id: 'underground', label: 'Souterrains' },
   { id: 'pc', label: 'PC' },
   { id: 'teams', label: 'Équipe Pkmn' },
   { id: 'pokedex', label: 'Pokédex' },
+  { id: 'museum', label: 'Musée' },
   { id: 'shop', label: 'Boutique' },
   { id: 'bag', label: 'Sac' },
   { id: 'trainer', label: 'Fiche Dresseur' },
@@ -31,8 +33,8 @@ export type MenuTabId = (typeof MENU_TABS)[number]['id'];
 /** Groupes du menu quand l'admin n'en a pas défini. */
 export const DEFAULT_MENU_GROUPS: MenuTabId[][] = [
   ['expeditions', 'battles', 'dungeons', 'quests'],
-  ['center', 'daycare', 'museum', 'farm'],
-  ['pc', 'teams', 'pokedex', 'shop', 'bag'],
+  ['center', 'daycare', 'laboratory', 'farm', 'underground'],
+  ['pc', 'teams', 'pokedex', 'museum', 'shop', 'bag'],
   ['trainer', 'guild', 'leaderboard'],
 ];
 

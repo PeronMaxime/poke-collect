@@ -5,7 +5,7 @@ import {
 } from '../schemas';
 import type {
   ImposedWeather,
-  Item,
+  ItemInput,
   LegendaryBattle,
   ProgressReward,
   Quest,
@@ -29,7 +29,12 @@ import type {
 // --- Objets de quête --------------------------------------------------------------------------
 
 /** Objet de quête : trouvé pendant son étape, rendu à la réclamation, ni vendu ni utilisé. */
-export const questItem = (id: string, name: string, description: string, sprite: string): Item => ({
+export const questItem = (
+  id: string,
+  name: string,
+  description: string,
+  sprite: string,
+): ItemInput => ({
   id,
   name,
   description,
@@ -40,7 +45,7 @@ export const questItem = (id: string, name: string, description: string, sprite:
   effects: [],
 });
 
-export const questItems: Item[] = [
+export const questItems: ItemInput[] = [
   questItem(
     'fragment-magnetique',
     'Fragment magnétique',

@@ -70,7 +70,14 @@ export function useTransferMode(
     onError: () => {
       setToTransfer(new Set());
       setConfirmingLast(false);
-      return refresh(queryClient, keys.pokemon, keys.candies, keys.inventory, keys.teams);
+      return refresh(
+        queryClient,
+        keys.pokemon,
+        keys.candies,
+        keys.inventory,
+        keys.heldItems,
+        keys.teams,
+      );
     },
   });
   const transferList = (pokemon.data ?? []).filter((p) => toTransfer.has(p.id));

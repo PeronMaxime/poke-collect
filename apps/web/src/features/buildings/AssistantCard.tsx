@@ -1,5 +1,5 @@
 /**
- * Assistant d'un poste (pension, couveuse, Musée, champ, Centre) : son talent, son effet sur ce
+ * Assistant d'un poste (pension, couveuse, Laboratoire, champ, Centre) : son talent, son effet sur ce
  * poste, et le choix d'un autre assistant.
  */
 import { useState } from 'react';
@@ -30,7 +30,7 @@ import { abilityLabel, errorText, speciesName, typeLabel } from '../../lib/label
 const POST_KEYS: Record<AssistantPost, readonly (readonly string[])[]> = {
   daycare: [keys.daycare],
   incubator: [keys.daycare],
-  museum: [keys.museum],
+  laboratory: [keys.laboratory],
   center: [],
   farm: [keys.farm],
   harvest: [keys.farm],
@@ -98,7 +98,7 @@ function useAssistantSlot(post: AssistantPost, slot: number) {
 }
 
 /**
- * Assistant d'un bâtiment (une pension, une couveuse, une place du Musée, un Centre Pokémon, un
+ * Assistant d'un bâtiment (une pension, une couveuse, une place du Laboratoire, un Centre Pokémon, un
  * champ) : son talent agit sur ce qu'il accueille tant qu'il y reste (il est alors occupé).
  * Affiché au pied de la tuile d'une pension ou d'une place, ou en tuile à part au-dessus des
  * places qu'il couvre.
@@ -113,7 +113,7 @@ export function AssistantCard({
 }: {
   ctx: GameContext;
   post: AssistantPost;
-  /** Poste : pension, couveuse, place du Musée, Centre ou champ. */
+  /** Poste : pension, couveuse, place du Laboratoire, Centre ou champ. */
   slot: number;
   /** Tuile à part (couveuse, Centre), pied de tuile séparé d'un trait, ou rien (champ). */
   frame?: 'tile' | 'footer' | 'none';

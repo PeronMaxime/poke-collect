@@ -10,7 +10,7 @@ import {
 } from './breeding';
 import type { DaycareParent } from './breeding';
 import { perfectIvCount } from './expedition';
-import { restoreMinutes, reviveFossil } from './museum';
+import { restoreMinutes, reviveFossil } from './laboratory';
 import { member, testContext } from './test-helpers';
 
 const modifier = (
@@ -82,7 +82,7 @@ describe('talents : pension et couveuse', () => {
   });
 });
 
-describe('talents : Musée et transfert', () => {
+describe('talents : Laboratoire et transfert', () => {
   const fossil = { seed: 42, speciesId: 142, formId: null, level: 10 };
 
   it('raccourcit la restauration et améliore le fossile ranimé', () => {

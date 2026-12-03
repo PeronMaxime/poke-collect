@@ -1,14 +1,15 @@
 import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm';
-import { inventory } from '@poke/db';
+import { heldItemStock, inventory } from '@poke/db';
 import type { Db } from '@poke/db';
 import type { ItemStack } from '@poke/content';
 import { charmMultiplier, playerBonuses } from '@poke/game-core';
-import type { GameContext } from '@poke/game-core';
-import type { InventoryEntryDto } from '@poke/shared';
+import type { GameContext, HeldItem } from '@poke/game-core';
+import type { HeldItemStockDto, InventoryEntryDto } from '@poke/shared';
 import { claimedRewards } from './progress';
 
 /**
- * Le Sac d'un joueur : objets possédés, ajout et retrait.
+ * Le Sac d'un joueur : objets possédés, ajout et retrait, et objets tenus améliorés hors des
+ * Pokémon (`held_item_stock`).
  *
  * `takeItems` retire en une requête conditionnelle (`quantity >= n`) : deux retraits simultanés ne
  * peuvent pas faire passer une quantité sous zéro.
@@ -103,4 +104,65 @@ export function listInventory(db: Db, ownerId: string): Promise<InventoryEntryDt
     .from(inventory)
     .where(and(eq(inventory.ownerId, ownerId), gt(inventory.quantity, 0)))
     .orderBy(asc(inventory.itemId));
+}
+
+/**
+ * Rend des objets tenus à bonus au joueur : au niveau 1 dans le Sac, aux niveaux suivants dans
+ * `held_item_stock`.
+ */
+export async function addHeldItems(db: Db, ownerId: string, list: readonly HeldItem[]) {
+  await addItems(
+    db,
+    ownerId,
+    list.filter((h) => h.level <= 1).map((h) => ({ itemId: h.itemId, quantity: 1 })),
+  );
+  const merged = new Map<string, HeldItem & { quantity: number }>();
+  for (const h of list.filter((h) => h.level > 1)) {
+    const key = `${h.itemId}:${h.level}`;
+    const entry = merged.get(key) ?? { ...h, quantity: 0 };
+    entry.quantity++;
+    merged.set(key, entry);
+  }
+  if (merged.size === 0) return;
+  await db
+    .insert(heldItemStock)
+    .values([...merged.values()].map((e) => ({ ownerId, ...e })))
+    .onConflictDoUpdate({
+      target: [heldItemStock.ownerId, heldItemStock.itemId, heldItemStock.level],
+      set: { quantity: sql`${heldItemStock.quantity} + excluded.quantity` },
+    });
+}
+
+/**
+ * Retire un exemplaire d'un objet tenu à ce niveau (Sac au niveau 1) ; faux, sans rien retirer,
+ * si le joueur n'en a pas.
+ */
+export async function takeHeldItem(db: Db, ownerId: string, itemId: string, level: number) {
+  if (level <= 1) return takeItems(db, ownerId, itemId, 1);
+  const updated = await db
+    .update(heldItemStock)
+    .set({ quantity: sql`${heldItemStock.quantity} - 1` })
+    .where(
+      and(
+        eq(heldItemStock.ownerId, ownerId),
+        eq(heldItemStock.itemId, itemId),
+        eq(heldItemStock.level, level),
+        gt(heldItemStock.quantity, 0),
+      ),
+    )
+    .returning({ itemId: heldItemStock.itemId });
+  return updated.length > 0;
+}
+
+/** Objets tenus améliorés que le joueur possède sans qu'un Pokémon les tienne. */
+export function listHeldItemStock(db: Db, ownerId: string): Promise<HeldItemStockDto[]> {
+  return db
+    .select({
+      itemId: heldItemStock.itemId,
+      level: heldItemStock.level,
+      quantity: heldItemStock.quantity,
+    })
+    .from(heldItemStock)
+    .where(and(eq(heldItemStock.ownerId, ownerId), gt(heldItemStock.quantity, 0)))
+    .orderBy(asc(heldItemStock.itemId), asc(heldItemStock.level));
 }

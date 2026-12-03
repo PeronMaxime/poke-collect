@@ -25,13 +25,25 @@ import { MAX_MEGAS_PER_TEAM, megaCount } from './mega';
  * Combats légendaires : une fois la récompense d'une quête réclamée, son légendaire (s'il n'est
  * pas fuyard) s'affronte seul contre l'équipe du joueur, avec le moteur des donjons. Renforcé
  * (PV et statistiques multipliés), il se déchaîne sous la moitié de ses PV. Vaincu, il se capture
- * d'une seule Ball, à chance fixe ; sinon le combat se retente après un délai.
+ * d'une seule Ball, à chance fixe ; sinon le combat se retente après un délai. Un objet
+ * d'invocation (effet `summon`, Clé de Voûte) fait apparaître un Pokémon réglé de la même façon.
  */
 
 /** Pokémon d'une quête à capturer en combat légendaire (ni fuyard, ni déjà capturé). */
 export function legendaryTarget(quest: Quest, pokemonCaught: number): QuestPokemon | undefined {
   const target = quest.rewards.pokemon[pokemonCaught];
   return target && target.roaming === null ? target : undefined;
+}
+
+/**
+ * Pokémon qu'invoque un objet (effet `summon`), sous la forme d'un légendaire de quête à combattre :
+ * même combat, même capture. undefined si l'objet n'invoque rien.
+ */
+export function summonTarget(ctx: GameContext, itemId: string): QuestPokemon | undefined {
+  const effect = ctx.itemEffect(itemId, 'summon');
+  if (!effect) return undefined;
+  const { speciesId, formId, level, perfectIvs, battle } = effect;
+  return { speciesId, formId, level, perfectIvs, battle, roaming: null };
 }
 
 /**
@@ -127,10 +139,13 @@ export function legendaryEnv(
   return { activity: 'battle', team, opponentTypes: [...opponentTypes], hour, weather: null };
 }
 
-/** Conditions d'équipe du combat légendaire (mêmes erreurs que les combats de dresseurs). */
+/**
+ * Conditions d'équipe du combat légendaire (mêmes erreurs que les combats de dresseurs). L'équipe
+ * vient du Pokédex de la région de la quête ; une invocation (`regionId` null) n'en impose aucun.
+ */
 export function checkLegendaryTeam(
   ctx: GameContext,
-  quest: Quest,
+  quest: Pick<Quest, 'regionId'>,
   target: QuestPokemon,
   team: readonly (TeamMember & { move?: DungeonMove | null })[],
   hour?: number | null,

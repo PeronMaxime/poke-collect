@@ -44,7 +44,7 @@ export function setItemQuantity(queryClient: QueryClient, itemId: string, quanti
 
 /**
  * Après un transfert : retire les Pokémon et ajoute les Bonbons sans relire la collection. Le
- * sac n'est relu que si une Méga-Gemme tenue y est revenue ; les équipes enregistrées filtrent
+ * sac n'est relu que si une Méga-Gemme ou un objet tenu y est revenu ; les équipes enregistrées filtrent
  * elles-mêmes les Pokémon disparus.
  */
 export function applyTransfer(
@@ -61,6 +61,7 @@ export function applyTransfer(
     queryClient,
     keys.teams,
     keys.trainerCard,
-    ...(transferred.some((p) => p.megaStone) ? [keys.inventory] : []),
+    ...(transferred.some((p) => p.megaStone || p.heldItem) ? [keys.inventory] : []),
+    ...(transferred.some((p) => p.heldItem) ? [keys.heldItems] : []),
   );
 }

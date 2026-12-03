@@ -16,13 +16,14 @@ import type { BuildingTab, WidgetId } from '../../lib/widgets';
 import { CenterTile } from './CenterTile';
 import { DaycareTile } from './DaycareTile';
 import { FarmTile } from './FarmTile';
+import { UndergroundTile } from './UndergroundTile';
 import { IncubatorTile } from './IncubatorTile';
-import { MuseumTile } from './MuseumTile';
+import { LaboratoryTile } from './LaboratoryTile';
 import { WidgetHandleContext } from './tileParts';
 
 /**
  * Colonne de droite (grand écran) : les bâtiments débloqués en version réduite. Chaque fenêtre
- * montre un Centre, une pension, une place du Musée ou un champ à la fois (petits carrés pour
+ * montre un Centre, une pension, une place du Laboratoire ou un champ à la fois (petits carrés pour
  * passer aux suivants) et les actions rapides ; un clic ailleurs que sur un bouton ouvre la page
  * du bâtiment. La poignée de l'en-tête déplace la fenêtre ; ordre et fenêtres masquées (menu
  * « Widgets ») sont gardés dans le navigateur.
@@ -78,8 +79,9 @@ export function BuildingsColumn({
             {id === 'center' && <CenterTile ctx={ctx} />}
             {id === 'daycare' && <DaycareTile ctx={ctx} />}
             {id === 'incubator' && <IncubatorTile ctx={ctx} />}
-            {id === 'museum' && <MuseumTile ctx={ctx} />}
+            {id === 'laboratory' && <LaboratoryTile ctx={ctx} />}
             {id === 'farm' && <FarmTile ctx={ctx} />}
+            {id === 'underground' && <UndergroundTile ctx={ctx} />}
           </DraggableWidget>
         ))}
       </Reorder.Group>

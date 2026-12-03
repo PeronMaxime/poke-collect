@@ -320,6 +320,7 @@ describe('cohérence du contenu', () => {
       ]),
     );
     expect(findUsages(seedContent, 'item', 'linking-cord')).toEqual([
+      'Table de butin « Souterrains — Cœur de la Terre »',
       'Article de boutique « linking-cord »',
       'Équilibrage : objet qui remplace l’échange',
       'Évolution « 588-589 »',

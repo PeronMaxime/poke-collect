@@ -36,19 +36,31 @@ export function useBodyScrollLock(active: boolean) {
 /**
  * Fenêtre modale simple (Échap ou clic à l'extérieur pour fermer). Rendue dans <body> pour pouvoir
  * s'ouvrir depuis une autre modale : Échap ne ferme alors que celle du dessus.
+ * Centrée dans l'écran tant qu'elle y tient ; plus haute, elle part du haut et le fond défile
+ * (centrage « sûr » : sinon son haut serait hors d'atteinte).
  */
 export function Modal({
   open,
   onClose,
   children,
   wide = false,
+  closeButton = true,
   className = '',
 }: {
   open: boolean;
   onClose: () => void;
   children: ReactNode;
-  /** `xl` : popup sur presque toute la largeur d'un ordinateur (lancement d'expédition). */
-  wide?: boolean | 'xl';
+  /**
+   * `xl` : popup sur presque toute la largeur d'un ordinateur (lancement d'expédition) ; `2xl` :
+   * plus large encore sur un grand écran (départ d'une fouille et ses trouvailles). Une fenêtre
+   * large occupe tout l'écran d'un téléphone (ni marge, ni cadre) : chaque pixel y compte.
+   */
+  wide?: boolean | 'xl' | '2xl';
+  /**
+   * Croix de fermeture en haut à droite (par défaut) ; `false` pour une fenêtre qui a la sienne
+   * dans son en-tête.
+   */
+  closeButton?: boolean;
   /** Classes ajoutées à la boîte de dialogue (taille fixe, mise en page…). */
   className?: string;
 }) {
@@ -69,7 +81,7 @@ export function Modal({
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 grid grid-cols-1 place-items-center overflow-y-auto overscroll-contain bg-slate-950/60 p-4"
+          className={`fixed inset-0 z-50 grid grid-cols-1 place-items-center-safe overflow-y-auto overscroll-contain bg-slate-950/60 p-4 ${wide ? 'max-sm:p-0' : ''}`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -79,12 +91,33 @@ export function Modal({
             ref={dialog}
             role="dialog"
             aria-modal="true"
-            className={`card w-full ${wide === 'xl' ? 'max-w-5xl' : wide ? 'max-w-3xl' : 'max-w-lg'} ${className}`}
+            className={`card relative w-full ${wide === '2xl' ? 'max-w-7xl' : wide === 'xl' ? 'max-w-5xl' : wide ? 'max-w-3xl' : 'max-w-lg'} ${wide ? 'max-sm:min-h-dvh max-sm:rounded-none max-sm:border-0' : ''} ${className}`}
             initial={{ scale: 0.95, y: 10 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.95, y: 10 }}
             onClick={(e) => e.stopPropagation()}
           >
+            {closeButton && (
+              <button
+                type="button"
+                aria-label="Fermer"
+                title="Fermer (Échap)"
+                onClick={onClose}
+                className="btn-ghost absolute top-2 right-2 z-10 size-8 p-0"
+              >
+                <svg
+                  viewBox="0 0 12 12"
+                  className="size-3"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M2 2l8 8M10 2l-8 8" />
+                </svg>
+              </button>
+            )}
             {children}
           </motion.div>
         </motion.div>

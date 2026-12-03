@@ -38,13 +38,14 @@ export function PokemonRewardsEditor({
         plus, du Pokédex de la région de la quête). Le légendaire est renforcé (PV et statistiques
         multipliés) et se déchaîne sous le seuil de PV indiqué. Une victoire permet de lancer une
         Ball, qui le capture à la chance indiquée (Master Ball : toujours). Défaite, fuite ou Ball
-        ratée : nouveau combat après le délai des réglages (Équilibrage → Légendaires). IV
-        aléatoires, dont au moins le nombre indiqué à 31 ; le taux chromatique habituel s’applique,
-        chaque tentative allongeant la chaîne. Un fuyard, lui, n’a pas de combat : il change de zone
-        à chaque heure parmi les zones ordinaires débloquées par le joueur dans la région de la
-        quête, et chaque rencontre d’une expédition dans sa zone a le pourcentage indiqué de chances
-        d’être lui (une fois au plus). Une Ball lui est toujours lancée, quel que soit le filtre de
-        capture.
+        ratée : nouveau combat après le délai des réglages (Équilibrage → Légendaires). Capturé, il
+        garde son niveau en combat (le niveau de la récompense ne sert que si « Récompense » est
+        coché, et pour un fuyard). IV aléatoires, dont au moins le nombre indiqué à 31 ; le taux
+        chromatique habituel s’applique, chaque tentative allongeant la chaîne. Un fuyard, lui, n’a
+        pas de combat : il change de zone à chaque heure parmi les zones ordinaires débloquées par
+        le joueur dans la région de la quête, et chaque rencontre d’une expédition dans sa zone a le
+        pourcentage indiqué de chances d’être lui (une fois au plus). Une Ball lui est toujours
+        lancée, quel que soit le filtre de capture.
       </p>
       {value.map((p, i) => (
         <div
@@ -170,8 +171,11 @@ interface LegendaryBattleEditorProps {
   disabled: boolean;
 }
 
-/** Combat légendaire d'un Pokémon : renforcement, phase déchaînée, conditions, capture. */
-function LegendaryBattleEditor({
+/**
+ * Combat légendaire d'un Pokémon : renforcement, phase déchaînée, conditions, capture. Sert aussi
+ * aux objets d'invocation (page Objets).
+ */
+export function LegendaryBattleEditor({
   value,
   rewardLevel,
   weaknesses,
@@ -230,7 +234,7 @@ function LegendaryStatsFields({
   return (
     <div className="flex flex-wrap items-end gap-3">
       <Field
-        label="Niveau en combat"
+        label="Niveau en combat et à la capture"
         hint={value.level == null ? `Niveau de la récompense (${rewardLevel}).` : undefined}
         error={err('level')}
       >

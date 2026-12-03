@@ -98,7 +98,7 @@ const OPENING_READS = [
   '/api/candies',
   '/api/expeditions',
   '/api/daycare',
-  '/api/museum',
+  '/api/laboratory',
   '/api/farm',
   '/api/battles',
   '/api/dungeons',

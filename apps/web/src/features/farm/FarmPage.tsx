@@ -28,6 +28,7 @@ import {
   formatDuration,
   itemIcon,
   itemName,
+  stacksText,
   yieldRange,
 } from '../../lib/labels';
 import { AssistantCard } from '../buildings/AssistantCard';
@@ -173,11 +174,7 @@ export function FarmPage({ ctx }: { ctx: GameContext }) {
       >
         {harvested && (
           <Notice tone="ok" onClose={() => setHarvested(null)}>
-            Récolte :{' '}
-            {harvested.harvested
-              .map((h) => `${h.quantity} × ${itemName(ctx, h.itemId)}`)
-              .join(', ')}
-            .
+            Récolte : {stacksText(ctx, harvested.harvested)}.
           </Notice>
         )}
         {error && <Notice tone="bad">{errorText(error)}</Notice>}

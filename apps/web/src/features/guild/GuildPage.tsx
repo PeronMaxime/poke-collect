@@ -8,11 +8,13 @@ import { CHEST_RARITY_LABELS, GUILD_QUEST_DIFFICULTY_LABELS } from '@poke/conten
 import type { ChestRarity, GuildQuestDifficulty, GuildQuestPeriod } from '@poke/content';
 import { GUILD_DESCRIPTION_MAX, GUILD_MESSAGE_MAX, GUILD_NAME_MAX } from '@poke/game-core';
 import type { GameContext } from '@poke/game-core';
+import { MESSAGE_REPORT_REASONS } from '@poke/shared';
 import type {
   CreateGuildInput,
   GuildDto,
   GuildJoinMode,
   GuildMemberDto,
+  GuildMessageDto,
   GuildQuestDto,
   GuildRole,
   GuildStateResponse,
@@ -30,6 +32,7 @@ import {
   kickGuildMember,
   leaveGuild,
   postGuildMessage,
+  reportGuildMessage,
   searchGuilds,
   setGuildMemberRole,
   updateGuild,
@@ -38,6 +41,7 @@ import {
 } from '../../lib/queries';
 import { errorText, formatMoney, guildObjectiveText, itemIcon } from '../../lib/labels';
 import { ChestLootHover } from '../bag/ChestLootHover';
+import { ReportDialog } from '../common/ReportDialog';
 import { guildLink, trainerLink } from '../trainer/TrainerCardPage';
 
 /** Rafraîchissement de la discussion tant qu'elle est affichée (onglet visible). */
@@ -705,6 +709,7 @@ function GuildChat({ moderator }: { moderator: boolean }) {
     mutationFn: (id: string) => deleteGuildMessage(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: messagesKey }),
   });
+  const [reported, setReported] = useState<GuildMessageDto | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const lastId = messages.data?.messages.at(-1)?.id;
   // Nouveau message : la discussion défile jusqu'en bas.
@@ -725,27 +730,14 @@ function GuildChat({ moderator }: { moderator: boolean }) {
               {m.body} · {formatTime(m.createdAt)}
             </p>
           ) : (
-            <div key={m.id} className={`group flex ${m.mine ? 'justify-end' : ''}`}>
-              <div
-                className={`max-w-[85%] rounded-xl px-3 py-1.5 text-sm ${
-                  m.mine ? 'bg-brand-500 text-white' : 'bg-slate-100 dark:bg-slate-800'
-                }`}
-              >
-                <p className={`text-xs ${m.mine ? 'text-white/80' : 'text-slate-500'}`}>
-                  {m.mine ? 'Moi' : m.trainerName} · {formatTime(m.createdAt)}
-                  {(m.mine || moderator) && (
-                    <button
-                      className="ml-2 hidden underline group-hover:inline"
-                      disabled={remove.isPending}
-                      onClick={() => remove.mutate(m.id)}
-                    >
-                      Supprimer
-                    </button>
-                  )}
-                </p>
-                <p className="break-words whitespace-pre-line">{m.body}</p>
-              </div>
-            </div>
+            <ChatMessage
+              key={m.id}
+              message={m}
+              canDelete={m.mine || moderator}
+              deleting={remove.isPending}
+              onDelete={() => remove.mutate(m.id)}
+              onReport={() => setReported(m)}
+            />
           ),
         )}
       </div>
@@ -770,7 +762,64 @@ function GuildChat({ moderator }: { moderator: boolean }) {
       {(send.error || remove.error) && (
         <p className="mt-1 text-xs text-red-600">{errorText(send.error ?? remove.error)}</p>
       )}
+      {reported && (
+        <ReportDialog
+          title={`Signaler un message de ${reported.trainerName}`}
+          subject={
+            <blockquote className="mt-2 rounded-lg bg-slate-100 px-3 py-2 text-sm break-words whitespace-pre-line dark:bg-slate-800">
+              {reported.body}
+            </blockquote>
+          }
+          reasons={MESSAGE_REPORT_REASONS}
+          send={(input) => reportGuildMessage(reported.id, input)}
+          onClose={() => setReported(null)}
+        />
+      )}
     </section>
+  );
+}
+
+/**
+ * Bulle d'un message d'un joueur. Au survol (toujours visibles sur un écran tactile) : supprimer
+ * (son auteur, le chef et les officiers) et signaler (le message d'un autre).
+ */
+function ChatMessage({
+  message: m,
+  canDelete,
+  deleting,
+  onDelete,
+  onReport,
+}: {
+  message: GuildMessageDto;
+  canDelete: boolean;
+  deleting: boolean;
+  onDelete: () => void;
+  onReport: () => void;
+}) {
+  const action = 'ml-2 hidden underline group-hover:inline [@media(hover:none)]:inline';
+  return (
+    <div className={`group flex ${m.mine ? 'justify-end' : ''}`}>
+      <div
+        className={`max-w-[85%] rounded-xl px-3 py-1.5 text-sm ${
+          m.mine ? 'bg-brand-500 text-white' : 'bg-slate-100 dark:bg-slate-800'
+        }`}
+      >
+        <p className={`text-xs ${m.mine ? 'text-white/80' : 'text-slate-500'}`}>
+          {m.mine ? 'Moi' : m.trainerName} · {formatTime(m.createdAt)}
+          {canDelete && (
+            <button className={action} disabled={deleting} onClick={onDelete}>
+              Supprimer
+            </button>
+          )}
+          {!m.mine && (
+            <button className={`${action} text-red-600 dark:text-red-400`} onClick={onReport}>
+              Signaler
+            </button>
+          )}
+        </p>
+        <p className="break-words whitespace-pre-line">{m.body}</p>
+      </div>
+    </div>
   );
 }
 
@@ -802,7 +851,9 @@ function GuildQuests({ ctx, guild }: { ctx: GameContext; guild: GuildDto }) {
         Les quêtes avancent avec les actions de tous les membres (expéditions, combats, donjons,
         éclosions). Une fois l’objectif atteint, la quête continue d’avancer : à la fin de la
         journée ou de la semaine, chacun de ceux qui l’ont fait avancer reçoit un coffre, à ouvrir
-        depuis ton sac. Les quêtes non terminées à la fin de leur période sont perdues.
+        depuis ton sac. Les quêtes non terminées à la fin de leur période sont perdues. Les quêtes
+        de donjons n’apparaissent que lorsque plusieurs membres, venus jouer ces 7 derniers jours,
+        ont débloqué les Donjons.
       </p>
       {periods.map(({ period, title, reset, endsAt }) => {
         const quests = guild.quests.filter((q) => q.period === period);

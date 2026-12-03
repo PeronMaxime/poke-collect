@@ -9,7 +9,13 @@ import { MAX_IV, effectiveAbility, getNature, itemUseOptions } from '@poke/game-
 import type { GameContext } from '@poke/game-core';
 import type { InventoryEntryDto, PokemonDto, UseItemInput } from '@poke/shared';
 import { Modal, PokemonSprite } from '../../../components/ui';
-import { applyItem, patchPokemon, setItemQuantity } from '../../../lib/queries';
+import {
+  applyItem,
+  patchPokemon,
+  PROGRESS_KEYS,
+  refresh,
+  setItemQuantity,
+} from '../../../lib/queries';
 import {
   STAT_LABELS,
   abilityLabel,
@@ -116,6 +122,8 @@ export function ItemUseDialog({
       );
       patchPokemon(queryClient, data.pokemon);
       setItemQuantity(queryClient, data.itemId, data.remaining);
+      // Un talent débloqué peut donner une nouvelle forme (Multi-Type avec sa Plaque).
+      if (data.pokemon.formId !== p.formId) return refresh(queryClient, ...PROGRESS_KEYS);
     },
   });
   const close = () => {
@@ -134,7 +142,7 @@ export function ItemUseDialog({
   };
 
   return (
-    <Modal open={open} onClose={close} wide className={LAUNCH_DIALOG_CLASS}>
+    <Modal closeButton={false} open={open} onClose={close} wide className={LAUNCH_DIALOG_CLASS}>
       <header className="flex shrink-0 items-center gap-2 border-b-[3px] border-ink bg-hud px-3 py-2 text-white sm:gap-3 sm:px-4">
         <PokemonSprite
           speciesId={p.speciesId}

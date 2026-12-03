@@ -47,31 +47,44 @@ veut dire, puis où la chercher. Les chemins partent de `packages/` ou de `apps/
 
 ## Combats
 
-| En jeu               | Ce que c'est                                                                                                       | Dans le code                                                                       |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| Combat en temps réel | Moteur commun à tous les combats : une simulation rejouable à partir de la graine et des ordres donnés             | `simulateDungeon`, `DungeonSetup`, `DungeonCommand` (`dungeon/`)                   |
-| Combat de dresseur   | Contre l'équipe d'un dresseur ; argent, XP, badge à la première victoire d'un Champion                             | `game-core/battle.ts`, `api/game/battles.ts`, table `battles`                      |
-| Palier               | Dresseurs répétables placés avant chaque Champion et le Conseil 4, à battre dans l'ordre                           | pas de champ dédié : une chaîne de conditions `trainerDefeated`                    |
-| Dresseur de quête    | Dresseur visible seulement à l'étape de sa quête, battu une seule fois                                             | `trainer.questId`, `isTrainerRevealed`                                             |
-| Donjon               | Combat contre une suite d'adversaires puis un boss ; récompense les Méga-Gemmes                                    | `game-core/dungeon/`, `api/game/dungeons.ts`                                       |
-| Méga-Évolution       | Au PC, avec une gemme : le Pokémon prend sa forme Méga (une seule Méga par équipe)                                 | `game-core/mega.ts`, `megaStone`                                                   |
-| Objet de forme       | Au PC, comme une Méga-Gemme : tenu, il change la forme (Primo-Kyogre, Deoxys Attaque…) ; retiré, il revient au sac | effet `formChange`, catégorie `formItem`, `game-core/mega.ts`, `pokemon.megaStone` |
-| Combat légendaire    | Lancé depuis une quête ; vaincu, le légendaire peut être capturé avec une Ball, sinon retenté plus tard            | `game-core/legendary.ts`, `api/game/legendary.ts`                                  |
-| Commande             | Ordre du joueur pendant un combat : relais ou objet de soin, horodaté                                              | `DungeonCommand`, `healCommand`                                                    |
+| En jeu                       | Ce que c'est                                                                                                                                          | Dans le code                                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Combat en temps réel         | Moteur commun à tous les combats : une simulation rejouable à partir de la graine et des ordres donnés                                                | `simulateDungeon`, `DungeonSetup`, `DungeonCommand` (`dungeon/`)                                |
+| Combat de dresseur           | Contre l'équipe d'un dresseur ; argent, XP, badge à la première victoire d'un Champion                                                                | `game-core/battle.ts`, `api/game/battles.ts`, table `battles`                                   |
+| Palier                       | Dresseurs répétables placés avant chaque Champion et le Conseil 4, à battre dans l'ordre                                                              | pas de champ dédié : une chaîne de conditions `trainerDefeated`                                 |
+| Dresseur de quête            | Dresseur visible seulement à l'étape de sa quête, battu une seule fois                                                                                | `trainer.questId`, `isTrainerRevealed`                                                          |
+| Donjon                       | Combat contre une suite d'adversaires puis un boss ; récompense les Méga-Gemmes                                                                       | `game-core/dungeon/`, `api/game/dungeons.ts`                                                    |
+| Méga-Évolution               | Au PC, avec une gemme : le Pokémon prend sa forme Méga (une seule Méga par équipe)                                                                    | `game-core/mega.ts`, `megaStone`                                                                |
+| Objet de forme               | Au PC, comme une Méga-Gemme : tenu, il change la forme (Primo-Kyogre, Deoxys Attaque…) ; retiré, il revient au sac                                    | effet `formChange`, catégorie `formItem`, `game-core/mega.ts`, `pokemon.megaStone`              |
+| Objet tenu                   | Objet à bonus donné à un Pokémon au PC, en plus d'une Méga-Gemme (Charbon, Vive Griffe, Œuf Chance, Restes…) ; un objet de type, à un Pokémon du type | effet `heldBonus`, catégorie `heldItem`, `game-core/held-items.ts`, `pokemon.heldItemId`        |
+| Niveau d'objet, amélioration | De 1 au niveau maximal ; améliorer consomme des exemplaires identiques au niveau 1 ; un exemplaire amélioré hors d'un Pokémon attend dans le Sac      | `balance.heldItems.upgradeCosts`, `heldItemLevel`, table `held_item_stock`                      |
+| Plaque, Multi-Type           | Objet tenu (+20 % au type) que seul Arceus peut tenir ; avec son talent Multi-Type, il passe dans la forme de ce type (Arceus Feu)                    | effet `typeChange`, brique `heldItemType`, `canHoldItem`, `heldTypeFormId`, `applyHeldTypeForm` |
+| Combat légendaire            | Lancé depuis une quête ; vaincu, se capture d'une Ball au niveau du combat, sinon se retente plus tard                                                | `game-core/legendary.ts`, `api/game/legendary.ts`                                               |
+| Invocation                   | Objet du sac (Clé de Voûte) consommé pour affronter son Pokémon (Spiritomb) comme un légendaire, puis le capturer d'une Ball                          | effet `summon`, `summonTarget`, `legendary_battles.summon_item_id`, `startSummonBattle`         |
+| Commande                     | Ordre du joueur pendant un combat : relais ou objet de soin, horodaté                                                                                 | `DungeonCommand`, `healCommand`                                                                 |
 
 ## Bâtiments
 
-| En jeu           | Ce que c'est                                                                                      | Dans le code                                                         |
-| ---------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Pension          | Deux Pokémon compatibles y pondent des œufs et gagnent de l'XP ; dépôt et retrait un par un       | `game-core/breeding.ts`, `api/game/daycare.ts`                       |
-| Couveuse         | Places où les œufs éclosent ; les œufs en trop attendent dans le sac                              | `EggDto`, `BagEggDto`, `resolveEgg`                                  |
-| Méthode Masuda   | Parents de régions d'origine différentes : plus de chances de chromatique                         | `originRegion`, `eggShinyProbability`                                |
-| Musée            | Restaure un fossile en Pokémon après un délai                                                     | `game-core/museum.ts`, table `fossil_revivals`                       |
-| Centre Pokémon   | Soigne les Pokémon K.O. ; nombre de places limité                                                 | `game-core/center.ts`, `api/game/center.ts`                          |
-| Ferme à baies    | Parcelles où planter des baies ; champs de 9 parcelles, parcelles achetables en boutique          | `game-core/farm.ts`, `api/game/farm.ts`                              |
-| Assistant, poste | Pokémon affecté à un bâtiment : son talent y agit, pour ce bâtiment seulement                     | `ASSISTANT_POSTS`, `ASSISTANT_POST_PLACES`, `api/game/assistants.ts` |
-| Place fermée     | Place de bâtiment perdue (réglage changé) : ce qui s'y trouvait est rendu au joueur au rattrapage | `api/game/closed-places.ts`                                          |
-| Widget           | Bâtiment affiché dans la colonne de droite du jeu ; rangement propre à chaque navigateur          | `web/src/lib/widgets.ts`, `BuildingsColumn`                          |
+| En jeu               | Ce que c'est                                                                                                                | Dans le code                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Pension              | Deux Pokémon compatibles y pondent des œufs et gagnent de l'XP ; dépôt et retrait un par un                                 | `game-core/breeding.ts`, `api/game/daycare.ts`                       |
+| Couveuse             | Places où les œufs éclosent ; les œufs en trop attendent dans le sac                                                        | `EggDto`, `BagEggDto`, `resolveEgg`                                  |
+| Méthode Masuda       | Parents de régions d'origine différentes : plus de chances de chromatique                                                   | `originRegion`, `eggShinyProbability`                                |
+| Laboratoire          | Restaure un fossile en Pokémon après un délai                                                                               | `game-core/laboratory.ts`, table `fossil_revivals`                   |
+| Centre Pokémon       | Soigne les Pokémon K.O. ; nombre de places limité                                                                           | `game-core/center.ts`, `api/game/center.ts`                          |
+| Ferme à baies        | Parcelles où planter des baies ; champs de 9 parcelles, parcelles achetables en boutique                                    | `game-core/farm.ts`, `api/game/farm.ts`                              |
+| Souterrains          | Galerie où des Pokémon Sol creusent pour une durée choisie ; rappelés avant la fin, sans rien (sauf Roc Solide)             | `game-core/underground.ts`, `api/game/underground.ts`                |
+| Galerie              | L'unique place des souterrains : une fouille à la fois, de 1 à 3 Pokémon                                                    | table `underground_digs` (une ligne non réclamée par joueur)         |
+| Palier (souterrains) | Étape de la descente (1, 2, 3…), de sa durée d'entrée à celle du suivant ; une ou plusieurs zones au choix                  | `tier.level`, `undergroundLevels`, `undergroundZones`                |
+| Zone (souterrains)   | Lieu d'un palier et sa table de butin (Galeries, Grotte Cristalline, Profondeurs, Cavernes Oubliées, Labo de Charon, Cœur…) | `balance.underground.tiers`, `openTierIds`                           |
+| Parcours             | Une zone par palier, choisie au départ d'une fouille en la touchant dans l'arbre des zones (`DigShaft`)                     | `digRoute`, `isValidDigRoute`, `underground_digs.route`              |
+| Coup de pioche       | Un tirage par Pokémon et par `digMinutes` de fouille, dans la table de la zone où il est                                    | `digCount`, `zoneDigCounts`, `resolveDig`                            |
+| Cadence de fouille   | Bonus de talent : coups de pioche plus fréquents pour le Pokémon qui l'a (Piège Sable, Voile Sable)                         | paramètre `digRate`, `DigBonuses.rates`                              |
+| Descente             | Bonus de talent : l'équipe atteint chaque zone plus tôt ; les bonus des membres s'additionnent (Ruée Sable, Force Sable)    | paramètre `digDescent`, `undergroundZones(…, descent)`               |
+| Fouille gardée       | Rappelée avant la fin, la fouille rapporte ce qu'elle a déjà trouvé (Roc Solide)                                            | brique `keepDigOnRecall`, colonne `underground_digs.bonuses`         |
+| Assistant, poste     | Pokémon affecté à un bâtiment : son talent y agit, pour ce bâtiment seulement                                               | `ASSISTANT_POSTS`, `ASSISTANT_POST_PLACES`, `api/game/assistants.ts` |
+| Place fermée         | Place de bâtiment perdue (réglage changé) : ce qui s'y trouvait est rendu au joueur au rattrapage                           | `api/game/closed-places.ts`                                          |
+| Widget               | Bâtiment affiché dans la colonne de droite du jeu ; rangement propre à chaque navigateur                                    | `web/src/lib/widgets.ts`, `BuildingsColumn`                          |
 
 ## Progression
 
@@ -84,12 +97,17 @@ veut dire, puis où la chercher. Les chemins partent de `packages/` ou de `apps/
 | Onglet verrouillé      | Onglet du jeu caché (« ??? ») tant que sa condition n'est pas remplie                                            | `balance.tabUnlocks`, `isTabUnlocked`                              |
 | Bâtiment à débloquer   | Emplacements d'expédition, pensions, couveuses, places… gagnés par paliers                                       | `balance.facilityUnlocks`, `game-core/facilities.ts`               |
 | Collection             | Ensemble de formes à capturer dans une région, avec récompense (formes naturelles, Méga, Gigamax, Primo, combat) | `game-core/progression.ts`, `collections`                          |
-| Bonus permanent        | Multiplicateurs acquis (capture, XP, argent, chromatique) par les récompenses réclamées                          | `PlayerBonuses`, `playerBonuses`, `ClaimedRewards`                 |
+| Artefact               | Trésor des souterrains (Pépite, Vieux Sou…) à vendre, ou à exposer au Musée                                      | catégorie `artifact`                                               |
+| Musée                  | Onglet où l'on expose un exemplaire de chaque objet obtenable et exposable, une page par catégorie d'objets      | `balance.museum`, `item.museum`, `game-core/museum.ts`             |
+| Dépôt (Musée)          | Un exemplaire d'un objet exposé au Musée, retiré du sac pour toujours                                            | table `item_deposits`, `POST /api/museum/deposit`                  |
+| Page remplie (Musée)   | Tous les objets d'une page exposés : bonus d'argent en combat acquis pour toujours                               | `reward_claims` (`kind = 'museum'`), `museumMoneyBonus`            |
+| Bonus permanent        | Multiplicateurs acquis (capture, XP, argent, chromatique) par les récompenses réclamées et les pages du Musée    | `PlayerBonuses`, `playerBonuses`, `ClaimedRewards`                 |
 | Quête                  | Suite d'étapes (conditions ou actions comptées) ; récompense, parfois un légendaire à affronter                  | `game-core/quest.ts`, `api/game/quests.ts`                         |
 | Quête de forme         | Quête rangée à part (`kind: 'form'`) : une histoire, un dresseur de quête, puis un objet de forme en récompense  | `quest.kind`, `seed/form-quests.ts`, `seed/sinnoh-quests.ts`       |
 | Objet de quête         | Trouvé en expédition pendant son étape ; rendu (retiré du Sac) quand on réclame la quête                         | condition `questItem`, `questItemsHandedIn`                        |
 | Badge                  | Gagné à la première victoire sur un Champion ; compté par région                                                 | `badgeCount`, `content/badge-sprites.ts`                           |
 | Guilde                 | Groupe de joueurs : quêtes du jour et de la semaine, coffres Bronze, Argent, Or, messages                        | `game-core/guilds.ts`, `api/game/guilds/`                          |
+| Quête de guilde        | Tirée chaque jour et chaque semaine ; celle qui a une condition attend que 2 membres actifs la remplissent       | `drawGuildQuests`, `isGuildQuestAvailable`, `questUnlockedMembers` |
 | Discussion de guilde   | Fil de messages des membres : un message toutes les 3 s, 20 par 10 min ; effacés après 90 jours                  | `balance.guilds.chat`, `guildMessageWaitSeconds`, `guild_messages` |
 | Classement             | Par espèces capturées, argent, badges, chromatiques ; et par guilde                                              | `api/game/leaderboard.ts`                                          |
 
@@ -109,6 +127,7 @@ veut dire, puis où la chercher. Les chemins partent de `packages/` ou de `apps/
 | DTO                        | Forme d'une donnée telle que l'API la renvoie                                            | types `…Dto` et `…Response` de `shared`                                     |
 | Erreur de jeu              | Refus d'une action, avec un code stable que le jeu traduit                               | `GameError`, `GAME_ERRORS`                                                  |
 | Modération                 | Ce que l'admin fait sur les joueurs et les guildes (suspension, renommage, messages)     | `routes/admin/moderation.ts`, actions `moderation.*` du journal             |
+| Signalement                | Dresseur ou message de guilde signalé par un joueur, traité ou classé par l'admin        | table `player_reports`, `game/reports.ts`, page Modération → Signalements   |
 | Tâche de suivi             | Ce que l'exploitant doit faire ou surveiller (page « À faire » de l'admin), datée ou non | table `admin_tasks`, `routes/admin/tasks.ts`, actions `task.*` du journal   |
 | Suspension                 | Compte fermé au jeu jusqu'à une date (ou définitivement), avec un motif montré au joueur | colonnes `users.suspended_until`, `suspension_reason` ; `ACCOUNT_SUSPENDED` |
 | Lecture lourde             | Route qui parcourt beaucoup de lignes ; a son propre budget de requêtes par joueur       | `HEAVY_READS` (`api/src/rate-limit.ts`)                                     |

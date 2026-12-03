@@ -1,6 +1,7 @@
 /**
  * Onglet « Sac » : objets rangés en onglets et rubriques (réglés dans l'admin), œufs et Bonbons ;
- * les boutons ouvrent les fenêtres d'usage (Rappel, baie, Super Bonbon, coffre).
+ * les boutons ouvrent les fenêtres d'usage (Rappel, baie, Super Bonbon, coffre, invocation) ; les
+ * objets tenus s'y améliorent.
  */
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -26,6 +27,10 @@ import { groupBagEggs } from '../daycare/DaycarePage';
 import { HappinessDialog } from './HappinessDialog';
 import { useSavedRegionTab } from '../common/RegionTabs';
 import { ReviveDialog } from './ReviveDialog';
+import { HeldItemsList } from './HeldItemsList';
+import { useOwnedHeldItems } from '../common/heldItems';
+import { SummonPanel, useSummons } from './SummonCombat';
+import type { SummonsModel } from './SummonCombat';
 
 /** Coffres ouverts d'un coup au plus (« Tout ouvrir »). */
 const MAX_CHESTS = 50;
@@ -48,21 +53,27 @@ export function InventoryPage({ ctx }: { ctx: GameContext }) {
   const stacks = inventory.data ?? [];
   const candyStacks = candies.data ?? [];
   const bagEggs = daycare.data?.bagEggs ?? [];
+  const heldItems = useOwnedHeldItems(ctx);
   const [reviving, setReviving] = useState<string | null>(null);
   const [cheering, setCheering] = useState<string | null>(null);
   const [opening, setOpening] = useState<{ itemId: string; count: number } | null>(null);
   const [savedTab, setTab] = useSavedRegionTab('bag');
+  const summons = useSummons(ctx);
 
   if (
     !inventory.isPending &&
     stacks.length === 0 &&
+    heldItems.length === 0 &&
     candyStacks.length === 0 &&
     bagEggs.length === 0
   ) {
     return (
-      <p className="text-sm text-slate-500">
-        Ton sac est vide. Pars en expédition pour trouver des objets !
-      </p>
+      <div className="space-y-4">
+        <SummonPanel m={summons} />
+        <p className="text-sm text-slate-500">
+          Ton sac est vide. Pars en expédition pour trouver des objets !
+        </p>
+      </div>
     );
   }
 
@@ -72,6 +83,17 @@ export function InventoryPage({ ctx }: { ctx: GameContext }) {
   const sections: BagSection[] = [];
 
   for (const category of ITEM_CATEGORIES) {
+    // Objets tenus : chaque niveau à part, avec l'amélioration (et la Peau Métal, objet d'évolution).
+    if (category === 'heldItem') {
+      if (heldItems.length > 0) {
+        sections.push({
+          id: category,
+          label: layout.sectionTitles[category],
+          content: <HeldItemsList ctx={ctx} owned={heldItems} />,
+        });
+      }
+      continue;
+    }
     const inCategory = stacks.filter((s) => categoryOf(s.itemId) === category);
     if (inCategory.length === 0) continue;
     sections.push({
@@ -87,6 +109,7 @@ export function InventoryPage({ ctx }: { ctx: GameContext }) {
               setReviving={setReviving}
               setCheering={setCheering}
               setOpening={setOpening}
+              summons={summons}
             />
           ))}
         </ul>
@@ -157,6 +180,7 @@ export function InventoryPage({ ctx }: { ctx: GameContext }) {
 
   return (
     <div className="space-y-6">
+      <SummonPanel m={summons} />
       {groups.length > 1 && <ViewTabs tabs={tabs} selected={tab} onSelect={setTab} />}
       {shown.map((s) =>
         shown.length > 1 ? (
@@ -210,12 +234,14 @@ function ItemCard({
   setReviving,
   setCheering,
   setOpening,
+  summons,
 }: {
   ctx: GameContext;
   s: InventoryEntryDto;
   setReviving: (itemId: string) => void;
   setCheering: (itemId: string) => void;
   setOpening: (opening: { itemId: string; count: number }) => void;
+  summons: SummonsModel;
 }) {
   const item = ctx.item(s.itemId);
   const chest = ctx.itemEffect(s.itemId, 'guildChest');
@@ -263,6 +289,16 @@ function ItemCard({
             Utiliser
           </button>
         )}
+      {s.quantity > 0 && ctx.itemEffect(s.itemId, 'summon') && (
+        <button
+          className="btn-primary"
+          disabled={!!summons.blockedReason(s.itemId)}
+          title={summons.blockedReason(s.itemId) ?? undefined}
+          onClick={() => summons.setLaunching(s.itemId)}
+        >
+          Utiliser
+        </button>
+      )}
       {s.quantity > 0 && chest && (
         <span className="flex shrink-0 flex-col gap-1">
           <button

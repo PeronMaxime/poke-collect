@@ -26,7 +26,7 @@ const PUSH_KEY = ['push'] as const;
 const TYPES: { key: keyof NotificationSettings; label: string }[] = [
   { key: 'expeditions', label: 'Expédition terminée' },
   { key: 'eggs', label: 'Œuf prêt à éclore' },
-  { key: 'fossils', label: 'Fossile restauré au Musée' },
+  { key: 'fossils', label: 'Fossile restauré au Laboratoire' },
 ];
 
 const THEMES: { value: ThemePreference; label: string }[] = [

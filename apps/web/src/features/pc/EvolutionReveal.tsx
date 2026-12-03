@@ -146,6 +146,11 @@ export function EvolutionReveal({
               : `${itemName(ctx, data.consumedItemId)} utilisé(e).`}
           </p>
         )}
+        {data.returnedHeldItemId && (
+          <p className="text-xs text-slate-500">
+            {`${to} ne peut plus tenir : ${itemName(ctx, data.returnedHeldItemId)}. L’objet est rangé.`}
+          </p>
+        )}
       </motion.div>
       <div className="mt-6 flex gap-2">
         {!done && (

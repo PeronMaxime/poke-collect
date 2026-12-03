@@ -23,6 +23,8 @@ export function busyAbilityActivities(
       return [p.activity];
     case 'daycare':
       return ['breeding'];
+    case 'underground':
+      return ['underground'];
     case 'assistant': {
       const post = assistants?.find((a) => a.pokemonId === p.id)?.post;
       return post ? [ASSISTANT_POST_INFO[post].activity] : undefined;

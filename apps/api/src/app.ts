@@ -32,10 +32,13 @@ import { tagRoutes } from './routes/tags';
 import { teamRoutes } from './routes/teams';
 import { trainerRoutes } from './routes/trainers';
 import { farmRoutes } from './routes/farm';
+import { laboratoryRoutes } from './routes/laboratory';
 import { museumRoutes } from './routes/museum';
+import { undergroundRoutes } from './routes/underground';
 import { assistantRoutes } from './routes/assistants';
 import { playerRoutes } from './routes/player';
 import { progressionRoutes } from './routes/progression';
+import { heldItemRoutes } from './routes/held-items';
 import { pushRoutes } from './routes/push';
 import { shopRoutes } from './routes/shop';
 import { guildRoutes } from './routes/guilds';
@@ -202,9 +205,11 @@ export async function buildApp({
   await app.register(tagRoutes, deps);
   await app.register(teamRoutes, deps);
   await app.register(breedingRoutes, deps);
+  await app.register(laboratoryRoutes, deps);
   await app.register(museumRoutes, deps);
   await app.register(centerRoutes, deps);
   await app.register(farmRoutes, deps);
+  await app.register(undergroundRoutes, deps);
   await app.register(assistantRoutes, deps);
   await app.register(battleRoutes, deps);
   await app.register(legendaryRoutes, deps);
@@ -212,6 +217,7 @@ export async function buildApp({
   await app.register(shopRoutes, deps);
   await app.register(guildRoutes, deps);
   await app.register(progressionRoutes, deps);
+  await app.register(heldItemRoutes, deps);
   await app.register(leaderboardRoutes, deps);
   await app.register(trainerRoutes, deps);
   await app.register(pushRoutes, {

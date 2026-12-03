@@ -4,6 +4,7 @@ import type {
   ChestRarity,
   GuildChatSettings,
   GuildObjective,
+  GuildQuest,
   GuildQuestDifficulty,
   GuildQuestGoal,
   GuildQuestPeriod,
@@ -17,7 +18,8 @@ import { textSeed } from './roaming';
 
 /**
  * Guildes : jour et semaine des quêtes (de minuit à minuit, du lundi 0 h au lundi suivant, heure de
- * Paris), tirage des quêtes, progression des objectifs et ouverture des coffres.
+ * Paris), tirage des quêtes (selon l'avancée des membres actifs), progression des objectifs et ouverture
+ * des coffres.
  */
 
 /** Fuseau horaire des quêtes de guilde : remise à zéro à minuit (et le lundi à minuit) à Paris. */
@@ -134,23 +136,97 @@ export interface GuildQuestDraw {
   target: number;
 }
 
+/** Membres d'une guilde au moment du tirage : leur nombre, et combien remplissent chaque condition. */
+export interface GuildDrawMembers {
+  /** Tous les membres, actifs ou non (l'objectif des quêtes en dépend). */
+  count: number;
+  /**
+   * Membres actifs : une quête à débloquer en demande au plus autant (0 s'il n'y a pas de quête à
+   * débloquer : ils ne sont alors pas comptés).
+   */
+  active: number;
+  /**
+   * Par quête à débloquer (identifiant) : membres actifs qui remplissent sa condition (absente : 0).
+   * Les quêtes sans condition n'y figurent pas.
+   */
+  unlocked: Record<string, number>;
+}
+
+/**
+ * Quêtes de guilde actives qui ont une condition de déblocage : l'avancée des membres n'est à lire
+ * que s'il y en a.
+ */
+export function guildQuestsToUnlock(ctx: GameContext): GuildQuest[] {
+  return ctx.guildQuests.filter((q) => q.enabled && q.unlock.type !== 'always');
+}
+
+/**
+ * Instant après lequel un membre vu pour la dernière fois compte comme actif
+ * (`questActiveDays` jours avant `now`) : un membre parti ne débloque plus de quête.
+ */
+export function guildActiveSince(ctx: GameContext, now: Date): Date {
+  return new Date(now.getTime() - ctx.balance.guilds.questActiveDays * DAY_MS);
+}
+
+/**
+ * Membres de la guilde au tirage : `count` membres en tout, dont `active` (l'avancée des membres
+ * actifs) ; seules les quêtes de `quests` sont comptées.
+ */
+export function guildDrawMembers(
+  ctx: GameContext,
+  count: number,
+  active: readonly PlayerProgress[],
+  quests: readonly Pick<GuildQuest, 'id' | 'unlock'>[] = guildQuestsToUnlock(ctx),
+): GuildDrawMembers {
+  return {
+    count,
+    active: active.length,
+    unlocked: Object.fromEntries(
+      quests.map((q) => [q.id, active.filter((p) => isUnlocked(ctx, q.unlock, p)).length]),
+    ),
+  };
+}
+
+/**
+ * La quête peut-elle être tirée pour cette guilde ? Oui si elle n'a pas de condition, sinon si
+ * `questUnlockedMembers` membres actifs la remplissent (tous les membres actifs s'ils sont moins
+ * nombreux, au moins un) : les inactifs ne comptent pas, une guilde dont un seul membre est actif
+ * est traitée comme une guilde d'un membre.
+ */
+export function isGuildQuestAvailable(
+  ctx: GameContext,
+  quest: Pick<GuildQuest, 'id' | 'unlock'>,
+  members: GuildDrawMembers,
+): boolean {
+  if (quest.unlock.type === 'always') return true;
+  const needed = Math.max(1, Math.min(ctx.balance.guilds.questUnlockedMembers, members.active));
+  return (members.unlocked[quest.id] ?? 0) >= needed;
+}
+
 /**
  * Quêtes du jour ou de la semaine d'une guilde : pour chaque difficulté (facile, difficile),
- * autant de modèles actifs (avec un objectif pour la période) que l'équilibrage en demande, tirés
- * sans remise. Le tirage ne dépend que de la guilde et de la période : deux demandes simultanées
- * donnent les mêmes quêtes.
+ * autant de modèles actifs (avec un objectif pour la période, et à la portée de ses membres :
+ * `isGuildQuestAvailable`) que l'équilibrage en demande, tirés sans remise. Le tirage ne dépend
+ * que de la guilde, de la période et de l'avancée des membres : deux demandes simultanées donnent
+ * les mêmes quêtes.
  */
 export function drawGuildQuests(
   ctx: GameContext,
   guildId: string,
   kind: GuildQuestPeriod,
   periodId: string,
-  memberCount: number,
+  members: GuildDrawMembers,
 ): GuildQuestDraw[] {
   const rng = createRng(textSeed(`${guildId}:${kind}:${periodId}`));
   const draws: GuildQuestDraw[] = [];
   for (const difficulty of GUILD_QUEST_DIFFICULTIES) {
-    const pool = ctx.guildQuests.filter((q) => q.enabled && q.difficulty === difficulty && q[kind]);
+    const pool = ctx.guildQuests.filter(
+      (q) =>
+        q.enabled &&
+        q.difficulty === difficulty &&
+        q[kind] &&
+        isGuildQuestAvailable(ctx, q, members),
+    );
     const { count, chest } = ctx.balance.guilds.quests[kind][difficulty];
     for (let i = 0; i < count && pool.length > 0; i++) {
       const [quest] = pool.splice(rng.int(0, pool.length - 1), 1);
@@ -163,7 +239,7 @@ export function drawGuildQuests(
         difficulty,
         rarity: chest,
         objective: quest!.objective,
-        target: guildQuestTarget(quest![kind]!, memberCount),
+        target: guildQuestTarget(quest![kind]!, members.count),
       });
     }
   }

@@ -1,5 +1,5 @@
 /**
- * Fenêtre réduite du Musée : places de restauration des fossiles.
+ * Fenêtre réduite du Laboratoire : places de restauration des fossiles.
  */
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -18,14 +18,14 @@ import {
   shownPlaces,
   useAssistants,
   useInventory,
-  useMuseum,
+  useLaboratory,
   withdrawFossil,
 } from '../../lib/queries';
 import { errorText, formatDuration, itemIcon, itemName, speciesName } from '../../lib/labels';
 import { AssistantCircle } from './AssistantCard';
 import { HatchReveal } from '../daycare/HatchReveal';
 import { WithdrawDialog } from './IncubatorTile';
-import { MuseumIcon } from './tileIcons';
+import { LaboratoryIcon } from './tileIcons';
 import {
   Badge,
   CLOSED_PLACE,
@@ -39,13 +39,13 @@ import {
   usePage,
 } from './tileParts';
 
-/** Places du Musée affichées ensemble. */
-const MUSEUM_PAGE = 2;
+/** Places du Laboratoire affichées ensemble. */
+const LABORATORY_PAGE = 2;
 
-/** État de la fenêtre du Musée : places affichées, fossiles prêts, dépôt, restauration et retrait. */
-function useMuseumTile({ ctx }: { ctx: GameContext }) {
+/** État de la fenêtre du Laboratoire : places affichées, fossiles prêts, dépôt, restauration et retrait. */
+function useLaboratoryTile({ ctx }: { ctx: GameContext }) {
   const queryClient = useQueryClient();
-  const museum = useMuseum();
+  const laboratory = useLaboratory();
   const assistants = useAssistants();
   const now = useNow(5000);
   const inventory = useInventory();
@@ -58,37 +58,37 @@ function useMuseumTile({ ctx }: { ctx: GameContext }) {
     mutationFn: (id: string) => withdrawFossil(id),
     onSuccess: () => {
       setFocusId(null);
-      return refresh(queryClient, keys.museum, keys.inventory);
+      return refresh(queryClient, keys.laboratory, keys.inventory);
     },
   });
   const deposit = useMutation({
     mutationFn: (itemId: string) => depositFossil(itemId),
-    onSuccess: () => refresh(queryClient, keys.museum, keys.inventory),
+    onSuccess: () => refresh(queryClient, keys.laboratory, keys.inventory),
   });
   const revive = useMutation({
     mutationFn: () => reviveFossils(),
     onSuccess: (data) => {
       setRevived(data);
-      return refresh(queryClient, keys.museum, keys.inventory, keys.pokemon, ...PROGRESS_KEYS);
+      return refresh(queryClient, keys.laboratory, keys.inventory, keys.pokemon, ...PROGRESS_KEYS);
     },
   });
 
-  const data = museum.data;
-  const serverNow = now + serverOffset(data, museum.dataUpdatedAt);
+  const data = laboratory.data;
+  const serverNow = now + serverOffset(data, laboratory.dataUpdatedAt);
   const revivals = data?.revivals ?? [];
   const focused = revivals.find((r) => r.id === focusId);
   const slots = data?.slots ?? 0;
   const shown = shownPlaces(slots, [
     ...revivals.map((r) => r.slotIndex),
-    ...assistantPlaces(assistants.data, 'museum'),
+    ...assistantPlaces(assistants.data, 'laboratory'),
   ]);
   // Places affichées deux par deux.
-  const pages = Math.ceil(shown / MUSEUM_PAGE);
+  const pages = Math.ceil(shown / LABORATORY_PAGE);
   const [page, setPage] = usePage(pages);
   const placesOf = (p: number) =>
     Array.from(
-      { length: Math.min(MUSEUM_PAGE, shown - p * MUSEUM_PAGE) },
-      (_, k) => p * MUSEUM_PAGE + k,
+      { length: Math.min(LABORATORY_PAGE, shown - p * LABORATORY_PAGE) },
+      (_, k) => p * LABORATORY_PAGE + k,
     );
   const isReady = (i: number) =>
     revivals.some((r) => r.slotIndex === i && Date.parse(r.readyAt) <= serverNow);
@@ -106,7 +106,7 @@ function useMuseumTile({ ctx }: { ctx: GameContext }) {
   return {
     ctx,
     queryClient,
-    museum,
+    laboratory,
     assistants,
     now,
     inventory,
@@ -138,12 +138,12 @@ function useMuseumTile({ ctx }: { ctx: GameContext }) {
   };
 }
 
-/** Ce qu'affichent les pièces de `MuseumTile`. */
-type MuseumTileModel = ReturnType<typeof useMuseumTile>;
+/** Ce qu'affichent les pièces de `LaboratoryTile`. */
+type LaboratoryTileModel = ReturnType<typeof useLaboratoryTile>;
 
-/** Fenêtre du Musée dans la colonne des bâtiments. */
-export function MuseumTile({ ctx }: { ctx: GameContext }) {
-  const m = useMuseumTile({ ctx });
+/** Fenêtre du Laboratoire dans la colonne des bâtiments. */
+export function LaboratoryTile({ ctx }: { ctx: GameContext }) {
+  const m = useLaboratoryTile({ ctx });
   const {
     revived,
     setRevived,
@@ -168,7 +168,12 @@ export function MuseumTile({ ctx }: { ctx: GameContext }) {
   } = m;
   return (
     <>
-      <Tile tab="museum" title="Musée" icon={<MuseumIcon />} badge={<Badge count={ready} />}>
+      <Tile
+        tab="laboratory"
+        title="Laboratoire"
+        icon={<LaboratoryIcon />}
+        badge={<Badge count={ready} />}
+      >
         <Pager
           label="Places"
           count={pages}
@@ -180,7 +185,7 @@ export function MuseumTile({ ctx }: { ctx: GameContext }) {
         {placesOf(page).map((i) => (
           <div key={i} className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
-              <MuseumPlace
+              <LaboratoryPlace
                 ctx={ctx}
                 revival={revivals.find((r) => r.slotIndex === i)}
                 closed={i >= slots}
@@ -194,7 +199,7 @@ export function MuseumTile({ ctx }: { ctx: GameContext }) {
                 }}
               />
             </div>
-            <AssistantCircle ctx={ctx} post="museum" slot={i} closed={i >= slots} />
+            <AssistantCircle ctx={ctx} post="laboratory" slot={i} closed={i >= slots} />
           </div>
         ))}
         {ready > 0 && (
@@ -214,7 +219,7 @@ export function MuseumTile({ ctx }: { ctx: GameContext }) {
       <FossilPicker m={m} />
       {focused && (
         <WithdrawDialog
-          title={`Musée · place ${focused.slotIndex + 1}`}
+          title={`Laboratoire · place ${focused.slotIndex + 1}`}
           icon={
             <img
               src={itemIcon(ctx, focused.itemId)}
@@ -242,7 +247,7 @@ export function MuseumTile({ ctx }: { ctx: GameContext }) {
 }
 
 /** Choix du fossile à déposer dans une place libre. */
-function FossilPicker({ m }: { m: MuseumTileModel }) {
+function FossilPicker({ m }: { m: LaboratoryTileModel }) {
   const { ctx, picking, setPicking, deposit, fossils, busy } = m;
   return (
     <Modal open={picking} onClose={() => setPicking(false)}>
@@ -289,8 +294,8 @@ function FossilPicker({ m }: { m: MuseumTileModel }) {
   );
 }
 
-/** Une place du Musée : fossile en cours (ou restauré), place libre ou fermée. */
-function MuseumPlace({
+/** Une place du Laboratoire : fossile en cours (ou restauré), place libre ou fermée. */
+function LaboratoryPlace({
   ctx,
   revival: r,
   closed,

@@ -2,9 +2,9 @@
  * Section « Balls à lancer » du formulaire de départ : une Ball par catégorie de Pokémon rencontré.
  */
 import { planBall } from '@poke/game-core';
-import { itemIcon, itemName } from '../../../lib/labels';
+import { capitalize, itemIcon, itemName } from '../../../lib/labels';
 import { SELECTED_CELL } from '../../common/dialogParts';
-import { BASE_BALL_CATEGORIES, capitalize } from './preview';
+import { BASE_BALL_CATEGORIES } from './preview';
 import type { LaunchModel } from './useLaunchExpedition';
 import { BALL_ROWS, COUNT_BADGE, ItemBubble, Section } from './parts';
 

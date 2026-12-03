@@ -24,7 +24,7 @@ export type SettleScope = 'balls' | 'all';
 
 /**
  * Rattrapage du temps écoulé pour un joueur : combat ou donjon terminé pendant son absence, places
- * de pension et du Musée fermées depuis, Balls des expéditions lancées depuis le dernier passage.
+ * de pension et du Laboratoire fermées depuis, Balls des expéditions lancées depuis le dernier passage.
  *
  * Appelé souvent, mais sans toucher la base tant qu'il n'y a rien à faire : la prochaine échéance
  * de chaque joueur est gardée en mémoire (prochaine rencontre d'expédition, sinon un contrôle

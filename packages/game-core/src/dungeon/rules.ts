@@ -95,7 +95,7 @@ export interface DamageContext {
 }
 
 function damagePercent(
-  traits: DungeonTraits | undefined,
+  modifiers: readonly DamageModifier[] | undefined,
   dir: DamageModifier['dir'],
   attackType: string,
   category: MoveCategory,
@@ -106,7 +106,7 @@ function damagePercent(
   up: HolderUp,
 ): number {
   let percent = 0;
-  for (const m of traits?.damage ?? []) {
+  for (const m of modifiers ?? []) {
     if (m.dir !== dir) continue;
     if (m.from !== undefined && !up(m.from)) continue;
     if (m.attackTypes && !m.attackTypes.includes(attackType)) continue;
@@ -131,7 +131,8 @@ function weatherDamageMultiplier(weather: Weather | null | undefined, attackType
 
 /**
  * Dégâts d'une attaque : ((2 × niveau / 5 + 2) × puissance × Att / Déf / 50 + 2) × STAB
- * × efficacité × aléa × multiplicateur × talents × météo × brûlure × critique ; au moins 1
+ * × efficacité × aléa × multiplicateur × talents × objet tenu × météo × brûlure × critique ; au
+ * moins 1
  * (une immunité de type divise les dégâts par 4).
  */
 export function attackDamage(
@@ -175,7 +176,7 @@ export function attackDamage(
   const effectiveness = dungeonTypeEffectiveness(attackType, defender.types);
   const random = settings.minDamageRoll + (1 - settings.minDamageRoll) * roll;
   const dealt = damagePercent(
-    attacker.traits,
+    attacker.traits?.damage,
     'dealt',
     attackType,
     attacker.category,
@@ -186,7 +187,7 @@ export function attackDamage(
     attackerUp,
   );
   const taken = damagePercent(
-    defender.traits,
+    defender.traits?.damage,
     'taken',
     attackType,
     attacker.category,
@@ -197,6 +198,20 @@ export function attackDamage(
     context.defenderUp ?? allUp,
   );
   const talents = Math.max(0, 1 + dealt / 100) * Math.max(0, 1 + taken / 100);
+  // Objet tenu de l'attaquant (Charbon, Bandeau Muscle…) : à part, la neutralisation d'un talent ne
+  // le retire pas.
+  const heldDealt = damagePercent(
+    attacker.held?.damage,
+    'dealt',
+    attackType,
+    attacker.category,
+    defender.types,
+    attackerHpFraction,
+    !!context.attackerStatus,
+    effectiveness,
+    attackerUp,
+  );
+  const held = Math.max(0, 1 + heldDealt / 100);
   const burn = context.attackerStatus === 'burn' && !special ? 0.5 : 1;
   const weather = weatherDamageMultiplier(context.weather, attackType);
   const critical = context.critical ? (settings.critMultiplier ?? 1) : 1;
@@ -207,6 +222,7 @@ export function attackDamage(
       random *
       settings.damageMultiplier *
       talents *
+      held *
       burn *
       weather *
       critical,

@@ -1,4 +1,4 @@
-import type { Item, Quest, Trainer } from '../schemas';
+import type { ItemInput, Quest, Trainer } from '../schemas';
 import {
   BIRD_REWARD,
   MAJOR_REWARD,
@@ -19,19 +19,24 @@ import {
 
 /**
  * Quêtes de Sinnoh, après la Ligue (Cynthia) : les 14 légendaires et fabuleux de la région, puis
- * cinq quêtes de formes (Dialga et Palkia Originels, Giratina Originel, Shaymin Céleste, les
- * appareils de Motisma). Mêmes briques que `quests.ts` et `form-quests.ts` : chaque quête a son
- * dresseur de quête, qui n'apparaît qu'à son étape ; les zones de quête s'ouvrent après l'étape
- * indiquée par `QUEST_ZONE_STEPS`.
+ * six quêtes de formes (Dialga et Palkia Originels, Giratina Originel, Shaymin Céleste, les
+ * appareils de Motisma, les Plaques d'Arceus). Mêmes briques que `quests.ts` et `form-quests.ts` :
+ * chaque quête a son dresseur de quête, qui n'apparaît qu'à son étape ; les zones de quête
+ * s'ouvrent après l'étape indiquée par `QUEST_ZONE_STEPS`.
  *
  * - Créfollet et Cresselia sont des fuyards : ils parcourent Sinnoh une fois la quête terminée.
  * - Dialga ouvre les Colonnes Lances ; Palkia (après Dialga) puis Arceus y finissent aussi.
  * - Regigigas demande d'avoir réveillé les trois colosses de Hoenn.
+ * - Les appareils de Motisma ne donnent rien d'autre que le Laboratoire de Charon, zone du palier 2
+ *   des souterrains (au choix avec les Profondeurs) où se trouvent les cinq appareils.
+ * - Les Plaques d'Arceus (après Arceus) ne donnent rien d'autre que les Strates Originelles, zone
+ *   du palier 3 des souterrains (au choix avec le Cœur de la Terre) où se trouvent les 17 Plaques
+ *   (`underground.ts`).
  */
 
 // --- Objets de quête --------------------------------------------------------------------------
 
-export const sinnohQuestItems: Item[] = [
+export const sinnohQuestItems: ItemInput[] = [
   questItem(
     'larme-du-lac',
     'Larme du lac Vérité',
@@ -147,6 +152,12 @@ export const sinnohQuestItems: Item[] = [
     'Rouage électrifié trouvé dans un vieil appareil. Un Pokémon farceur y a laissé des étincelles.',
     'magnet',
   ),
+  questItem(
+    'page-de-carnet',
+    'Page de carnet',
+    'Page arrachée au carnet d’un montagnard, couverte de plans de galeries qui descendent toujours plus bas.',
+    'journal',
+  ),
 ];
 
 // --- Objets de forme ----------------------------------------------------------------------------
@@ -158,7 +169,7 @@ const formItem = (
   description: string,
   formId: number,
   icon: string | null = null,
-): Item => ({
+): ItemInput => ({
   id,
   name,
   description,
@@ -170,7 +181,7 @@ const formItem = (
 });
 
 /** Appareil de Motisma : l'icône est le sprite de la forme qu'il donne. */
-const appliance = (id: string, name: string, form: string, formId: number): Item =>
+const appliance = (id: string, name: string, form: string, formId: number): ItemInput =>
   formItem(
     id,
     name,
@@ -179,8 +190,20 @@ const appliance = (id: string, name: string, form: string, formId: number): Item
     `/api/sprites/pokemon/${formId}.png`,
   );
 
-/** Objets de forme de Sinnoh : un par forme, gagnés en récompense de leur quête. */
-export const sinnohFormItems: Item[] = [
+/** Les cinq appareils de Motisma, à trouver dans le Laboratoire de Charon des souterrains. */
+export const motismaAppliances: ItemInput[] = [
+  appliance('micro-ondes', 'Micro-ondes', 'Chaleur', 10008),
+  appliance('lave-linge', 'Lave-linge', 'Lavage', 10009),
+  appliance('refrigerateur', 'Réfrigérateur', 'Froid', 10010),
+  appliance('ventilateur', 'Ventilateur', 'Hélice', 10011),
+  appliance('tondeuse', 'Tondeuse', 'Tonte', 10012),
+];
+
+/**
+ * Objets de forme de Sinnoh : un par forme, gagnés en récompense de leur quête, sauf les appareils
+ * de Motisma, trouvés dans le Laboratoire de Charon des souterrains (`underground.ts`).
+ */
+export const sinnohFormItems: ItemInput[] = [
   formItem(
     'adamant-crystal',
     'Globe Adamant',
@@ -205,11 +228,7 @@ export const sinnohFormItems: Item[] = [
     'Fleur que l’on offre pour dire merci. Tenu par Shaymin, il le fait passer en Forme Céleste.',
     10006,
   ),
-  appliance('micro-ondes', 'Micro-ondes', 'Chaleur', 10008),
-  appliance('lave-linge', 'Lave-linge', 'Lavage', 10009),
-  appliance('refrigerateur', 'Réfrigérateur', 'Froid', 10010),
-  appliance('ventilateur', 'Ventilateur', 'Hélice', 10011),
-  appliance('tondeuse', 'Tondeuse', 'Tonte', 10012),
+  ...motismaAppliances,
 ];
 
 // --- Dresseurs de quêtes ------------------------------------------------------------------------
@@ -581,6 +600,25 @@ export const sinnohFormQuestTrainers: Trainer[] = [
       questMon(466, 88),
       questMon(405, 88),
       questMon(479, 90),
+    ],
+    money: 25_000,
+  }),
+  questTrainer({
+    id: 'quete-plaques-basile',
+    questId: 'plaques-arceus',
+    regionId: 'sinnoh',
+    zoneId: 'ruines-bonville',
+    order: 148,
+    name: 'Basile',
+    trainerClass: 'Montagnard',
+    spriteName: 'hiker-gen4',
+    team: [
+      questMon(76, 86),
+      questMon(464, 87),
+      questMon(450, 87),
+      questMon(473, 88),
+      questMon(472, 88),
+      questMon(445, 90),
     ],
     money: 25_000,
   }),
@@ -1459,7 +1497,7 @@ export const sinnohFormQuests: Quest[] = [
     order: 18,
     name: 'Les appareils de Motisma',
     description:
-      'Charon, le scientifique de la Team Galaxie, a mis au point cinq appareils dans lesquels Motisma peut se glisser. Il les cache aux Éoliennes.',
+      'Charon, le scientifique de la Team Galaxie, a mis au point cinq appareils dans lesquels Motisma peut se glisser. Il les cache dans un laboratoire enfoui sous les Éoliennes : terminer la quête ouvre le Laboratoire de Charon des souterrains.',
     image: null,
     regionId: 'sinnoh',
     enabled: true,
@@ -1497,9 +1535,60 @@ export const sinnohFormQuests: Quest[] = [
         'Le scientifique Charon',
         'Charon défend son catalogue d’appareils : bats-le aux Éoliennes (quête).',
         defeated('quete-motisma-charon'),
-        '« Mes chefs-d’œuvre ! » Charon soupire et te remet ses cinq appareils : « Fais-en profiter Motisma. Il en fera meilleur usage que moi. »',
+        '« Mes chefs-d’œuvre ! » Charon soupire et te tend la clé de son laboratoire, enfoui sous les Éoliennes : « Mes cinq appareils y sont restés. Au départ d’une fouille dans les souterrains, choisis mon laboratoire à la place des Profondeurs : Motisma en fera meilleur usage que moi. »',
       ),
     ],
-    rewards: formReward('micro-ondes', 'lave-linge', 'refrigerateur', 'ventilateur', 'tondeuse'),
+    // Rien d'autre que l'ouverture du Laboratoire de Charon (les cinq appareils s'y trouvent).
+    rewards: { ...reward({}), pokemon: [] },
+  },
+  {
+    id: 'plaques-arceus',
+    kind: 'form',
+    order: 19,
+    name: 'Les Plaques d’Arceus',
+    description:
+      'À la naissance du monde, Arceus aurait semé ses plaques sous Sinnoh. Un vieux montagnard connaît le chemin des strates où elles dorment : terminer la quête ouvre les Strates Originelles des souterrains.',
+    image: null,
+    regionId: 'sinnoh',
+    enabled: true,
+    unlock: completed('arceus'),
+    steps: [
+      step(
+        'L’appel des plaques',
+        'Réussis une expédition aux Colonnes Lances avec Arceus dans l’équipe.',
+        expedition('colonnes-lances', { speciesIds: [493] }),
+        'Arceus fixe le sol, immobile. Sous ses sabots, la pierre luit un instant de seize couleurs : ses plaques l’appellent, quelque part sous Sinnoh.',
+      ),
+      step(
+        'Le carnet du montagnard',
+        'Trouve 3 Pages de carnet au Mont Couronné.',
+        find('page-de-carnet', 3, 'mont-couronne', 4),
+        'Les pages décrivent des galeries creusées plus bas que le Cœur de la Terre, et un passage gardé sous les Ruines de Bonville.',
+      ),
+      step(
+        'Les creuseurs',
+        'Capture 10 Pokémon Sol à Sinnoh.',
+        catchOf(10, 'ground'),
+        'Avec autant de Pokémon Sol, aucune roche ne te résistera. Il ne reste qu’à trouver l’auteur du carnet.',
+      ),
+      step(
+        'Le passage des ruines',
+        'Réussis 2 expéditions aux Ruines de Bonville avec 2 Pokémon Sol de PE 1000 ou plus.',
+        expedition(
+          'ruines-bonville',
+          { memberType: 'ground', memberCount: 2, minMemberPower: 1000 },
+          2,
+        ),
+        'Sous les ruines, tes Pokémon dégagent un escalier taillé dans le roc. Un montagnard t’y attend, pioche à l’épaule.',
+      ),
+      step(
+        'Le gardien des strates',
+        'Basile garde l’accès aux Strates Originelles et veut voir ce que valent tes Pokémon : bats-le (quête).',
+        defeated('quete-plaques-basile'),
+        '« Tu as la force qu’il faut. » Basile s’écarte et te montre l’escalier qui s’enfonce sous les ruines : « Les plaques d’Arceus dorment là-dessous, dans les Strates Originelles. Au départ d’une fouille dans les souterrains, choisis-les à la place du Cœur de la Terre. »',
+      ),
+    ],
+    // Rien d'autre que l'ouverture des Strates Originelles (les Plaques s'y trouvent).
+    rewards: { ...reward({}), pokemon: [] },
   },
 ];

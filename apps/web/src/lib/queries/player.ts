@@ -14,14 +14,13 @@ import type {
   MeResponse,
   PlayerProfileDto,
   PokemonDto,
-  ProgressionResponse,
   PublicContentDto,
 } from '@poke/shared';
 import { ApiError, api } from '../api';
 import { useDaycare } from './buildings';
 import { useBattles } from './combat';
 import { keys } from './keys';
-import { usePokedex } from './pokedex';
+import { usePokedex, useProgression } from './pokedex';
 import { useQuests } from './quests';
 
 /**
@@ -92,12 +91,6 @@ export function usePlayerProgress(): PlayerProgress {
   );
 }
 
-const useProgression = () =>
-  useQuery({
-    queryKey: keys.progression,
-    queryFn: () => api<ProgressionResponse>('/api/progression'),
-  });
-
 /** Bonus permanent de chance shiny (récompenses réclamées : complétions…), 1 = aucun. */
 export function useShinyBonus(): number {
   return useProgression().data?.bonuses.shiny ?? 1;
@@ -113,6 +106,7 @@ export function useClaimedRewards(): ClaimedRewards {
     return {
       collectionIds: ids('collection'),
       completionIds: ids('completion'),
+      museumPages: ids('museum'),
     };
   }, [progression.data]);
 }

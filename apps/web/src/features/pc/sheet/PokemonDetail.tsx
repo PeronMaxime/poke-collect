@@ -27,6 +27,7 @@ import {
 } from './SheetSections';
 import { SheetActions, useSheetDisposal } from './SheetActions';
 import { ItemUseDialog, usableItems } from './ItemUseDialog';
+import { HeldItemPanel } from './HeldItemPanel';
 
 /** Pokémon voisins de la fiche, dans l'ordre et avec les filtres de la grille du PC. */
 export interface SheetNav {
@@ -172,6 +173,7 @@ export function PokemonDetail({
                 onMega={(itemId) => megaEvolve.mutate({ itemId })}
                 onRevert={() => megaRevert.mutate()}
               />
+              <HeldItemPanel ctx={ctx} pokemon={p} />
 
               <NatureAbilitySection ctx={ctx} pokemon={p} />
 

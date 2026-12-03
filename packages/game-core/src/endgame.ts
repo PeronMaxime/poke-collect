@@ -2,6 +2,7 @@ import { STAT_NAMES } from '@poke/data';
 import type { StatName, Stats } from '@poke/data';
 import type { ItemEffect } from '@poke/content';
 import type { GameContext } from './context';
+import { heldHappinessGain } from './held-items';
 import { MAX_IV, MAX_LEVEL, xpForLevel } from './pokemon';
 import type { Rng } from './rng';
 import type { PokemonInstance } from './pokemon';
@@ -36,7 +37,7 @@ function pokemonItemEffect(ctx: GameContext, itemId: string): PokemonItemEffect 
 /** Pokémon visé : nature d'origine (avant Aromate) en plus de la nature effective. */
 export interface ItemTarget extends Pick<
   PokemonInstance,
-  'speciesId' | 'formId' | 'ivs' | 'nature' | 'ability' | 'happiness' | 'level' | 'xp'
+  'speciesId' | 'formId' | 'ivs' | 'nature' | 'ability' | 'happiness' | 'level' | 'xp' | 'heldItem'
 > {
   originalNature: string;
 }
@@ -141,7 +142,13 @@ export function applyItemToPokemon(
       return { patch: { ability: options.abilities[rng.int(0, options.abilities.length - 1)]! } };
     case 'happiness':
       return {
-        patch: { happiness: Math.min(MAX_HAPPINESS, target.happiness + effect.amount) },
+        // Grelot Zen : le gain de la baie est multiplié aussi.
+        patch: {
+          happiness: Math.min(
+            MAX_HAPPINESS,
+            target.happiness + heldHappinessGain(ctx, target, effect.amount),
+          ),
+        },
       };
     case 'levelUp': {
       // Comme dans les jeux : l'XP passe au début du nouveau niveau.

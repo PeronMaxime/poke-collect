@@ -57,7 +57,7 @@ const close = () => setState({ open: false });
 export function ChangelogDialog() {
   const open = useSyncExternalStore(subscribe, () => state.open);
   return (
-    <Modal open={open} onClose={close} wide className={LAUNCH_DIALOG_CLASS}>
+    <Modal closeButton={false} open={open} onClose={close} wide className={LAUNCH_DIALOG_CLASS}>
       <ResultFrame
         title="Nouveautés"
         onClose={close}

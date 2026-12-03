@@ -7,8 +7,9 @@ import type { PlayerBonuses, PlayerSlots, RewardKind } from '@poke/game-core';
  * Progression : collections et complétions d'expédition à réclamer.
  */
 
+/** Récompense obtenue ; `museum` : page du Musée remplie (`rewardId` = catégorie). */
 export interface RewardClaimDto {
-  kind: RewardKind;
+  kind: RewardKind | 'museum';
   rewardId: string;
   claimedAt: string;
 }

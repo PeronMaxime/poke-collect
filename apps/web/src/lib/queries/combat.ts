@@ -56,6 +56,13 @@ export const startLegendaryBattle = (questId: string, input: StartLegendaryBattl
     json: { ...input, utcOffsetMinutes: utcOffsetMinutes() },
   });
 
+/** Utilise un objet d'invocation (consommé) : combat contre son Pokémon. */
+export const startSummonBattle = (itemId: string, input: StartLegendaryBattleInput) =>
+  api<LegendaryBattleDto>(`/api/items/${itemId}/summon`, {
+    method: 'POST',
+    json: { ...input, utcOffsetMinutes: utcOffsetMinutes() },
+  });
+
 /** Lance une Ball sur le légendaire vaincu. */
 export const captureLegendary = (battleId: string, ballItemId: string) =>
   api<LegendaryCaptureResponse>(`/api/legendary-battles/${battleId}/capture`, {

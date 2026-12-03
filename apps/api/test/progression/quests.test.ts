@@ -320,7 +320,12 @@ describe('quêtes', () => {
     );
     expect(waiting.body.error).toBe('LEGENDARY_AWAITS_BALL');
 
-    // Ball ratée (chance quasi nulle) : il s'enfuit, nouveau délai.
+    // Ball ratée (chance quasi nulle) : il s'enfuit, nouveau délai. Les expéditions du début ont
+    // lancé un nombre variable de Poké Balls : on en fixe assez pour la suite (raté, Mewtwo, recapture).
+    await handle.db
+      .insert(inventory)
+      .values({ ownerId: userId, itemId: 'poke-ball', quantity: 3 })
+      .onConflictDoUpdate({ target: [inventory.ownerId, inventory.itemId], set: { quantity: 3 } });
     const balls = await ballCount();
     const missed = await call<LegendaryCaptureResponse>(
       'POST',
@@ -351,9 +356,10 @@ describe('quêtes', () => {
       `/api/legendary-battles/${third.id}/capture`,
       { ballItemId: 'master-ball' },
     );
+    // Capturé au niveau de son combat (2), pas à celui de la récompense (50).
     expect(mew.body.pokemon).toMatchObject({
       speciesId: 151,
-      level: 50,
+      level: 2,
       origin: 'quest',
       isShiny: third.isShiny,
     });
@@ -369,7 +375,7 @@ describe('quêtes', () => {
       `/api/legendary-battles/${fourth.id}/capture`,
       { ballItemId: 'poke-ball' },
     );
-    expect(mewtwo.body.pokemon).toMatchObject({ speciesId: 150, level: 70, origin: 'quest' });
+    expect(mewtwo.body.pokemon).toMatchObject({ speciesId: 150, level: 2, origin: 'quest' });
     expect(
       Object.values(mewtwo.body.pokemon!.ivs).filter((iv) => iv === 31).length,
     ).toBeGreaterThanOrEqual(3);
@@ -419,7 +425,7 @@ describe('quêtes', () => {
       `/api/legendary-battles/${rematch.id}/capture`,
       { ballItemId: 'poke-ball' },
     );
-    expect(recaught.body.pokemon).toMatchObject({ speciesId: 150 });
+    expect(recaught.body.pokemon, JSON.stringify(recaught.body)).toMatchObject({ speciesId: 150 });
     expect(await quest()).toMatchObject({ pokemonCaught: 2, restartOnRelease: false });
   });
 

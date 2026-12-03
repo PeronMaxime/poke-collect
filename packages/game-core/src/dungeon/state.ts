@@ -44,6 +44,15 @@ export type DungeonEvent =
   | { kind: 'switch'; atMs: number; member: number; auto: boolean }
   /** Objet de soin donné par le joueur au Pokémon actif (`amount` : PV rendus). */
   | { kind: 'item'; atMs: number; member: number; itemId: string; amount: number }
+  /** Objet tenu qui soigne régulièrement son porteur (Restes ; `amount` : PV rendus). */
+  | {
+      kind: 'held';
+      atMs: number;
+      side: 'player' | 'enemy';
+      index: number;
+      itemId: string;
+      amount: number;
+    }
   /** Entrée en combat de l'adversaire suivant. */
   | { kind: 'enemy'; atMs: number; index: number }
   /** L'adversaire se déchaîne (voir `DungeonFighter.enrage`) : statistiques +`percent` %. */

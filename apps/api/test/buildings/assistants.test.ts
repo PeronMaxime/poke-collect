@@ -80,12 +80,12 @@ describe('assistants', () => {
   });
 
   it('affecte un Pokémon à une place d’un bâtiment, qui devient occupé', async () => {
-    const res = await call<AssistantDto>('PUT', '/api/assistants/museum/0', {
+    const res = await call<AssistantDto>('PUT', '/api/assistants/laboratory/0', {
       pokemonId: starter.id,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect((await call<AssistantDto[]>('GET', '/api/assistants')).body).toEqual([
-      { post: 'museum', slot: 0, pokemonId: starter.id },
+      { post: 'laboratory', slot: 0, pokemonId: starter.id },
     ]);
     const list = (await call<PokemonDto[]>('GET', '/api/pokemon')).body;
     expect(list.find((p) => p.id === starter.id)).toMatchObject({
@@ -93,7 +93,7 @@ describe('assistants', () => {
       activity: 'assistant',
     });
     // Déjà assistant : pas d'autre place ni d'expédition.
-    for (const url of ['/api/assistants/daycare/0', '/api/assistants/museum/1']) {
+    for (const url of ['/api/assistants/daycare/0', '/api/assistants/laboratory/1']) {
       expect((await call('PUT', url, { pokemonId: starter.id })).body).toMatchObject({
         error: 'POKEMON_BUSY',
       });
@@ -103,7 +103,7 @@ describe('assistants', () => {
   it('refuse un assistant dont le talent n’agit pas à ce poste', async () => {
     const useless = await give(userId, 4, undefined, 'blaze');
     for (const url of [
-      '/api/assistants/museum/0',
+      '/api/assistants/laboratory/0',
       '/api/assistants/daycare/0',
       '/api/assistants/center/0',
     ]) {
@@ -116,21 +116,21 @@ describe('assistants', () => {
   it('un assistant par place : en remplace un, en ajoute un autre, puis les libère', async () => {
     const other = await give(userId, 4);
     const third = await give(userId, 7);
-    expect((await call('PUT', '/api/assistants/museum/0', { pokemonId: other.id })).status).toBe(
-      200,
-    );
-    expect((await call('PUT', '/api/assistants/museum/1', { pokemonId: third.id })).status).toBe(
-      200,
-    );
+    expect(
+      (await call('PUT', '/api/assistants/laboratory/0', { pokemonId: other.id })).status,
+    ).toBe(200);
+    expect(
+      (await call('PUT', '/api/assistants/laboratory/1', { pokemonId: third.id })).status,
+    ).toBe(200);
     const assigned = (await call<AssistantDto[]>('GET', '/api/assistants')).body;
     expect(assigned.sort((a, b) => a.slot - b.slot)).toEqual([
-      { post: 'museum', slot: 0, pokemonId: other.id },
-      { post: 'museum', slot: 1, pokemonId: third.id },
+      { post: 'laboratory', slot: 0, pokemonId: other.id },
+      { post: 'laboratory', slot: 1, pokemonId: third.id },
     ]);
-    // Postes au-delà de ceux ouverts : 2 places au Musée, 1 pension au départ, une seule
+    // Postes au-delà de ceux ouverts : 2 places au Laboratoire, 1 pension au départ, une seule
     // couveuse et un seul Centre (6 places chacun).
     for (const url of [
-      '/api/assistants/museum/2',
+      '/api/assistants/laboratory/2',
       '/api/assistants/daycare/1',
       '/api/assistants/incubator/1',
       '/api/assistants/center/1',
@@ -139,13 +139,15 @@ describe('assistants', () => {
         error: 'NO_SUCH_SLOT',
       });
     }
-    expect((await call('DELETE', '/api/assistants/museum/0')).status).toBe(204);
+    expect((await call('DELETE', '/api/assistants/laboratory/0')).status).toBe(204);
     expect((await call<AssistantDto[]>('GET', '/api/assistants')).body).toEqual([
-      { post: 'museum', slot: 1, pokemonId: third.id },
+      { post: 'laboratory', slot: 1, pokemonId: third.id },
     ]);
-    expect((await call('DELETE', '/api/assistants/museum/0')).status).toBe(404);
-    expect((await call('DELETE', '/api/assistants/museum/1')).status).toBe(204);
+    expect((await call('DELETE', '/api/assistants/laboratory/0')).status).toBe(404);
+    expect((await call('DELETE', '/api/assistants/laboratory/1')).status).toBe(204);
     expect((await call('PUT', '/api/assistants/gym/0', { pokemonId: other.id })).status).toBe(400);
-    expect((await call('PUT', '/api/assistants/museum', { pokemonId: other.id })).status).toBe(404);
+    expect((await call('PUT', '/api/assistants/laboratory', { pokemonId: other.id })).status).toBe(
+      404,
+    );
   });
 });

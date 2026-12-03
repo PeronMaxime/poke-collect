@@ -59,6 +59,7 @@ export async function progressionRoutes(
       fromSpeciesId: result.fromSpeciesId,
       fromFormId: result.fromFormId,
       consumedItemId: result.consumedItemId,
+      returnedHeldItemId: result.returnedHeldItemId,
       newSpeciesIds: result.newSpeciesIds,
       newFormIds: result.newFormIds,
     };
@@ -75,6 +76,7 @@ export async function progressionRoutes(
       fromSpeciesId: result.row.speciesId,
       fromFormId: null,
       consumedItemId: input.itemId,
+      returnedHeldItemId: null,
       newSpeciesIds: result.newSpeciesIds,
       newFormIds: result.newFormIds,
     };
@@ -117,7 +119,7 @@ export async function progressionRoutes(
     const { id } = uuidParams.parse(request.params);
     const input = useItemInputSchema.parse(request.body);
     const userId = currentUserId(request);
-    const { row, remaining } = await useItemOnPokemon(db, content, userId, id, input);
+    const { row, remaining } = await useItemOnPokemon(db, content, userId, id, input, now());
     return { pokemon: toPokemonDto(row), itemId: input.itemId, remaining };
   });
 

@@ -174,6 +174,7 @@ function TabBadges({ h, id }: { h: HomeModel; id: TabId }) {
     koWaiting,
     fossilsReady,
     berriesReady,
+    digsReady,
     questsReady,
     shopNew,
     rewardsReady,
@@ -209,11 +210,14 @@ function TabBadges({ h, id }: { h: HomeModel; id: TabId }) {
           {koWaiting}
         </span>
       )}
-      {id === 'museum' && fossilsReady > 0 && (
+      {id === 'laboratory' && fossilsReady > 0 && (
         <span className="ml-1.5 count-badge bg-brand-500 text-white">{fossilsReady}</span>
       )}
       {id === 'farm' && berriesReady > 0 && (
         <span className="ml-1.5 count-badge bg-brand-500 text-white">{berriesReady}</span>
+      )}
+      {id === 'underground' && digsReady > 0 && (
+        <span className="ml-1.5 count-badge bg-brand-500 text-white">{digsReady}</span>
       )}
       {id === 'quests' && questsReady > 0 && (
         <span

@@ -123,7 +123,7 @@ export const ABILITY_PARAMS: Record<AbilityParam, AbilityParamInfo> = {
     kind: 'percent',
     unit: '%',
     selfScope: false,
-    activities: ['expedition', 'breeding', 'museum'],
+    activities: ['expedition', 'breeding', 'laboratory'],
     help: 'Probabilité qu’une rencontre, un œuf ou un fossile ranimé soit chromatique.',
   },
   koDuration: {
@@ -208,7 +208,7 @@ export const ABILITY_PARAMS: Record<AbilityParam, AbilityParamInfo> = {
     help: 'Dégâts reçus par le Pokémon (Isograisse : −50 contre Feu et Glace ; Multiécaille : −50 PV au maximum).',
   },
   eggSpeed: {
-    group: 'Élevage et Musée',
+    group: 'Élevage et Laboratoire',
     label: 'Vitesse de ponte',
     kind: 'percent',
     unit: '%',
@@ -217,7 +217,7 @@ export const ABILITY_PARAMS: Record<AbilityParam, AbilityParamInfo> = {
     help: 'Rythme de ponte de la pension (+100 = deux fois plus d’œufs).',
   },
   inheritedIvs: {
-    group: 'Élevage et Musée',
+    group: 'Élevage et Laboratoire',
     label: 'IV hérités',
     kind: 'flat',
     unit: 'IV',
@@ -226,16 +226,16 @@ export const ABILITY_PARAMS: Record<AbilityParam, AbilityParamInfo> = {
     help: 'IV transmis par les parents en plus (6 au plus).',
   },
   perfectIvs: {
-    group: 'Élevage et Musée',
+    group: 'Élevage et Laboratoire',
     label: 'IV parfaits garantis',
     kind: 'flat',
     unit: 'IV',
     selfScope: false,
-    activities: ['expedition', 'breeding', 'museum'],
+    activities: ['expedition', 'breeding', 'laboratory'],
     help: 'IV à 31 garantis aux sauvages, aux œufs ou aux fossiles ranimés (en plus de la chaîne).',
   },
   hatchTime: {
-    group: 'Élevage et Musée',
+    group: 'Élevage et Laboratoire',
     label: 'Durée d’éclosion',
     kind: 'percent',
     unit: '%',
@@ -244,16 +244,16 @@ export const ABILITY_PARAMS: Record<AbilityParam, AbilityParamInfo> = {
     help: 'Durée d’éclosion des œufs ramassés (Corps Ardent : −50).',
   },
   restoreTime: {
-    group: 'Élevage et Musée',
+    group: 'Élevage et Laboratoire',
     label: 'Durée de restauration',
     kind: 'percent',
     unit: '%',
     selfScope: false,
-    activities: ['museum'],
+    activities: ['laboratory'],
     help: 'Durée de restauration des fossiles déposés.',
   },
   candies: {
-    group: 'Élevage et Musée',
+    group: 'Élevage et Laboratoire',
     label: 'Bonbons au transfert',
     kind: 'percent',
     unit: '%',
@@ -297,6 +297,24 @@ export const ABILITY_PARAMS: Record<AbilityParam, AbilityParamInfo> = {
     activities: COMBAT,
     help: 'Bonus des attaques du même type que le Pokémon (Adaptabilité : +33).',
   },
+  digRate: {
+    group: 'Souterrains',
+    label: 'Cadence de fouille',
+    kind: 'percent',
+    unit: '%',
+    selfScope: true,
+    activities: ['underground'],
+    help: 'Coups de pioche donnés dans les souterrains (+33 = environ un toutes les 45 min au lieu d’un par heure ; Piège Sable, Voile Sable).',
+  },
+  digDescent: {
+    group: 'Souterrains',
+    label: 'Vitesse de descente',
+    kind: 'percent',
+    unit: '%',
+    selfScope: false,
+    activities: ['underground'],
+    help: 'Les Pokémon arrivent plus tôt dans chaque zone des souterrains (+50 = Profondeurs à 1 h 20 au lieu de 2 h) ; les bonus des membres s’additionnent (Ruée Sable, Force Sable).',
+  },
 };
 
 /** Activités touchées par chaque type d'effet (hors modificateur : voir son paramètre). */
@@ -320,6 +338,9 @@ const EFFECT_ACTIVITIES: Record<Exclude<AbilityEffectType, 'modifier'>, AbilityA
   critImmunity: [...COMBAT],
   weatherImmunity: [...COMBAT],
   suppressAbility: [...COMBAT],
+  // Agit au PC (forme fixée quand l'objet est donné) : aucune activité ne le déclenche.
+  heldItemType: [],
+  keepDigOnRecall: ['underground'],
 };
 
 /** Activités où un effet de talent agit. */

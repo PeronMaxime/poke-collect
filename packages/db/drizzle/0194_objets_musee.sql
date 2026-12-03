@@ -1,0 +1,1 @@
+ALTER TABLE "items" ADD COLUMN "museum" boolean DEFAULT true NOT NULL;

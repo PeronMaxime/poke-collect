@@ -16,7 +16,8 @@ interface Release {
 export const RELEASES: Release[] = [
   {
     date: '25 novembre 2026',
-    title: 'La région de Sinnoh, et un menu qui tient dans la fenêtre',
+    title:
+      'La région de Sinnoh, les souterrains, les objets tenus et un menu qui tient dans la fenêtre',
     changes: [
       {
         section: 'Sinnoh',
@@ -25,16 +26,105 @@ export const RELEASES: Release[] = [
           '32 zones d’expédition, des Routes 201 et 202 jusqu’à la Route 223, dont cinq zones spéciales avec leurs Pokémon exclusifs (Pijako, Griknot, Riolu, Vortente et Spiritomb) et sept zones de quêtes.',
           'Huit Champions d’arène, de Pierrick à Tanguy, à affronter à effectif égal, puis le Conseil 4 et Cynthia. Ton rival Barry t’attend au Front de Combat.',
           'Quatorze quêtes de légendaires et de fabuleux après la Ligue, de Créhelf à Arceus. Créfollet et Cresselia s’enfuient à travers la région.',
-          'Cinq quêtes de formes : Dialga et Palkia Originels, Giratina Originel, Shaymin Céleste, et les cinq appareils de Motisma.',
+          'Six quêtes de formes : Dialga et Palkia Originels, Giratina Originel, Shaymin Céleste, les cinq appareils de Motisma, et les Plaques d’Arceus.',
           'Deux nouveaux donjons : Méga-Heatran et Méga-Darkrai.',
           'Manaphy et Phione ne peuvent pas être reproduits en pension.',
         ],
       },
       {
+        section: 'Souterrains',
+        items: [
+          'Nouveau bâtiment, ouvert avec Sinnoh : les souterrains, dans la section Bâtiments du menu et en widget dans la colonne de droite.',
+          'Envoie jusqu’à trois Pokémon de type Sol creuser dans la galerie, pour la durée de ton choix, d’une heure à une journée. Chacun donne un coup de pioche par heure.',
+          'Au fil de la fouille, tes Pokémon descendent de zone en zone, et chaque coup de pioche ne trouve que les objets de la zone où ils sont : les Galeries les deux premières heures (les pierres d’évolution de Kanto), les Profondeurs de 2 h à 10 h (les nouveaux objets tenus de type, voir plus bas), puis le Cœur de la Terre, où se cachent les objets à tenir pour évoluer (Roche Royale, Écaille Draco, Améliorator…).',
+          'La fenêtre de départ montre les zones de haut en bas, de l’entrée jusqu’aux profondeurs, avec en face de chacune ses objets, le nombre de coups de pioche que tes Pokémon y donneront et tes chances de trouver chaque objet. Fais descendre l’ascenseur jusqu’où ils doivent creuser : plus la fouille est longue, plus ils vont profond.',
+          'Pendant la fouille, une barre de progression montre tes Pokémon avancer, comme en expédition, dans la zone où ils creusent, avec le temps avant la suivante.',
+          'Les Pokémon de Sinnoh qui évoluent avec un objet peuvent enfin le faire. Les objets d’évolution se trouvent toujours aussi dans les zones d’expédition où ils l’étaient déjà.',
+          'Tu peux rappeler tes Pokémon avant la fin de la fouille, mais ils reviennent les mains vides.',
+          'Les souterrains se descendent par paliers : les Galeries au palier 1, les Profondeurs au palier 2, le Cœur de la Terre au palier 3. Chaque palier a plusieurs zones : au départ d’une fouille, touche celle de ton choix à chaque palier, et le tunnel de tes Pokémon la rejoint : c’est ton parcours.',
+          'Au palier 1, la Grotte Cristalline remplace les Galeries par les pierres plus rares (Pierre Soleil, Glace, Aube, Nuit et Éclat) ; au palier 2, les Cavernes Oubliées donnent les autres objets tenus (Restes, Œuf Chance, Vive Griffe…) ; au palier 3, la Faille Magmatique cache les objets d’évolution de Sinnoh (Protecteur, Électriseur, Magmariseur, CD Douteux, Tissu Fauche, Griffe et Croc Rasoir).',
+          'Après la quête d’Arceus, une nouvelle quête de forme, « Les Plaques d’Arceus », ouvre les Strates Originelles, une zone du palier 3 (après 10 h de fouille) à choisir à la place du Cœur de la Terre : les 17 Plaques d’Arceus s’y trouvent.',
+          'De même, la quête « Les appareils de Motisma » ouvre le Laboratoire de Charon, une zone du palier 2 (de 2 h à 10 h de fouille) à choisir à la place des Profondeurs : les cinq appareils de Motisma s’y trouvent, au lieu d’être donnés à la fin de la quête.',
+          'Certains talents de Pokémon Sol aident à creuser. Piège Sable (Taupiqueur, Triopikeur, Kraknoix) donne un tiers de coups de pioche en plus (environ un toutes les 45 minutes au lieu d’un par heure), et Voile Sable un coup de pioche 10 % plus souvent. Ruée Sable (Sabelette, Sablaireau) fait descendre l’équipe 50 % plus vite d’une zone à l’autre, et Force Sable 10 % plus vite : ces bonus s’additionnent, et trois Ruée Sable atteignent le Cœur de la Terre en 4 h. Avec Roc Solide (Camérupt, Rhinastoc) dans l’équipe, tes Pokémon rapportent ce qu’ils ont déjà trouvé si tu les rappelles avant la fin.',
+        ],
+      },
+      {
+        section: 'Objets tenus',
+        items: [
+          'Tes Pokémon peuvent tenir un objet qui leur donne un bonus, en plus d’une Méga-Gemme : donne-le depuis leur fiche au PC.',
+          'Un objet par type renforce les attaques de son type (Charbon pour le Feu, Aimant pour l’Électrik, Peau Métal pour l’Acier…), jusqu’à +20 %. Seul un Pokémon de ce type peut le tenir ; s’il évolue vers une espèce qui perd ce type, l’objet revient dans ton Sac.',
+          'Bandeau Muscle, Lunettes Sages et Ceinture Pro renforcent les attaques physiques, spéciales ou super efficaces, jusqu’à +20 %. La Vive Griffe augmente la Vitesse (+20 %), le Lentilscope la chance de coup critique (+20 points).',
+          'L’Œuf Chance donne jusqu’à +50 % d’XP au Pokémon qui le tient, le Grelot Zen triple ses gains de bonheur, et la Pièce Rune augmente de 50 % l’argent gagné en combat quand son porteur est dans l’équipe.',
+          'Les Restes soignent leur porteur pendant les combats en temps réel : toutes les 5 secondes, il récupère jusqu’à 1/16 de ses PV quand il est au combat.',
+          'Chaque objet a cinq niveaux : il s’améliore en consommant des exemplaires identiques (2, 4, 5 puis 8), soit 20 exemplaires en tout pour le niveau maximal. Améliore-le depuis la fiche du Pokémon qui le tient, ou depuis le Sac.',
+          'On les trouve au palier 2 des souterrains, de 2 h à 10 h de fouille : les objets de type dans les Profondeurs, les autres dans les Cavernes Oubliées.',
+          'Arceus a désormais son vrai talent, Multi-Type : quand il tient une Plaque, il prend le type de la Plaque, son apparence et son attaque avec. Les 17 Plaques, qu’Arceus est seul à pouvoir tenir, se trouvent dans les Strates Originelles des souterrains, ouvertes par la quête « Les Plaques d’Arceus ».',
+        ],
+      },
+      {
+        section: 'Invocations',
+        items: [
+          'Nouvelle façon de rencontrer un Pokémon : l’invocation. Dans les Cavernes Oubliées des souterrains (de 2 h à 10 h de fouille), tes Pokémon peuvent déterrer une Clé de Voûte, bien plus rare que les objets tenus.',
+          'Utilise-la depuis le Sac pour invoquer Spiritomb et l’affronter comme un légendaire : niveau 60, PV renforcés, et il se déchaîne sous la moitié de ses PV. Ton équipe peut venir de n’importe quelle région.',
+          'Vaincu, Spiritomb se capture d’une seule Ball (40 % de chances, 100 % avec une Master Ball). La clé est consommée dès l’entrée en combat : en cas de défaite, de fuite ou de Ball ratée, il te faudra en trouver une autre.',
+        ],
+      },
+      {
+        section: 'Artefacts',
+        items: [
+          'Dans les souterrains, tes Pokémon déterrent aussi des artefacts, 24 trésors à revendre, de la Boulette de Boue (200) au Vieux Tortil (150 000), mêlés aux autres objets de chaque zone : plus on creuse profond, plus ils sont précieux et rares. Les moins chers (Petit Champi, Perle, Poussière Étoile, Vieux Sou…) au palier 1, ceux de valeur moyenne (Pépite, Grande Perle, Champi Suave…) au palier 2, les plus précieux (Maxi Pépite, Morceau Comète, Vieux Vase, Vieux Santon…) au palier 3.',
+          'Les fossiles de Kanto, Hoenn et Sinnoh s’y cachent aussi, à ranimer au Laboratoire : les plus courants (Fossile Nautile, Dôme, Racine, Griffe) au palier 1, les plus rares (Fossile Crâne, Armure et Vieil Ambre) au palier 2.',
+          'Les artefacts ont leur rubrique dans l’onglet Trésors du Sac, et leur page au Musée (voir plus bas).',
+        ],
+      },
+      {
+        section: 'Musée',
+        items: [
+          'Nouvel onglet dans la section Collection du menu : le Musée, où tu exposes un exemplaire de chaque objet du jeu.',
+          'Une page par sorte d’objets : Balls, Baies, objets d’évolution, objets rares, fossiles, Méga-Gemmes, objets tenus et artefacts. Chaque page a sa salle : passe d’une page à l’autre avec les flèches, ou ouvre le plan du Musée depuis la pancarte plantée en bas à gauche de la salle, avec l’avancée de chaque page. Les plus grandes pages ont plusieurs alcôves de 12 objets au plus : passe de l’une à l’autre avec les flèches plantées en bas à droite.',
+          'Dans chaque salle, les objets sont posés sur des piédestaux de pierre, en cercle sur une estrade. Fais tourner le cercle avec les boutons, en faisant glisser la salle ou en touchant un piédestal : l’objet de devant affiche sa plaque, avec le nombre d’exemplaires dans ton Sac et un bouton « Déposer » si tu en as au moins un.',
+          'Un objet exposé quitte ton Sac pour toujours : il ne peut plus être repris. Pour ton dernier exemplaire, le jeu te demande de confirmer.',
+          'Chaque page remplie argent augmente’argent gagné en combat. Le bonus reste acquis même si de nouveaux objets arrivent plus tard sur la page.',
+        ],
+      },
+      {
+        section: 'Quêtes',
+        items: [
+          'Un légendaire capturé après son combat arrive au niveau auquel tu l’as affronté (Électhor au niveau 70, par exemple), et non plus à un niveau inférieur.',
+        ],
+      },
+      {
+        section: 'Signalements',
+        items: [
+          'Un dresseur ne respecte pas les règles ? Sur sa fiche, le bouton « Signaler » prévient l’équipe du jeu : choisis le motif (nom inapproprié, harcèlement, contenu choquant, spam, triche…) et ajoute du contexte si tu veux.',
+          'Dans la discussion de ta guilde, survole le message d’un autre membre pour le signaler directement (sur téléphone, le lien est toujours affiché). Le message est transmis tel quel, même s’il est supprimé ensuite.',
+          'Ton signalement reste anonyme : la personne signalée ne sait pas qui l’a envoyé.',
+        ],
+      },
+      {
+        section: 'Wiki',
+        items: [
+          'Nouvelle page « Objets » dans le wiki : tous les objets que tu peux obtenir, rangés comme dans le Sac. Pour chacun : à quoi il sert, son prix en boutique et à la revente, s’il peut être tenu (et par qui), les Pokémon qu’il fait évoluer, et tous les endroits où le trouver, avec les chances (boutique, expéditions, combats, donjons, souterrains, quêtes, coffres de guilde, ferme).',
+          'Les objets tenus y montrent leur bonus à chaque niveau et le nombre d’exemplaires qu’il faut pour l’atteindre.',
+        ],
+      },
+      {
+        section: 'Guildes',
+        items: [
+          'Les quêtes de guilde suivent l’avancée des membres : une quête de donjons n’est tirée que si au moins deux membres de la guilde, venus jouer ces 7 derniers jours, ont débloqué les Donjons. Les membres absents depuis plus longtemps ne comptent pas : si un seul membre est actif, il suffit qu’il les ait débloqués. Les quêtes déjà tirées restent jusqu’à la fin de leur journée ou de leur semaine.',
+        ],
+      },
+      {
         section: 'Interface',
         items: [
+          'Le Musée s’appelle désormais le Laboratoire : mêmes places, mêmes assistants, et tes fossiles en cours de restauration t’y attendent.',
           'Sur ordinateur, le menu de gauche défile à la molette quand il est plus haut que la fenêtre : tous les onglets restent accessibles, même avec toutes les sections dépliées.',
           'Sur grand écran, la colonne des widgets reste en place quand tu fais défiler la page. Si elle est plus haute que la fenêtre, elle défile seule à la molette quand la souris est dessus, jusqu’au dernier widget.',
+          'Dans l’onglet Expéditions, une étiquette « Quête » signale les zones où une de tes quêtes en cours t’envoie : survole-la pour voir laquelle.',
+          'Sur téléphone, les grandes fenêtres (départ d’une expédition, d’un combat ou d’une fouille, fiches du PC et du Pokédex…) occupent tout l’écran. Une fenêtre plus haute que l’écran se lit désormais en entier, depuis son titre.',
+          'Toutes les fenêtres ont une croix en haut à droite pour les fermer.',
+          'Les compteurs comme « 28 / 41 » ne passent plus sur deux lignes sur téléphone.',
+          'Les images des Méga-Gemmes ont toutes la même taille, et celles des nouvelles Méga-Gemmes (Mélodelfite, Heatranite, Darkraïte…) ont un contour sombre comme les autres.',
         ],
       },
     ],

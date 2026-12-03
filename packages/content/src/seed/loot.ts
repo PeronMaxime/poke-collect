@@ -6,7 +6,8 @@ import type { LootEntry, LootTable, Trainer, Zone } from '../schemas';
  * le reste dans l'admin. Les dresseurs ne donnent que de l'argent : ni table ni tirage. Même règles
  * que les migrations 0099, 0100 et 0140 (à garder en phase).
  */
-const loot = (itemId: string, chance: number, min = 1, max = min): LootEntry => ({
+/** Une entrée de table de butin : `chance` par tirage (0 à 1), quantité de `min` à `max`. */
+export const loot = (itemId: string, chance: number, min = 1, max = min): LootEntry => ({
   itemId,
   chance,
   min,

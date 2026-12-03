@@ -36,7 +36,7 @@ export const ABILITY_PARAM_IDS = [
   'damageTaken',
   'stab',
   'critChance',
-  // Élevage, couveuse, Musée et transfert
+  // Élevage, couveuse, Laboratoire et transfert
   'eggSpeed',
   'inheritedIvs',
   'perfectIvs',
@@ -46,6 +46,9 @@ export const ABILITY_PARAM_IDS = [
   // Ferme à baies
   'berryYield',
   'berryGrowth',
+  // Souterrains
+  'digRate',
+  'digDescent',
 ] as const;
 
 export const abilityParamSchema = z.enum(ABILITY_PARAM_IDS);
@@ -212,6 +215,17 @@ export const abilityEffectSchema = z.discriminatedUnion('type', [
     fraction: probabilitySchema,
     conditions: abilityConditionsSchema,
   }),
+  /**
+   * Au PC : prend le type que donne son objet tenu (effet d'objet `typeChange` : Plaques), donc la
+   * forme de son espèce de ce type (Arceus Feu) et son attaque (Multi-Type). Sans conditions : la
+   * forme se fixe quand l'objet est donné ou repris, pas pendant une activité.
+   */
+  z.object({ type: z.literal('heldItemType'), conditions: abilityConditionsSchema }),
+  /**
+   * Souterrains : rappelée avant la fin, la fouille de l'équipe rapporte ce qu'elle a trouvé jusque-là
+   * au lieu de rien (Roc Solide).
+   */
+  z.object({ type: z.literal('keepDigOnRecall'), conditions: abilityConditionsSchema }),
 ]);
 
 export type AbilityEffect = z.infer<typeof abilityEffectSchema>;

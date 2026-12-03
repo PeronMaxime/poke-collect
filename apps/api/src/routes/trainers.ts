@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   favoritePokemonInputSchema,
   featuredPokemonInputSchema,
+  reportPlayerInputSchema,
   trainerSearchQuerySchema,
 } from '@poke/shared';
 import type {
@@ -13,6 +14,7 @@ import type {
   TrainerSearchResultDto,
 } from '@poke/shared';
 import { setFavorite } from '../game/favorite';
+import { reportPlayer } from '../game/reports';
 import {
   searchTrainers,
   setFeaturedPokemon,
@@ -23,7 +25,7 @@ import { currentUserId } from './deps';
 import type { RouteDeps } from './deps';
 
 /**
- * Routes des autres dresseurs : recherche, fiche, Pokédex (/api/trainers), et choix de son favori
+ * Routes des autres dresseurs : recherche, fiche, Pokédex, signalement (/api/trainers), et choix de son favori
  * et de sa vitrine (/api/trainer-card). Chaque route valide sa requête, appelle le module de jeu et
  * répond.
  */
@@ -31,7 +33,7 @@ import type { RouteDeps } from './deps';
 const nameParams = z.object({ name: z.string().trim().min(1).max(16) });
 
 /** Fiches Dresseur des autres joueurs : recherche, fiche, Pokédex ; vitrine de sa propre fiche. */
-export async function trainerRoutes(app: FastifyInstance, { db, content, hooks }: RouteDeps) {
+export async function trainerRoutes(app: FastifyInstance, { db, content, hooks, now }: RouteDeps) {
   app.addHook('preHandler', hooks.requireUser);
 
   app.get('/api/trainers', async (request): Promise<TrainerSearchResultDto[]> => {
@@ -47,6 +49,14 @@ export async function trainerRoutes(app: FastifyInstance, { db, content, hooks }
   app.get('/api/trainers/:name/pokedex', async (request): Promise<TrainerPokedexResponse> => {
     const { name } = nameParams.parse(request.params);
     return trainerPokedex(db, name);
+  });
+
+  /** Signale ce dresseur à la modération (motif, contexte facultatif). */
+  app.post('/api/trainers/:name/report', async (request, reply) => {
+    const { name } = nameParams.parse(request.params);
+    const input = reportPlayerInputSchema.parse(request.body);
+    await reportPlayer(db, currentUserId(request), name, input, now());
+    return reply.code(204).send();
   });
 
   /** Pokémon favori de sa Fiche Dresseur (null : revenir au starter). */

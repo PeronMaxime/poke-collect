@@ -259,11 +259,11 @@ function pushMessage(
   }
   if (settings.fossils && fossils > 0) {
     parts.push({
-      tab: 'museum',
+      tab: 'laboratory',
       text:
         fossils === 1
-          ? 'Un fossile a été restauré au Musée'
-          : `${fossils} fossiles restaurés au Musée`,
+          ? 'Un fossile a été restauré au Laboratoire'
+          : `${fossils} fossiles restaurés au Laboratoire`,
     });
   }
   if (parts.length === 0) return null;

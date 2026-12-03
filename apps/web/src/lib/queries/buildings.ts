@@ -1,6 +1,6 @@
 /**
- * Les bâtiments : Pension et couveuses, Musée, Ferme à baies, Centre Pokémon, et leurs
- * assistants.
+ * Les bâtiments : Pension et couveuses, Laboratoire, Ferme à baies, Centre Pokémon, souterrains, et
+ * leurs assistants.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ASSISTANT_POST_PLACES, facilityPlaces, isHealing } from '@poke/game-core';
@@ -9,6 +9,8 @@ import type {
   AssignAssistantInput,
   AssistantDto,
   BagEggDto,
+  ClaimDigsResponse,
+  RecallDigResponse,
   BerryPlotDto,
   CollectEggsInput,
   CollectEggsResponse,
@@ -18,11 +20,14 @@ import type {
   HarvestBerriesResponse,
   HatchEggsResponse,
   IncubateEggsResponse,
-  MuseumResponse,
+  LaboratoryResponse,
   PlantBerryInput,
   PokemonDto,
   ReviveFossilsResponse,
   SetDaycareParentInput,
+  StartDigInput,
+  UndergroundDigDto,
+  UndergroundResponse,
 } from '@poke/shared';
 import { api } from '../api';
 import { useInventory } from './inventory';
@@ -32,15 +37,25 @@ import { keys, refresh } from './keys';
 export const useDaycare = () =>
   useQuery({ queryKey: keys.daycare, queryFn: () => api<DaycareResponse>('/api/daycare') });
 
-/** État du Musée (places et fossiles en restauration). */
-export const useMuseum = () =>
-  useQuery({ queryKey: keys.museum, queryFn: () => api<MuseumResponse>('/api/museum') });
+/** État du Laboratoire (places et fossiles en restauration). */
+export const useLaboratory = () =>
+  useQuery({
+    queryKey: keys.laboratory,
+    queryFn: () => api<LaboratoryResponse>('/api/laboratory'),
+  });
 
 /** État de la ferme à baies (parcelles et baies plantées). */
 export const useFarm = () =>
   useQuery({ queryKey: keys.farm, queryFn: () => api<FarmResponse>('/api/farm') });
 
-/** Assistants de la Pension, de la couveuse, du Musée, du Centre Pokémon et de la ferme. */
+/** État des souterrains (galeries ouvertes, paliers ouverts, fouilles en cours). */
+export const useUnderground = () =>
+  useQuery({
+    queryKey: keys.underground,
+    queryFn: () => api<UndergroundResponse>('/api/underground'),
+  });
+
+/** Assistants de la Pension, de la couveuse, du Laboratoire, du Centre Pokémon et de la ferme. */
 export const useAssistants = () =>
   useQuery({ queryKey: keys.assistants, queryFn: () => api<AssistantDto[]>('/api/assistants') });
 
@@ -137,17 +152,17 @@ export const incubateEggs = (ids: string[]) =>
 /** Range dans le sac un œuf en couveuse. */
 export const withdrawEgg = (id: string) => api<BagEggDto>(`/api/eggs/${id}`, { method: 'DELETE' });
 
-/** Dépose un fossile du sac au Musée. */
+/** Dépose un fossile du sac au Laboratoire. */
 export const depositFossil = (itemId: string) =>
-  api<FossilRevivalDto>('/api/museum', { method: 'POST', json: { itemId } });
+  api<FossilRevivalDto>('/api/laboratory', { method: 'POST', json: { itemId } });
 
-/** Reprend un fossile déposé au Musée. */
+/** Reprend un fossile déposé au Laboratoire. */
 export const withdrawFossil = (id: string) =>
-  api<FossilRevivalDto>(`/api/museum/${id}`, { method: 'DELETE' });
+  api<FossilRevivalDto>(`/api/laboratory/${id}`, { method: 'DELETE' });
 
 /** Récupère les Pokémon des fossiles restaurés. */
 export const reviveFossils = () =>
-  api<ReviveFossilsResponse>('/api/museum/revive', { method: 'POST' });
+  api<ReviveFossilsResponse>('/api/laboratory/revive', { method: 'POST' });
 
 /** Plante une baie sur une parcelle. */
 export const plantBerry = (input: PlantBerryInput) =>
@@ -163,3 +178,21 @@ export const harvestBerries = (plot?: number) =>
     plot === undefined ? '/api/farm/harvest' : `/api/farm/${plot}/harvest`,
     { method: 'POST' },
   );
+
+/** Fouille terminée à l'instant `now` (ms), prête à être réclamée : 1, sinon 0. */
+export const readyDigCount = (dig: UndergroundDigDto | null | undefined, now: number) =>
+  dig && Date.parse(dig.endsAt) <= now ? 1 : 0;
+
+/** Envoie des Pokémon creuser dans la galerie des souterrains. */
+export const startDig = (input: StartDigInput) =>
+  api<UndergroundDigDto>('/api/underground', { method: 'POST', json: input });
+
+/**
+ * Rappelle les Pokémon d'une fouille en cours : ils rentrent sans rien, ou avec ce qu'ils ont déjà
+ * trouvé si un talent de l'équipe garde la fouille (Roc Solide).
+ */
+export const recallDig = (id: string) =>
+  api<RecallDigResponse>(`/api/underground/${id}`, { method: 'DELETE' });
+
+/** Réclame la fouille terminée : ses objets vont au sac. */
+export const claimDigs = () => api<ClaimDigsResponse>('/api/underground/claim', { method: 'POST' });

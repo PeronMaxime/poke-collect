@@ -5,6 +5,7 @@ import {
   guildMessageInputSchema,
   guildRoleInputSchema,
   openChestInputSchema,
+  reportMessageInputSchema,
   updateGuildInputSchema,
 } from '@poke/shared';
 import type {
@@ -33,6 +34,7 @@ import {
   setMemberRole,
   updateGuild,
 } from '../game/guilds';
+import { reportGuildMessage } from '../game/reports';
 import { currentUserId } from './deps';
 import type { RouteDeps } from './deps';
 
@@ -133,6 +135,14 @@ export async function guildRoutes(app: FastifyInstance, { db, content, hooks, no
   app.delete('/api/guild/messages/:id', async (request, reply) => {
     const { id } = messageParams.parse(request.params);
     await deleteGuildMessage(db, currentUserId(request), id);
+    return reply.code(204).send();
+  });
+
+  /** Signale un message d'un autre membre à la modération (son texte est copié). */
+  app.post('/api/guild/messages/:id/report', async (request, reply) => {
+    const { id } = messageParams.parse(request.params);
+    const input = reportMessageInputSchema.parse(request.body);
+    await reportGuildMessage(db, currentUserId(request), id, input, now());
     return reply.code(204).send();
   });
 

@@ -32,7 +32,9 @@ describe('page « À faire »', () => {
   it('ajoute une tâche, la coche puis la supprime', async () => {
     renderTasks();
     await screen.findByText('Activer le second facteur de chaque administrateur');
-    expect(screen.getByRole('heading', { name: /^Plus tard/ })).toBeTruthy();
+    // « Plus tard » n'apparaît que tant qu'une tâche datée des migrations est à venir : la
+    // rubrique toujours là est « À surveiller ».
+    expect(screen.getByRole('heading', { name: /^À surveiller/ })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter une tâche' }));
     fireEvent.change(screen.getByLabelText('Titre'), {
@@ -48,8 +50,10 @@ describe('page « À faire »', () => {
     fireEvent.click(
       screen.getByRole('checkbox', { name: 'Marquer comme faite : Relire les journaux de Caddy' }),
     );
-    await screen.findByText(/^Faites \(1\)/);
-    expect(within(section('Maintenant')).queryByText('Relire les journaux de Caddy')).toBeNull();
+    // « Faites » compte aussi les tâches closes par les migrations : on suit la tâche elle-même.
+    await waitFor(() =>
+      expect(within(section('Maintenant')).queryByText('Relire les journaux de Caddy')).toBeNull(),
+    );
 
     const item = screen.getByText('Relire les journaux de Caddy').closest('li')!;
     fireEvent.click(within(item).getByRole('button', { name: 'Supprimer…' }));

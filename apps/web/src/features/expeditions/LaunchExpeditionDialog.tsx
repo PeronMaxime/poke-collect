@@ -72,7 +72,7 @@ export function LaunchExpeditionDialog({
   });
 
   return (
-    <Modal open onClose={onClose} wide="xl" className={LAUNCH_DIALOG_CLASS}>
+    <Modal closeButton={false} open onClose={onClose} wide="xl" className={LAUNCH_DIALOG_CLASS}>
       <LaunchExpeditionForm
         ctx={ctx}
         zone={zone}

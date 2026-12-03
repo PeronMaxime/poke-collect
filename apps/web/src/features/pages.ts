@@ -22,10 +22,16 @@ export const CenterPage = lazyPage(() => import('./center/CenterPage').then((m) 
 export const DaycarePage = lazyPage(() =>
   import('./daycare/DaycarePage').then((m) => m.DaycarePage),
 );
-/** Onglet du Musée, chargé à la demande. */
-export const MuseumPage = lazyPage(() => import('./museum/MuseumPage').then((m) => m.MuseumPage));
+/** Onglet du Laboratoire, chargé à la demande. */
+export const LaboratoryPage = lazyPage(() =>
+  import('./laboratory/LaboratoryPage').then((m) => m.LaboratoryPage),
+);
 /** Onglet « Ferme à baies », chargé à la demande. */
 export const FarmPage = lazyPage(() => import('./farm/FarmPage').then((m) => m.FarmPage));
+/** Onglet « Souterrains », chargé à la demande. */
+export const UndergroundPage = lazyPage(() =>
+  import('./underground/UndergroundPage').then((m) => m.UndergroundPage),
+);
 /** Onglet « Quêtes », chargé à la demande. */
 export const QuestsPage = lazyPage(() => import('./quests/QuestsPage').then((m) => m.QuestsPage));
 /** Onglet « Boutique », chargé à la demande. */
@@ -38,6 +44,8 @@ export const TeamsPage = lazyPage(() => import('./teams/TeamsPage').then((m) => 
 export const PokedexPage = lazyPage(() =>
   import('./pokedex/PokedexPage').then((m) => m.PokedexPage),
 );
+/** Onglet « Musée », chargé à la demande. */
+export const MuseumPage = lazyPage(() => import('./museum/MuseumPage').then((m) => m.MuseumPage));
 /** Onglet « Sac », chargé à la demande. */
 export const InventoryPage = lazyPage(() =>
   import('./bag/InventoryPage').then((m) => m.InventoryPage),
@@ -71,12 +79,13 @@ export const PRELOADED_PAGES = [
   DungeonsPage,
   CenterPage,
   DaycarePage,
-  MuseumPage,
+  LaboratoryPage,
   FarmPage,
   QuestsPage,
   ShopPage,
   TeamsPage,
   PokedexPage,
+  MuseumPage,
   InventoryPage,
   TrainerCardPage,
   GuildPage,

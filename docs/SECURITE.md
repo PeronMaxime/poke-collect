@@ -15,7 +15,7 @@ restent secrets le `.env` de production, les clés (SSH, `age`, VAPID) et la bas
 | ------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Visiteur sans compte, robot           | Appeler toutes les routes, créer des comptes en masse     | Session exigée partout sauf la liste publique ; e-mail vérifié ; limites de Better Auth et par IP        |
 | Joueur connecté (avec un script)      | Envoyer n'importe quelle requête, en rafale, en parallèle | Validation Zod, `ownerId` partout, `playerTransaction`, le serveur recalcule tout, budgets de débit      |
-| Joueur malveillant envers les autres  | Noms trompeurs, discussion abusive, adresses à appeler    | Noms réservés, modération, débit de la discussion, liste blanche des adresses Web Push                   |
+| Joueur malveillant envers les autres  | Noms trompeurs, discussion abusive, signalements en série | Noms réservés, modération, signalements limités, débit de la discussion, liste blanche Web Push          |
 | Voleur du mot de passe d'un admin     | Tout l'admin                                              | Second facteur exigé à chaque requête de l'admin                                                         |
 | Dépendance ou action GitHub piégée    | Code exécuté dans la CI ou en production                  | `pnpm audit` et gitleaks en CI, Dependabot, actions épinglées par empreinte, déploiement limité à `main` |
 | Faille d'exécution de code dans l'API | Lire la base, modifier le code servi                      | Conteneur sans root, en lecture seule, sans capacités ; Postgres non exposé                              |
@@ -63,6 +63,7 @@ Elles sont aussi dans `CLAUDE.md` ; la CI en vérifie une partie (section 3).
 | Contrôles d'accès de chaque route | `apps/api/test/platform/route-security.test.ts`                 | Route sans session, route d'admin ouverte, objet d'un autre joueur      |
 | Comptes et administration         | `apps/api/test/platform/auth-security.test.ts`                  | Second facteur, e-mail vérifié, captcha, limites, secret de production  |
 | Modération, discussion            | `platform/moderation.test.ts`, `progression/guild-chat.test.ts` | Suspension, renommage, débit et purge de la discussion                  |
+| Signalements                      | `platform/reports.test.ts`                                      | Message d'une autre guilde, doublon, soi-même, plus de 10 par 24 h      |
 | Liste blanche Web Push            | `platform/push.test.ts`                                         | Adresse de notification hors des services connus                        |
 | Garde-fous de la base             | `platform/db-constraints.test.ts`                               | Solde ou quantité sous zéro                                             |
 | Actions simultanées               | `platform/concurrency.test.ts` (vrai Postgres)                  | Double dépense, double réclamation, interblocages                       |

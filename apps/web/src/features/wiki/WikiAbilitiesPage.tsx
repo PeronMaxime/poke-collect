@@ -6,14 +6,12 @@ import { abilities as abilityData } from '@poke/data';
 import { ABILITY_ACTIVITY_LABELS, abilityEffectSummary, effectActivities } from '@poke/game-core';
 import type { AbilityActivity, GameContext } from '@poke/game-core';
 import { PokemonSprite } from '../../components/ui';
-import { abilityLabel } from '../../lib/labels';
+import { abilityLabel, capitalize } from '../../lib/labels';
 import { WikiBreadcrumb } from './WikiBreadcrumb';
 import { searchKey, wikiAbilities, wikiAbilityLink, wikiLink, wikiPokemonLink } from './wiki';
 import type { AbilityHolderEntry } from './wiki';
 
 const ACTIVITIES = Object.keys(ABILITY_ACTIVITY_LABELS) as AbilityActivity[];
-
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const gameDescriptions = new Map(abilityData.map((a) => [a.name, a.descriptionFr]));
 

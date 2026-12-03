@@ -61,6 +61,8 @@ export const pokemonOrigin = pgEnum('pokemon_origin', [
   'egg',
   'quest',
   'fossil',
+  /** Invoqué par un objet (Clé de Voûte), puis capturé. */
+  'summon',
   /** Lot de test donné depuis l'administration. */
   'admin',
 ]);
@@ -109,11 +111,21 @@ export const pokemon = pgTable(
      * (`form_id`). null = forme normale. Le nom date des seules Méga-Gemmes.
      */
     megaStone: text('mega_stone'),
+    /**
+     * Objet tenu à bonus (effet `heldBonus` : Charbon, Œuf Chance…) et son niveau, à côté de la
+     * Méga-Gemme ; retiré du sac (niveau 1) ou de `held_item_stock` (niveaux suivants). null = aucun.
+     */
+    heldItemId: text('held_item_id'),
+    heldItemLevel: smallint('held_item_level'),
   },
   (t) => [
     index('pokemon_owner_species').on(t.ownerId, t.speciesId),
     check('pokemon_level_positive', sql`${t.level} >= 1`),
     check('pokemon_xp_nonnegative', sql`${t.xp} >= 0`),
+    check(
+      'pokemon_held_item_level',
+      sql`(${t.heldItemId} IS NULL AND ${t.heldItemLevel} IS NULL) OR (${t.heldItemId} IS NOT NULL AND ${t.heldItemLevel} >= 1)`,
+    ),
   ],
 );
 
@@ -127,6 +139,25 @@ export const inventory = pgTable(
   (t) => [
     primaryKey({ columns: [t.ownerId, t.itemId] }),
     check('inventory_quantity_nonnegative', sql`${t.quantity} >= 0`),
+  ],
+);
+
+/**
+ * Objets tenus à bonus améliorés (niveau 2 et plus) que le joueur possède sans qu'un Pokémon les
+ * tienne. Les exemplaires au niveau 1 restent dans `inventory`, comme tout objet du sac.
+ */
+export const heldItemStock = pgTable(
+  'held_item_stock',
+  {
+    ownerId: ownerId(),
+    itemId: text('item_id').notNull(),
+    level: smallint('level').notNull(),
+    quantity: integer('quantity').notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ownerId, t.itemId, t.level] }),
+    check('held_item_stock_level', sql`${t.level} >= 2`),
+    check('held_item_stock_quantity_nonnegative', sql`${t.quantity} >= 0`),
   ],
 );
 

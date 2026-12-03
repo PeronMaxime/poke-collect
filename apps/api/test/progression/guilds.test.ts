@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { seedContent } from '@poke/content/seed';
-import { guildWeeklyQuests, inventory, playerProfiles, users } from '@poke/db';
+import { guildWeeklyQuests, inventory, playerProfiles, trainerProgress, users } from '@poke/db';
 import { createGameContext, guildQuestTarget } from '@poke/game-core';
 import type { GuildActivity } from '@poke/game-core';
 import type {
@@ -11,7 +11,12 @@ import type {
   OpenChestResponse,
   PokemonDto,
 } from '@poke/shared';
-import { recordGuildActivity, resetGuildQuests, settleGuildQuests } from '../../src/game/guilds';
+import {
+  currentQuests,
+  recordGuildActivity,
+  resetGuildQuests,
+  settleGuildQuests,
+} from '../../src/game/guilds';
 import { testApi } from '../support/api';
 const ctx = createGameContext({ versionId: 1, ...seedContent });
 
@@ -288,6 +293,62 @@ describe('guildes', () => {
     expect(s.guild!.quests.every((q) => q.progress === 0 && !q.completedAt)).toBe(true);
     expect(s.guild!.quests.every((q) => q.contributors === 0 && q.target > 3)).toBe(true);
     expect(await quantity(brock.userId, 'guild-chest-gold')).toBe(1);
+  });
+
+  it('une quête de donjons attend que deux membres actifs aient débloqué les Donjons', async () => {
+    const dungeonIds = ctx.guildQuests.filter((q) => q.unlock.type !== 'always').map((q) => q.id);
+    expect(dungeonIds.length).toBeGreaterThan(0);
+    // Personne n'a ouvert les Donjons : aucune quête de donjons parmi celles tirées jusqu'ici.
+    const drawn = await handle.db.select().from(guildWeeklyQuests);
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.some((q) => dungeonIds.includes(q.questId))).toBe(false);
+
+    // Seules les quêtes de donjons sont difficiles : le tirage n'a qu'elles à proposer.
+    const onlyDungeons = createGameContext({
+      versionId: 1,
+      ...seedContent,
+      guildQuests: seedContent.guildQuests.map((q) =>
+        q.difficulty === 'hard' ? { ...q, enabled: dungeonIds.includes(q.id) } : q,
+      ),
+    });
+    const hardQuests = async () => {
+      await handle.db.delete(guildWeeklyQuests).where(eq(guildWeeklyQuests.guildId, guildId));
+      const quests = await currentQuests(handle.db, onlyDungeons, guildId, api.clock);
+      return quests.filter((q) => q.difficulty === 'hard').map((q) => q.questId);
+    };
+    const kalosBadges = ctx.trainers.filter((t) => t.badge && t.regionId === 'kalos');
+    const openDungeons = (userId: string) =>
+      handle.db
+        .insert(trainerProgress)
+        .values(kalosBadges.map((t) => ({ ownerId: userId, trainerId: t.id, wins: 1 })))
+        .onConflictDoNothing();
+    expect(await hardQuests()).toEqual([]);
+    await openDungeons(ash.userId);
+    expect(await hardQuests()).toEqual([]);
+    await openDungeons(misty.userId);
+    const unlocked = await hardQuests();
+    expect(unlocked).toHaveLength(2); // une du jour, une de la semaine
+    expect(unlocked.every((id) => dungeonIds.includes(id))).toBe(true);
+
+    // Ondine n'est plus venue depuis 8 jours : elle ne compte plus.
+    const seen = async (userId: string, daysAgo: number) =>
+      handle.db
+        .update(users)
+        .set({ lastSeenAt: new Date(api.clock.getTime() - daysAgo * 86_400_000) })
+        .where(eq(users.id, userId));
+    await seen(misty.userId, 8);
+    expect(await hardQuests()).toEqual([]);
+    // Pierre non plus : Sacha est le seul membre actif, comme seul dans la guilde, et il a les
+    // Donjons.
+    await seen(brock.userId, 8);
+    expect(await hardQuests()).toHaveLength(2);
+    await seen(misty.userId, 6);
+    await seen(brock.userId, 0);
+    expect(await hardQuests()).toHaveLength(2);
+
+    // Retour aux quêtes du contenu publié pour la suite.
+    await handle.db.delete(trainerProgress);
+    await resetGuildQuests(handle.db, ctx, api.clock);
   });
 
   it('rôles : un officier exclut les membres mais pas le chef', async () => {

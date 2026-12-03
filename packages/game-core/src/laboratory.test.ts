@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { fossilEffect, reviveFossil } from './museum';
+import { fossilEffect, reviveFossil } from './laboratory';
 import { testContext } from './test-helpers';
 
 const ctx = testContext();
 
-describe('Musée', () => {
+describe('Laboratoire', () => {
   it('reconnaît les fossiles du contenu', () => {
     expect(fossilEffect(ctx, 'helix-fossil')).toMatchObject({ speciesId: 138, level: 10 });
     expect(fossilEffect(ctx, 'poke-ball')).toBeUndefined();

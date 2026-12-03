@@ -12,13 +12,13 @@ import { effectiveAbility } from './env';
 
 /**
  * Postes d'assistant : un Pokémon affecté à un bâtiment (une pension, une couveuse, une place du
- * Musée, un Centre Pokémon, la ferme à baies) y apporte les effets de son talent, pour ce bâtiment
+ * Laboratoire, un Centre Pokémon, la ferme à baies) y apporte les effets de son talent, pour ce bâtiment
  * seulement.
  */
 export const ASSISTANT_POSTS = [
   'daycare',
   'incubator',
-  'museum',
+  'laboratory',
   'center',
   'farm',
   'harvest',
@@ -32,14 +32,14 @@ export type AssistantPost = (typeof ASSISTANT_POSTS)[number];
 
 /**
  * Places couvertes par un assistant : une couveuse et un Centre Pokémon en ont 6 chacun (les
- * places suivantes forment une autre couveuse, un autre Centre) ; une pension, une place du Musée ;
+ * places suivantes forment une autre couveuse, un autre Centre) ; une pension, une place du Laboratoire ;
  * l'arrosage et la récolte de la ferme, un champ de 9 parcelles (les suivantes forment un autre
  * champ).
  */
 export const ASSISTANT_POST_PLACES: Record<AssistantPost, number> = {
   daycare: 1,
   incubator: 6,
-  museum: 1,
+  laboratory: 1,
   center: 6,
   farm: 9,
   harvest: 9,
@@ -79,9 +79,9 @@ export const ASSISTANT_POST_INFO: Record<
     activity: 'incubator',
     help: 'Son talent agit sur la durée d’éclosion des œufs posés dans cette couveuse (Corps Ardent, Armumagma).',
   },
-  museum: {
-    label: 'Assistant du Musée',
-    activity: 'museum',
+  laboratory: {
+    label: 'Assistant du Laboratoire',
+    activity: 'laboratory',
     help: 'Son talent agit sur la restauration du fossile déposé ici et sur le Pokémon ranimé.',
   },
   center: {

@@ -8,7 +8,7 @@ import { NO_CLAIMS, claimedIncubators, playerSlots } from './progression';
 import type { ClaimedRewards } from './progression';
 
 /**
- * Bâtiments à débloquer : emplacements d'expédition, pensions, couveuses, places du Musée,
+ * Bâtiments à débloquer : emplacements d'expédition, pensions, couveuses, places du Laboratoire,
  * parcelles de la ferme et Centres Pokémon.
  * Chacun part d'un nombre de places (équilibrage) et en gagne à chaque palier de
  * `balance.facilityUnlocks` dont la condition est remplie (évaluation paresseuse, rien à réclamer).
@@ -20,7 +20,7 @@ const FACILITY_UNIT_PLACES: Record<FacilityId, number> = {
   expedition: 1,
   daycare: 1,
   incubator: ASSISTANT_POST_PLACES.incubator,
-  museum: 1,
+  laboratory: 1,
   farm: 1,
   center: ASSISTANT_POST_PLACES.center,
 };
@@ -38,8 +38,8 @@ function basePlaces(
   switch (facility) {
     case 'incubator':
       return ctx.balance.breeding.maxEggs;
-    case 'museum':
-      return ctx.balance.museum.slots;
+    case 'laboratory':
+      return ctx.balance.laboratory.slots;
     case 'farm':
       return ctx.balance.farm?.initialPlots ?? FARM_PLOTS;
     case 'center':

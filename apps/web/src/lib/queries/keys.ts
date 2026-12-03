@@ -15,10 +15,14 @@ export const keys = {
   teams: ['teams'],
   pokedex: ['pokedex'],
   inventory: ['inventory'],
+  /** Objets tenus améliorés hors des Pokémon (le niveau 1 est dans `inventory`). */
+  heldItems: ['held-items'],
   expeditions: ['expeditions'],
   daycare: ['daycare'],
+  laboratory: ['laboratory'],
   museum: ['museum'],
   farm: ['farm'],
+  underground: ['underground'],
   assistants: ['assistants'],
   candies: ['candies'],
   battles: ['battles'],
@@ -39,10 +43,13 @@ export const PLAYER_STATE_KEYS = [
   keys.teams,
   keys.pokedex,
   keys.inventory,
+  keys.heldItems,
   keys.expeditions,
   keys.daycare,
+  keys.laboratory,
   keys.museum,
   keys.farm,
+  keys.underground,
   keys.assistants,
   keys.candies,
   keys.battles,
@@ -116,8 +123,16 @@ export const refreshAfterCombat = (queryClient: QueryClient, queryKey: QueryKey)
   );
 
 /**
+ * Dépôt au Musée : le sac et les objets exposés ; les bonus aussi quand le dépôt remplit une page.
+ */
+export const refreshAfterMuseumDeposit = (queryClient: QueryClient, pageCompleted: boolean) =>
+  pageCompleted
+    ? refresh(queryClient, keys.inventory, keys.museum, keys.progression)
+    : refresh(queryClient, keys.inventory, keys.museum);
+
+/**
  * Récompense de quête, de collection ou de complétion : argent, objets, bonus et places
- * (expéditions, pensions, couveuses, Musée, parcelles).
+ * (expéditions, pensions, couveuses, Laboratoire, parcelles, galeries).
  */
 export const refreshAfterReward = (queryClient: QueryClient) =>
   refresh(
@@ -130,6 +145,7 @@ export const refreshAfterReward = (queryClient: QueryClient) =>
     keys.trainerCard,
     keys.expeditions,
     keys.daycare,
-    keys.museum,
+    keys.laboratory,
     keys.farm,
+    keys.underground,
   );

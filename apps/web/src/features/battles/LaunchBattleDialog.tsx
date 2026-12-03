@@ -32,7 +32,7 @@ export function LaunchBattleDialog(props: {
 }) {
   const d = useLaunchBattle(props);
   return (
-    <Modal open onClose={d.onClose} wide className={LAUNCH_DIALOG_CLASS}>
+    <Modal closeButton={false} open onClose={d.onClose} wide className={LAUNCH_DIALOG_CLASS}>
       <BattleBanner d={d} />
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:p-4">
         <FoesSection d={d} />

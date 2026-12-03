@@ -8,6 +8,7 @@ import { claimableRewardCount } from '@poke/game-core';
 import {
   centerState,
   isUsable,
+  readyDigCount,
   useBattles,
   useClaimedRewards,
   useDaycare,
@@ -15,7 +16,7 @@ import {
   useDungeons,
   useExpeditions,
   useFarm,
-  useMuseum,
+  useLaboratory,
   useNewEvolutionChecker,
   usePlayerProgress,
   usePokedex,
@@ -23,6 +24,7 @@ import {
   usePokemon,
   useQuests,
   useShop,
+  useUnderground,
 } from '../../lib/queries';
 import type { GameContext } from '@poke/game-core';
 import { DEX_FORM_KINDS, daycareReadyCount, lockedTabsOf } from './menu';
@@ -35,8 +37,9 @@ import type { TabCounts } from './menu';
 export function useTabCounts(ctx: GameContext | undefined) {
   const expeditions = useExpeditions();
   const daycare = useDaycare();
-  const museum = useMuseum();
+  const laboratory = useLaboratory();
   const farm = useFarm();
+  const underground = useUnderground();
   const battles = useBattles();
   const dungeons = useDungeons();
   const shop = useShop();
@@ -54,8 +57,9 @@ export function useTabCounts(ctx: GameContext | undefined) {
         battles: battles.data,
         daycare: daycare.data,
         quests: quests.data,
-        museum: museum.data,
+        laboratory: laboratory.data,
         farm: farm.data,
+        underground: underground.data,
         dungeons: dungeons.data,
       }),
     [
@@ -65,8 +69,9 @@ export function useTabCounts(ctx: GameContext | undefined) {
       battles.data,
       daycare.data,
       quests.data,
-      museum.data,
+      laboratory.data,
       farm.data,
+      underground.data,
       dungeons.data,
     ],
   );
@@ -94,9 +99,10 @@ export function useTabCounts(ctx: GameContext | undefined) {
   const shopNew = shop.data?.entries.filter((e) => e.isNew).length ?? 0;
   const daycareReady = daycareReadyCount(ctx, daycare.data, now);
   const fossilsReady =
-    museum.data?.revivals.filter((r) => Date.parse(r.readyAt) <= now).length ?? 0;
+    laboratory.data?.revivals.filter((r) => Date.parse(r.readyAt) <= now).length ?? 0;
   const berriesReady =
     farm.data?.planted.filter((p) => p.readyAt && Date.parse(p.readyAt) <= now).length ?? 0;
+  const digsReady = readyDigCount(underground.data?.dig, now);
   // Pokémon K.O. qui attendent leurs soins (comptés seulement s'il reste de la place).
   const center = ctx && pokemon.data ? centerState(ctx, pokemon.data, now, progress) : null;
   const koWaiting = center && center.free > 0 ? center.knockedOut.length : 0;
@@ -110,6 +116,7 @@ export function useTabCounts(ctx: GameContext | undefined) {
     koWaiting,
     fossilsReady,
     berriesReady,
+    digsReady,
     questsReady,
     shopNew,
     rewardsReady,
