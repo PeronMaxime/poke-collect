@@ -2,16 +2,26 @@
  * Garde de toutes les pages : formulaire de connexion sans session, « Accès refusé » sans le rôle
  * admin, activation du second facteur s'il manque, reconnexion si la session ne l'a pas passé,
  * sinon les pages, avec l'utilisateur connecté dans `AdminUserContext`. Le serveur vérifie tout
- * à chaque requête : ce garde n'adapte que l'affichage.
+ * à chaque requête : ce garde n'adapte que l'affichage. L'activation du second facteur, qui ne sert
+ * qu'une fois par administrateur, se télécharge à la demande (plafond de poids de la CI).
  */
+import { Suspense, lazy } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Outlet } from 'react-router';
 import { ApiError, api } from '../lib/api';
 import type { AdminUser } from '../lib/admin-user';
 import { AdminUserContext } from '../lib/admin-user';
 import { LoginPage } from '../pages/LoginPage';
-import { TwoFactorSetupPage } from '../pages/TwoFactorSetupPage';
 import { SignOutButton } from './SignOutButton';
+
+const TwoFactorSetupPage = lazy(() =>
+  import('../pages/TwoFactorSetupPage').then((m) => ({ default: m.TwoFactorSetupPage })),
+);
+
+/** Attente d'une page du garde (chargement de la session ou de l'activation). */
+const WAITING = (
+  <div className="grid min-h-screen place-items-center text-slate-500">Chargement…</div>
+);
 
 type GateState =
   | { status: 'ok'; user: AdminUser }
@@ -42,9 +52,7 @@ export function AdminGate() {
     },
   });
 
-  if (gate.isPending) {
-    return <div className="grid min-h-screen place-items-center text-slate-500">Chargement…</div>;
-  }
+  if (gate.isPending) return WAITING;
   if (gate.isError) {
     return (
       <div className="grid min-h-screen place-items-center text-red-600">
@@ -53,7 +61,13 @@ export function AdminGate() {
     );
   }
   if (gate.data.status === 'anonymous') return <LoginPage />;
-  if (gate.data.status === 'setup-2fa') return <TwoFactorSetupPage />;
+  if (gate.data.status === 'setup-2fa') {
+    return (
+      <Suspense fallback={WAITING}>
+        <TwoFactorSetupPage />
+      </Suspense>
+    );
+  }
   if (gate.data.status === 'reauth-2fa') {
     return (
       <main className="grid min-h-screen place-items-center px-4">
