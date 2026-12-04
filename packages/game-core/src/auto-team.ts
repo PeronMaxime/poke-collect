@@ -16,6 +16,8 @@ export interface AutoTeamRules {
   minPower?: number;
   /** Types interdits (règles d'un dresseur). */
   forbiddenTypes?: readonly string[];
+  /** Types dont chaque membre doit avoir au moins un (souterrains : Sol) ; absent = tous. */
+  onlyTypes?: readonly string[];
   /** Niveau maximal (règles d'un dresseur) ; null = aucun. */
   maxLevel?: number | null;
 }
@@ -43,6 +45,7 @@ export function autoTeam<P extends TeamMember>(
   rules: AutoTeamRules,
 ): string[] {
   const forbidden = new Set(rules.forbiddenTypes ?? []);
+  const only = rules.onlyTypes?.length ? new Set(rules.onlyTypes) : null;
   const maxLevel = rules.maxLevel ?? null;
   const pool = candidates
     .map((p) => ({
@@ -52,6 +55,7 @@ export function autoTeam<P extends TeamMember>(
       affinity: hasAffinity(ctx, p, rules.affinityTypes),
     }))
     .filter(({ types }) => types.length > 0 && !types.some((t) => forbidden.has(t)))
+    .filter(({ types }) => !only || types.some((t) => only.has(t)))
     .filter(({ p }) => maxLevel === null || p.level <= maxLevel);
 
   type Entry = (typeof pool)[number];

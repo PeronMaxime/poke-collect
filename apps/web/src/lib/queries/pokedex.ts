@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { DexCatches } from '@poke/game-core';
-import type { PokedexEntryDto, PokedexFormEntryDto } from '@poke/shared';
+import type { PokedexEntryDto, PokedexFormEntryDto, ProgressionResponse } from '@poke/shared';
 import { api } from '../api';
 import { keys } from './keys';
 
@@ -19,7 +19,20 @@ export const usePokedexForms = () =>
     queryFn: () => api<PokedexFormEntryDto[]>('/api/pokedex/forms'),
   });
 
-/** Pokédex normal et shiny et formes capturées (collections, complétions d'expédition). */
+/**
+ * Récompenses réclamées, places des bâtiments, bonus permanents et objets déposés dans les
+ * collections.
+ */
+export const useProgression = () =>
+  useQuery({
+    queryKey: keys.progression,
+    queryFn: () => api<ProgressionResponse>('/api/progression'),
+  });
+
+/**
+ * Pokédex normal et shiny, formes capturées et objets déposés (collections, complétions
+ * d'expédition).
+ */
 export function useDexCatches(): Required<DexCatches> {
   const pokedex = usePokedex();
   const forms = usePokedexForms();

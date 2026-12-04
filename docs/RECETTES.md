@@ -191,6 +191,10 @@ Pour qu'un changement de contenu arrive en production (dont la base a ses propre
    (Progression).
 4. Le test `apps/web/test/tabs.test.tsx` couvre le nouvel onglet sans modification : il parcourt
    `MENU_TABS`.
+5. Si la fonction apporte ses quêtes de guilde : un nouvel objectif dans `guildObjectiveSchema`,
+   son onglet dans `GUILD_OBJECTIVE_TABS` (TypeScript l'exige), son avancée dans
+   `guildObjectiveAmount` (`packages/game-core/src/guilds.ts`), puis des quêtes dont la condition
+   (`unlock`) est celle de l'onglet : sinon le contrôle de cohérence alerte.
 
 ## Ajouter un effet d'objet ou de talent
 
@@ -219,11 +223,20 @@ Les effets sont des unions discriminées par `type`, dans `packages/content/src/
 
 ## Ajouter une région
 
-Le plus simple est de partir de la dernière ajoutée : `packages/content/src/seed/hoenn.ts` et sa
-migration `0084_hoenn`. Une région, c'est : la région elle-même (ordre, starters, condition
-d'ouverture), ses zones et leurs tables de butin (`seed/loot.ts`), ses dresseurs (Champions,
-paliers, Conseil 4), ses quêtes et légendaires, ses badges (`badge-sprites.ts`), ses talents.
-Elle arrive désactivée (`enabled: false`) et s'active dans l'admin.
+Le plus simple est de partir de la dernière ajoutée : `packages/content/src/seed/sinnoh.ts`
+(région, zones, dresseurs), `seed/sinnoh-quests.ts` (quêtes, objets et dresseurs de quêtes, qui
+reprennent les briques de `seed/quests.ts`) et sa migration `0157_sinnoh`, générée depuis le seed
+et gardée par le contenu réel (`content/game-content.json`) : ajouts en `ON CONFLICT DO NOTHING`,
+entités déjà en base mises à jour champ par champ, seulement si l'admin n'y a pas touché. Une
+région, c'est : la région elle-même (ordre, starters, condition d'ouverture), ses zones et leurs
+tables de butin (`seed/loot.ts`), ses dresseurs (Champions, paliers, Conseil 4), ses quêtes et
+légendaires (zones de quête dans `QUEST_ZONE_STEPS`), ses badges (`badge-sprites.ts` et
+`apps/web/public/badges/`), ses talents (`ability-proposals.ts`), les sprites de ses dresseurs et
+de ses objets (`apps/api/sprites/`, vérifiés par `app.test.ts`). Un fossile n'a qu'un site de
+fouilles dans le contenu réel : la migration retire les fossiles des autres tables de butin.
+Elle arrive désactivée (`enabled: false`) et s'active dans l'admin, ou directement par la
+migration quand l'utilisateur le demande (Hoenn, Sinnoh). Une suite à surveiller après le
+déploiement va dans « À faire » (migration `0158_taches_sinnoh`).
 
 Ses zones suivent les règles des Pokémon évolués (`seed/expedition-rules.ts`) : ni troisième
 stade, ni Pokémon obtenu par évolution avec un objet ; une forme finale dans une seule zone de la
@@ -252,6 +265,57 @@ Exemple : Primo-Kyogre (Orbe Bleu), les formes de Deoxys (Météorites), dans
 3. Seules les formes Méga comptent dans la limite d'une Méga par équipe (`isMegaForm`) ; une
    Primo-Résurgence prend le talent de sa forme (`usesFormAbility`), les autres formes gardent
    celui du Pokémon.
+
+## Ajouter un objet tenu à bonus
+
+Exemple : les objets de type, la Vive Griffe ou l'Œuf Chance, dans
+`packages/content/src/seed/held-items.ts` et la migration `0166_objets_tenus_contenu` ; les Restes
+(un objet seul, migration `0179_restes`).
+
+1. **L'objet** : catégorie `heldItem`, effet `heldBonus` avec le genre de bonus et sa valeur au
+   niveau maximal (`attackType` pour un bonus de dégâts d'un type : seuls les Pokémon de ce type
+   pourront le tenir, `canHoldItem`). Il se propose de lui-même sur la fiche du PC et dans la
+   rubrique « Objets tenus » du Sac ; ses niveaux suivent
+   `balance.heldItems.upgradeCosts`, communs à tous les objets.
+2. **Sa source** : une table de butin (aujourd'hui `butin-souterrains-profondeurs` pour un objet de type,
+   `butin-souterrains-cavernes-oubliees` pour un autre), dans le seed et
+   dans la migration (`UPDATE` qui ajoute les entrées absentes, sans remplacer la table).
+3. **Un nouveau genre de bonus** demande du code : la valeur dans `HELD_BONUS_KINDS`
+   (`content/schemas/items.ts`), son effet dans `game-core/held-items.ts` (combat : `withHeldItem` ;
+   ailleurs, une fonction appelée au résultat, comme `heldXpGain`), son libellé dans
+   `heldBonusText` (jeu) et `HELD_BONUS_LABELS` (admin), et un test. Un effet dans le temps du
+   combat (Restes : `held.regen`) se programme dans `Combat` et `simulateDungeon`, avec son
+   événement (`kind: 'held'`) et sa bulle (`ItemPopup`) ; vérifier que `golden.test.ts` ne bouge
+   pas (un combat enregistré sans l'objet doit se rejouer à l'identique).
+4. **Une Plaque** (type donné à Arceus, Multi-Type ; les 17 sont dans `plateItems` du seed et la
+   migration 0168) : l'effet `heldBonus` du type, plus l'effet `typeChange` du même type. Seul
+   Arceus peut la tenir (`canHoldItem`) ; le talent `multitype` a la brique `heldItemType` (0167) :
+   le PC fixe seul la forme du type (`applyHeldTypeForm`) quand l'objet est donné ou repris, et la
+   Cohérence compte la forme comme trouvable dès que la Plaque a une source (les 17 sont dans la
+   table `butin-souterrains-strates`, 0174). Son image se télécharge avec `pnpm sprites:download`
+   (vérifiée par `app.test.ts`).
+
+## Ajouter une zone aux souterrains
+
+Une zone se range sur un palier ; un palier à plusieurs zones en fait choisir une au départ de
+chaque fouille (les Galeries ou la Grotte Cristalline au palier 1 ; les Profondeurs, les Cavernes
+Oubliées ou le Laboratoire de Charon au palier 2 ; le Cœur de la Terre, la Faille Magmatique ou les
+Strates Originelles au palier 3). Artefacts et fossiles n'ont pas de zone à eux : un nouveau se
+range dans `MIXED` (`seed/underground.ts`), dans une zone ouverte à tous du palier qui convient à
+son prix ou à sa rareté. Rien à coder :
+
+1. **Sa table de butin**, dans le seed (`seed/underground.ts`) et la migration.
+2. **La zone** dans `balance.underground.tiers`, avec son palier (`level`) et la durée d'entrée de
+   ce palier (`minMinutes`, la même pour toutes ses zones ; un nouveau palier commence après le
+   précédent) et, s'il le faut, une condition `unlock` (une quête : `questCompleted`). Elle se met
+   après les zones de son palier : la première reste celle par défaut. Par migration, elle s'ajoute
+   au tableau sans toucher aux autres zones (modèles 0174, et 0181, qui la range après les zones
+   de son palier et reprend leur durée d'entrée). Dans l'admin (Souterrains), changer la
+   durée d'une zone la change pour tout son palier.
+
+Le jeu la propose dès qu'elle existe : sa case de la barre défile verticalement entre les zones du
+palier, fermée (🔒, avec sa condition) tant que sa condition manque ; le serveur la refuse si elle
+n'est pas ouverte (`INVALID_DIG_ROUTE`) et la fouille garde son parcours (`underground_digs.route`).
 
 ## Mettre en production
 

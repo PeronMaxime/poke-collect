@@ -49,8 +49,8 @@ export function TeamSection({
   /** XP par membre (estimation ou maximum). */
   xp: number;
   maxTeamSize: number;
-  /** PE de l'équipe choisie. */
-  power: number;
+  /** PE de l'équipe choisie ; absente = pas affichée (activité où elle ne compte pas). */
+  power?: number;
   /** PE minimale exigée (0 = aucune). */
   minPower?: number;
   /** Texte sous le récapitulatif (« ≈ 120 XP par Pokémon par heure »…). */
@@ -67,16 +67,28 @@ export function TeamSection({
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">
           Équipe ({members.length} / {maxTeamSize})
-          <span
-            className={`ml-2 font-medium ${power >= minPower ? 'text-emerald-600' : 'text-red-600'}`}
-          >
-            PE {power}
-            {minPower > 0 && ` / ${minPower}`}
-          </span>
+          {power !== undefined && (
+            <span
+              className={`ml-2 font-medium ${power >= minPower ? 'text-emerald-600' : 'text-red-600'}`}
+            >
+              PE {power}
+              {minPower > 0 && ` / ${minPower}`}
+            </span>
+          )}
         </h3>
-        <div className="flex flex-wrap gap-2">
-          {onAutoSelect && <AutoSelectButton onClick={onAutoSelect} />}
-          <button type="button" className="btn-primary" onClick={() => setOpen(true)}>
+        {/* Sur téléphone, les deux boutons se partagent une ligne entière. */}
+        <div className="flex gap-2 max-sm:w-full">
+          {onAutoSelect && (
+            <AutoSelectButton
+              onClick={onAutoSelect}
+              className="btn-ghost max-sm:flex-1 max-sm:px-1.5 max-sm:min-w-0 max-sm:text-[8px] whitespace-nowrap"
+            />
+          )}
+          <button
+            type="button"
+            className="btn-primary max-sm:flex-1 max-sm:px-1.5 max-sm:min-w-0 max-sm:text-[8px] whitespace-nowrap"
+            onClick={() => setOpen(true)}
+          >
             {members.length > 0 ? 'Gérer l’équipe' : 'Choisir l’équipe'}
           </button>
         </div>
@@ -108,7 +120,13 @@ export function TeamPickerDialog({
   children: ReactNode;
 }) {
   return (
-    <Modal open={open} onClose={onClose} wide="xl" className={FULL_DIALOG_CLASS}>
+    <Modal
+      closeButton={false}
+      open={open}
+      onClose={onClose}
+      wide="xl"
+      className={FULL_DIALOG_CLASS}
+    >
       <header className="flex shrink-0 items-start gap-2 border-b-[3px] border-ink px-3 py-2.5 sm:px-4">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <h2 className={`${BANNER_LABEL} truncate uppercase sm:text-xs`}>{title}</h2>
@@ -164,8 +182,10 @@ function TeamRecap({
 }) {
   const bonuses = usePlayerBonuses(ctx);
   if (members.length === 0) {
+    // Même hauteur qu'une rangée de membres (sprite de 56 px, marges, bord) : la fenêtre ne
+    // change pas de taille quand on choisit l'équipe.
     return (
-      <p className="mt-2 rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500 dark:border-slate-700">
+      <p className="mt-2 flex min-h-[70px] items-center justify-center rounded-xl border border-dashed border-slate-300 px-4 text-center text-sm text-slate-500 dark:border-slate-700">
         Aucun Pokémon choisi.
       </p>
     );

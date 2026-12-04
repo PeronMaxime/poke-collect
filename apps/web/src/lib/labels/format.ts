@@ -1,5 +1,5 @@
 /**
- * Mise en forme des durées, des comptes à rebours et de l'argent.
+ * Mise en forme des durées, des comptes à rebours, de l'argent, des probabilités et des phrases.
  */
 
 /** « 45 min », « 1 h 30 » ; les durées raccourcies par un talent ont des secondes (« 1 min 48 s »). */
@@ -32,3 +32,13 @@ export function formatCountdown(ms: number): string {
 export function formatMoney(amount: number): string {
   return `${amount.toLocaleString('fr-FR')} ₽`;
 }
+
+/** Probabilité (0-1) en pourcentage français : une décimale, deux sous 1 % (« 0,25 % »). */
+export const formatPercent = (p: number) =>
+  `${(p * 100).toLocaleString('fr-FR', { maximumFractionDigits: p < 0.01 ? 2 : 1 })} %`;
+
+/** Première lettre en majuscule. */
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Première lettre en minuscule, pour glisser un libellé au milieu d'une phrase. */
+export const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

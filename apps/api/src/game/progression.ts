@@ -3,6 +3,7 @@ import { playerProfiles, pokemon, rewardClaims } from '@poke/db';
 import type { Db } from '@poke/db';
 import {
   applyItemToPokemon,
+  canHoldItem,
   checkEvolution,
   checkHeldItemForm,
   collectionProgress,
@@ -15,7 +16,7 @@ import {
   isCompletionReached,
   localHour,
 } from '@poke/game-core';
-import type { GameContext, PlayerSlots } from '@poke/game-core';
+import type { PlayerSlots } from '@poke/game-core';
 import type { ProgressReward } from '@poke/content';
 import type {
   ClaimRewardInput,
@@ -28,11 +29,15 @@ import type { ContentCache } from '../content-cache';
 import { GameError } from './errors';
 import { playerTransaction } from './tx';
 import { newSeed, requireStartedProfile } from './expeditions';
+import { applyHeldTypeForm } from './held-items';
 import {
+  addHeldItems,
   addItems,
   assertAvailable,
   dexCatches,
+  heldItemOf,
   itemQuantity,
+  keptDungeonMove,
   playerSlotsNow,
   pokemonActivities,
   recordPokedex,
@@ -59,6 +64,8 @@ export async function listRewardClaims(db: Db, userId: string): Promise<RewardCl
 /**
  * Fait évoluer un Pokémon disponible : vérifie l'évolution choisie (niveau, objet, bonheur,
  * heure locale du joueur), consomme l'objet éventuel et enregistre la nouvelle espèce au Pokédex.
+ * Un objet tenu que la nouvelle espèce ne peut pas tenir (objet de type qui n'est plus le sien)
+ * revient au joueur : `returnedHeldItemId`.
  */
 export async function evolve(
   db: Db,
@@ -72,6 +79,7 @@ export async function evolve(
   fromSpeciesId: number;
   fromFormId: number | null;
   consumedItemId: string | null;
+  returnedHeldItemId: string | null;
   newSpeciesIds: number[];
   newFormIds: number[];
 }> {
@@ -115,6 +123,10 @@ export async function evolve(
     }
 
     const evolved = evolvePokemon(ctx, instance, option.toSpeciesId, option.toFormId);
+    const held = heldItemOf(row);
+    const returnedHeld =
+      held && !canHoldItem(ctx, { ...evolved, megaStone: null }, held.itemId) ? held : null;
+    if (returnedHeld) await addHeldItems(tx, userId, [returnedHeld]);
     // Verrou optimiste : une seule évolution passe si deux demandes arrivent en même temps.
     const [updated] = await tx
       .update(pokemon)
@@ -123,6 +135,7 @@ export async function evolve(
         formId: evolved.formId ?? null,
         ability: evolved.ability,
         xp: evolved.xp,
+        ...(returnedHeld && { heldItemId: null, heldItemLevel: null }),
       })
       .where(and(eq(pokemon.id, row.id), eq(pokemon.speciesId, row.speciesId)))
       .returning();
@@ -138,6 +151,7 @@ export async function evolve(
       fromSpeciesId: row.speciesId,
       fromFormId: row.formId,
       consumedItemId,
+      returnedHeldItemId: returnedHeld?.itemId ?? null,
       ...newInDex,
     };
   });
@@ -213,6 +227,7 @@ export async function useItemOnPokemon(
   userId: string,
   pokemonId: string,
   input: UseItemInput,
+  now: Date,
 ): Promise<{ row: PokemonRow; remaining: number }> {
   const ctx = await content.get();
   await requireStartedProfile(db, userId);
@@ -255,14 +270,10 @@ export async function useItemOnPokemon(
       })
       .where(eq(pokemon.id, row.id))
       .returning();
-    return { row: updated!, remaining: await itemQuantity(tx, userId, input.itemId) };
+    // Un talent débloqué peut changer la forme qu'impose l'objet tenu (Multi-Type et sa Plaque).
+    const final = ability ? await applyHeldTypeForm(tx, ctx, userId, updated!, now) : updated!;
+    return { row: final, remaining: await itemQuantity(tx, userId, input.itemId) };
   });
-}
-
-/** Attaque de donjon enregistrée, oubliée si la nouvelle forme n'a plus son type. */
-function keptDungeonMove(ctx: GameContext, row: PokemonRow, formId: number | null) {
-  const types = ctx.species(row.speciesId, formId)?.types ?? [];
-  return row.dungeonMove && types.includes(row.dungeonMove.type) ? row.dungeonMove : null;
 }
 
 /**

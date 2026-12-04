@@ -1,5 +1,6 @@
 import type { Zone } from '@poke/content';
 import type { GameContext } from '../context';
+import { heldHappinessGain, heldXpGain } from '../held-items';
 import { MAX_LEVEL, levelForXp, xpForLevel } from '../pokemon';
 import { NO_BONUSES, pokemonXpGain } from '../progression';
 import type { PlayerBonuses } from '../progression';
@@ -90,8 +91,8 @@ export interface TeamMemberResult {
 
 /**
  * XP (plafonnée au niveau maximal) et bonheur (borné entre 0 et 255) gagnés par l'équipe. `xp`
- * est l'XP de chaque membre avant les bonus de région (complétions d'expédition), propres à
- * chacun.
+ * est l'XP de chaque membre avant les bonus de région (complétions d'expédition) et son objet tenu
+ * (Œuf Chance ; Grelot Zen pour un gain de bonheur), propres à chacun.
  */
 export function applyTeamXp(
   ctx: GameContext,
@@ -103,7 +104,7 @@ export function applyTeamXp(
   return team.map((m) => {
     const growth = ctx.species(m.speciesId, m.formId)?.growthRate;
     const xpCap = growth ? xpForLevel(growth, MAX_LEVEL) : m.xp;
-    const gained = pokemonXpGain(ctx, bonuses, m.speciesId, xp);
+    const gained = heldXpGain(ctx, m, pokemonXpGain(ctx, bonuses, m.speciesId, xp));
     const xpAfter = Math.max(m.xp, Math.min(m.xp + gained, xpCap));
     return {
       id: m.id,
@@ -111,7 +112,10 @@ export function applyTeamXp(
       levelBefore: m.level,
       levelAfter: growth ? Math.max(m.level, levelForXp(growth, xpAfter)) : m.level,
       xpAfter,
-      happinessAfter: Math.min(255, Math.max(0, m.happiness + happinessDelta)),
+      happinessAfter: Math.min(
+        255,
+        Math.max(0, m.happiness + heldHappinessGain(ctx, m, happinessDelta)),
+      ),
     };
   });
 }

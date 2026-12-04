@@ -45,9 +45,13 @@ export function HomePage(props: { me: MeResponse; profile: PlayerProfileDto }) {
 
         {/* Bureau : menu du jeu dans une fenêtre, fixe à gauche (façon menu START). `sticky` crée
             un contexte d'empilement : sans z-index, les infobulles des onglets verrouillés passent
-            sous les fenêtres de la page (expéditions en cours…). */}
-        <nav className="card sticky top-[calc(var(--hud-h,0px)+1rem)] z-20 hidden w-60 shrink-0 flex-col gap-0.5 p-2.5 md:flex">
-          <TabLinks h={h} />
+            sous les fenêtres de la page (expéditions en cours…). Plus haut que la fenêtre, il défile
+            dans son cadre (molette au survol), sans barre de défilement visible ; le défilement est
+            sur un bloc intérieur pour que le contenu ne passe pas sur le liseré de la fenêtre. */}
+        <nav className="card sticky top-[calc(var(--hud-h,0px)+1rem)] z-20 hidden max-h-[calc(100dvh-var(--hud-h,0px)-2rem)] w-60 shrink-0 flex-col p-0 md:flex">
+          <div className="no-scrollbar flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain p-2.5">
+            <TabLinks h={h} />
+          </div>
         </nav>
 
         <GameMain h={h} />

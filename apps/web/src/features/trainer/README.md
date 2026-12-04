@@ -1,7 +1,8 @@
 # Fiche Dresseur et classements
 
 Fiche Dresseur : la sienne (vitrine de Pokémon et favori modifiables), celle d'un autre dresseur
-(`#trainer/<nom>`) et son Pokédex ; la recherche d'un dresseur ; les classements.
+(`#trainer/<nom>`, avec son bouton « Signaler ») et son Pokédex ; la recherche d'un dresseur ; les
+classements.
 
 ## Fichiers
 
@@ -17,3 +18,4 @@ Fiche Dresseur : la sienne (vitrine de Pokémon et favori modifiables), celle d'
 
 - `setFeaturedPokemon` → `PUT /api/trainer-card/featured` ; `setFavoritePokemon` →
   `PUT /api/trainer-card/favorite`.
+- `reportPlayer` → `POST /api/trainers/:name/report` (fenêtre `ReportDialog` de `common/`).

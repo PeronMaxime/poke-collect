@@ -370,8 +370,10 @@ const ITEM_GROUP_LABELS: Record<ItemCategory, string> = {
   fossil: 'Fossiles',
   megaStone: 'Méga-Gemmes',
   formItem: 'Objets de forme',
+  heldItem: 'Objets tenus',
   chest: 'Coffres',
   quest: 'Objets de quête',
+  artifact: 'Artefacts',
   misc: 'Divers',
 };
 

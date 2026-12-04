@@ -25,11 +25,13 @@ export const ORIGIN_LABELS: Record<PokemonDto['origin'], string> = {
   egg: 'Éclos',
   quest: 'Récompense de quête',
   fossil: 'Fossile restauré',
+  summon: 'Invoqué',
   admin: 'Lot de test',
 };
 
 /** Taille fixe : l'en-tête et ses ‹ › restent au même endroit d'une fiche à l'autre. */
-export const PC_SHEET_CLASS = 'flex h-[min(64rem,calc(100dvh-2rem))] flex-col overflow-hidden p-0';
+export const PC_SHEET_CLASS =
+  'flex h-[min(64rem,calc(100dvh-2rem))] flex-col overflow-hidden p-0 max-sm:h-dvh';
 
 /** Pastille du bandeau de la fiche (numéro, niveau, PE). */
 export const HUD_PILL =
@@ -41,6 +43,7 @@ const SHEET_ACTIVITY_LABELS: Record<PokemonActivity, string> = {
   daycare: 'À la pension',
   dungeon: 'En donjon',
   assistant: 'Assistant',
+  underground: 'Dans les souterrains',
 };
 
 const STATUS_TONES = {

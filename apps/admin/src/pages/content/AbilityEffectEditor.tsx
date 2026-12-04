@@ -74,6 +74,10 @@ const EFFECT_HELP: Record<AbilityEffectType, string> = {
     'Donjon : tant qu’il est sur le terrain, le Pokémon en face perd son talent et les bonus d’équipe reçus (Gaz Inhibiteur). Seulement utile si les talents des adversaires sont activés (Équilibrage).',
   weatherImmunity:
     'Donjon : insensible aux dégâts de la tempête de sable et de la grêle (Envelocape).',
+  heldItemType:
+    'Au PC : tenant une Plaque (objet à l’effet « Changement de type »), le Pokémon prend son type et passe dans la forme de son espèce de ce type (Arceus Feu), attaque comprise ; il retrouve sa forme normale quand on la lui reprend (Multi-Type). Sans conditions.',
+  keepDigOnRecall:
+    'Souterrains : rappelée avant la fin, la fouille rapporte ce que l’équipe a trouvé jusque-là au lieu de rien (Roc Solide). Un seul membre qui l’a suffit ; figé au départ de la fouille.',
 };
 
 /** Choix multiple parmi des valeurs (météos, statuts). */
@@ -169,6 +173,8 @@ function newEffect(type: AbilityEffectType): AbilityEffect {
     case 'critImmunity':
     case 'copyZoneAffinity':
     case 'suppressAbility':
+    case 'heldItemType':
+    case 'keepDigOnRecall':
       return { type, conditions: [] };
   }
 }
@@ -300,22 +306,24 @@ function EffectRow({ effect, errors, path, editable, onChange, onRemove }: Effec
         />
       </div>
 
-      <ConditionsEditor
-        conditions={effect.conditions}
-        errors={errors}
-        path={`${path}.conditions`}
-        editable={editable}
-        instantAllowed={
-          effect.type !== 'modifier'
-            ? NO_CONDITIONS
-            : effect.param === 'damageDealt' || effect.param === 'damageTaken'
-              ? DUNGEON_ONLY_CONDITIONS
-              : STATE_STAT_PARAMS.has(effect.param)
-                ? STATE_CONDITION_TYPES
-                : NO_CONDITIONS
-        }
-        onChange={(conditions) => onChange({ ...effect, conditions })}
-      />
+      {effect.type !== 'heldItemType' && (
+        <ConditionsEditor
+          conditions={effect.conditions}
+          errors={errors}
+          path={`${path}.conditions`}
+          editable={editable}
+          instantAllowed={
+            effect.type !== 'modifier'
+              ? NO_CONDITIONS
+              : effect.param === 'damageDealt' || effect.param === 'damageTaken'
+                ? DUNGEON_ONLY_CONDITIONS
+                : STATE_STAT_PARAMS.has(effect.param)
+                  ? STATE_CONDITION_TYPES
+                  : NO_CONDITIONS
+          }
+          onChange={(conditions) => onChange({ ...effect, conditions })}
+        />
+      )}
     </div>
   );
 }

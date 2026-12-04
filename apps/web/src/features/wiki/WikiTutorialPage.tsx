@@ -166,8 +166,12 @@ function NextSteps() {
             gagnent de l’expérience pendant leur séjour.
           </li>
           <li>
-            <Go href="#museum">Musée</Go> : les fossiles trouvés en expédition y redeviennent des
-            Pokémon.
+            <Go href="#laboratory">Laboratoire</Go> : les fossiles trouvés en expédition ou dans les
+            souterrains y redeviennent des Pokémon.
+          </li>
+          <li>
+            <Go href="#museum">Musée</Go> : expose un exemplaire de chaque objet ; chaque page
+            remplie augmente pour toujours l’argent gagné en combat.
           </li>
           <li>
             <Go href="#teams">Équipe Pkmn</Go> : enregistre tes équipes pour les relancer en un

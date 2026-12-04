@@ -1,17 +1,23 @@
 import { describe, expect, it } from 'vitest';
+import { tabUnlock } from '@poke/content';
 import { seedContent } from '@poke/content/seed';
 import { createGameContext } from './context';
 import {
   chestCandidates,
   drawGuildQuests,
+  guildActiveSince,
   guildDay,
+  guildDrawMembers,
   guildMessagesPurgeBefore,
   guildMessageWaitSeconds,
   guildObjectiveAmount,
+  guildQuestsToUnlock,
   guildQuestTarget,
   guildWeek,
+  isGuildQuestAvailable,
   openGuildChests,
 } from './guilds';
+import type { GuildDrawMembers } from './guilds';
 import type { PlayerProgress } from './progress';
 
 const ctx = createGameContext({ versionId: 1, ...seedContent });
@@ -20,6 +26,15 @@ const beginner: PlayerProgress = {
   defeatedTrainerIds: new Set(),
   eggsHatched: 0,
 };
+/**
+ * Guilde de `count` membres, dont `active` actifs (tous par défaut) ; `unlocked` : membres actifs
+ * qui remplissent chaque condition.
+ */
+const members = (
+  count: number,
+  unlocked: GuildDrawMembers['unlocked'] = {},
+  active = count,
+): GuildDrawMembers => ({ count, active, unlocked });
 
 describe('semaine de guilde', () => {
   it('commence le lundi à minuit, heure de Paris (hiver)', () => {
@@ -55,21 +70,69 @@ describe('semaine de guilde', () => {
 
 describe('quêtes de guilde', () => {
   it('tire deux quêtes faciles et une difficile, toujours les mêmes pour une guilde et une période', () => {
-    const draws = drawGuildQuests(ctx, 'guilde-a', 'weekly', '2026-10-26', 4);
+    const draws = drawGuildQuests(ctx, 'guilde-a', 'weekly', '2026-10-26', members(4));
     expect(draws.map((d) => d.difficulty)).toEqual(['easy', 'easy', 'hard']);
     expect(draws.map((d) => d.rarity)).toEqual(['silver', 'silver', 'gold']);
     expect(new Set(draws.map((d) => d.questId)).size).toBe(3);
     expect(draws.map((d) => d.slot)).toEqual([0, 1, 2]);
-    expect(drawGuildQuests(ctx, 'guilde-a', 'weekly', '2026-10-26', 4)).toEqual(draws);
-    const daily = drawGuildQuests(ctx, 'guilde-a', 'daily', '2026-10-26', 4);
+    expect(drawGuildQuests(ctx, 'guilde-a', 'weekly', '2026-10-26', members(4))).toEqual(draws);
+    const daily = drawGuildQuests(ctx, 'guilde-a', 'daily', '2026-10-26', members(4));
     expect(daily.map((d) => d.rarity)).toEqual(['bronze', 'bronze', 'silver']);
     expect(daily.every((d) => d.period === 'daily')).toBe(true);
     const other = Array.from({ length: 10 }, (_, i) =>
-      drawGuildQuests(ctx, `guilde-${i}`, 'weekly', '2026-10-26', 4)
+      drawGuildQuests(ctx, `guilde-${i}`, 'weekly', '2026-10-26', members(4))
         .map((d) => d.questId)
         .join(),
     );
     expect(new Set(other).size).toBeGreaterThan(1);
+  });
+
+  it('attend que plusieurs membres actifs remplissent la condition d’une quête de donjons', () => {
+    const dungeons = ctx.guildQuests.find((q) => q.objective.type === 'dungeonsWon')!;
+    expect(dungeons.unlock).toEqual(tabUnlock(ctx.content.balance, 'dungeons'));
+    expect(ctx.balance.guilds.questUnlockedMembers).toBe(2);
+    expect(isGuildQuestAvailable(ctx, dungeons, members(5))).toBe(false);
+    expect(isGuildQuestAvailable(ctx, dungeons, members(5, { [dungeons.id]: 1 }))).toBe(false);
+    expect(isGuildQuestAvailable(ctx, dungeons, members(5, { [dungeons.id]: 2 }))).toBe(true);
+    // Une guilde d'un seul membre n'attend que lui.
+    expect(isGuildQuestAvailable(ctx, dungeons, members(1, { [dungeons.id]: 1 }))).toBe(true);
+    // Les inactifs ne comptent pas : un seul membre actif sur deux suffit, s'il a les Donjons.
+    expect(isGuildQuestAvailable(ctx, dungeons, members(2, { [dungeons.id]: 1 }, 1))).toBe(true);
+    expect(isGuildQuestAvailable(ctx, dungeons, members(2, {}, 1))).toBe(false);
+    expect(isGuildQuestAvailable(ctx, dungeons, members(2, {}, 0))).toBe(false);
+    // Les quêtes sans condition n'attendent personne.
+    const battles = ctx.guildQuests.find((q) => q.objective.type === 'battlesWon')!;
+    expect(battles.unlock).toEqual({ type: 'always' });
+    expect(isGuildQuestAvailable(ctx, battles, members(5))).toBe(true);
+
+    const drawn = (m: GuildDrawMembers) =>
+      Array.from({ length: 40 }, (_, i) =>
+        drawGuildQuests(ctx, `guilde-${i}`, 'weekly', '2026-10-26', m).map((d) => d.questId),
+      ).flat();
+    expect(drawn(members(5, { [dungeons.id]: 1 }))).not.toContain(dungeons.id);
+    expect(drawn(members(5, { [dungeons.id]: 2 }))).toContain(dungeons.id);
+  });
+
+  it('compte les membres actifs qui remplissent la condition de chaque quête à débloquer', () => {
+    expect(guildQuestsToUnlock(ctx).map((q) => q.id)).toEqual(['eclosions', 'donjons']);
+    const kalosChampion: PlayerProgress = {
+      ...beginner,
+      defeatedTrainerIds: new Set(
+        ctx.trainers.filter((t) => t.badge && t.regionId === 'kalos').map((t) => t.id),
+      ),
+    };
+    expect(guildDrawMembers(ctx, 5, [beginner, kalosChampion, beginner])).toEqual({
+      count: 5,
+      active: 3,
+      unlocked: { eclosions: 0, donjons: 1 }, // les badges de Kalos seuls n'ouvrent pas la Pension
+    });
+  });
+
+  it('compte comme actif un membre venu ces 7 derniers jours', () => {
+    expect(ctx.balance.guilds.questActiveDays).toBe(7);
+    expect(guildActiveSince(ctx, new Date('2026-11-30T12:00:00Z'))).toEqual(
+      new Date('2026-11-23T12:00:00Z'),
+    );
   });
 
   it('adapte l’objectif de la période au nombre de membres', () => {
@@ -85,8 +148,10 @@ describe('quêtes de guilde', () => {
       ...seedContent,
       guildQuests: seedContent.guildQuests.map((q) => ({ ...q, daily: null })),
     });
-    expect(drawGuildQuests(weeklyOnly, 'guilde-a', 'daily', '2026-10-26', 4)).toEqual([]);
-    expect(drawGuildQuests(weeklyOnly, 'guilde-a', 'weekly', '2026-10-26', 4)).toHaveLength(3);
+    expect(drawGuildQuests(weeklyOnly, 'guilde-a', 'daily', '2026-10-26', members(4))).toEqual([]);
+    expect(
+      drawGuildQuests(weeklyOnly, 'guilde-a', 'weekly', '2026-10-26', members(4)),
+    ).toHaveLength(3);
   });
 
   it('compte les actions selon l’objectif', () => {

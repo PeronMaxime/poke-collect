@@ -1,6 +1,7 @@
 /**
  * Modération dans l'admin (routes `/api/admin/moderation/*`) : suspension et renommage d'un
- * joueur, guildes et leur discussion. Chaque action recharge ce qu'elle change et le journal.
+ * joueur, guildes et leur discussion, signalements des joueurs. Chaque action recharge ce qu'elle
+ * change et le journal.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
@@ -8,7 +9,9 @@ import type {
   ModerateGuildInput,
   ModerationGuildDetailResponse,
   ModerationGuildDto,
+  ModerationReportsResponse,
   SuspendAccountInput,
+  UpdateReportInput,
 } from '@poke/shared';
 import { ApiError, api } from './api';
 import { errorMessage } from './content';
@@ -107,4 +110,36 @@ export function useModerationGuild(guildId: string) {
     onSuccess: refresh,
   });
   return { detail, update, deleteMessage };
+}
+
+/** Signalements à traiter (`open`) ou déjà traités (`closed`), avec le nombre à traiter. */
+export const useModerationReports = (status: 'open' | 'closed') =>
+  useQuery({
+    queryKey: ['moderation-reports', status],
+    queryFn: () => api<ModerationReportsResponse>(`/api/admin/moderation/reports?status=${status}`),
+  });
+
+/**
+ * Traiter, classer ou rouvrir un signalement ; supprimer le message signalé (route de la
+ * modération des guildes). Rechargent les signalements et le journal.
+ */
+export function useReportActions() {
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    Promise.all(
+      [['moderation-reports'], ['moderation-guild'], ['audit-log']].map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey }),
+      ),
+    );
+  const update = useMutation({
+    mutationFn: ({ id, ...input }: UpdateReportInput & { id: string }) =>
+      api<void>(`/api/admin/moderation/reports/${id}`, { method: 'PATCH', json: input }),
+    onSuccess: refresh,
+  });
+  const deleteMessage = useMutation({
+    mutationFn: ({ guildId, messageId }: { guildId: string; messageId: string }) =>
+      api<void>(`${guildUrl(guildId)}/messages/${messageId}`, { method: 'DELETE' }),
+    onSuccess: refresh,
+  });
+  return { update, deleteMessage };
 }

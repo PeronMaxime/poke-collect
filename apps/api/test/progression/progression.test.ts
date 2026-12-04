@@ -173,7 +173,7 @@ describe('emplacements et collections', () => {
     expect(res.body).toEqual({
       claims: [],
       slots: { expeditions: 2, daycare: 1 },
-      facilities: { expedition: 2, daycare: 1, incubator: 6, museum: 2, farm: 9, center: 6 },
+      facilities: { expedition: 2, daycare: 1, incubator: 6, laboratory: 2, farm: 9, center: 6 },
       bonuses: { capture: 1, xp: 1, money: 1, shiny: 1 },
     });
   });
@@ -324,7 +324,7 @@ describe('complétion des expéditions', () => {
       '/api/trainer-card',
       '/api/expeditions',
       '/api/daycare',
-      '/api/museum',
+      '/api/laboratory',
       '/api/farm',
     ];
     const results = await Promise.all(urls.map((url) => call<unknown>('GET', url)));

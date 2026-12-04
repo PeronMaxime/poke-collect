@@ -14,6 +14,9 @@ export const wikiPokemonLink = (speciesId: number, formId: number | null = null)
 /** Fiche d'un talent dans le wiki : `#wiki/talents/<id>`. */
 export const wikiAbilityLink = (abilityId: string) => wikiLink('talents', abilityId);
 
+/** Fiche d'un objet dans le wiki : `#wiki/objets/<id>`. */
+export const wikiItemLink = (itemId: string) => wikiLink('objets', itemId);
+
 /** Pokémon du wiki : une espèce (formId null) ou l'une de ses formes du Pokédex. */
 export interface WikiEntry {
   speciesId: number;

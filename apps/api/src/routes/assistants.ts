@@ -19,19 +19,19 @@ const slotParams = z.object({
   slot: z.coerce.number().int().min(0).max(999),
 });
 
-/** Assistants des pensions, des couveuses, des places du Musée, des Centres Pokémon et de la ferme. */
+/** Assistants des pensions, des couveuses, des places du Laboratoire, des Centres Pokémon et de la ferme. */
 export async function assistantRoutes(
   app: FastifyInstance,
   { db, content, hooks, now }: RouteDeps,
 ) {
   app.addHook('preHandler', hooks.requireUser);
 
-  /** Postes ouverts au joueur : pensions, couveuses, places du Musée, Centres Pokémon, ferme. */
+  /** Postes ouverts au joueur : pensions, couveuses, places du Laboratoire, Centres Pokémon, ferme. */
   async function slotCount(userId: string, post: AssistantPost): Promise<number> {
     const ctx = await content.get();
     switch (post) {
       case 'daycare':
-      case 'museum':
+      case 'laboratory':
         return playerFacilityPlaces(db, ctx, userId, post);
       case 'incubator':
         return assistantSlotCount(post, await playerFacilityPlaces(db, ctx, userId, 'incubator'));

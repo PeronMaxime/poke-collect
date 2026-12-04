@@ -2,8 +2,12 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import type { ReactNode } from 'react';
 import type { GameContext } from '@poke/game-core';
 import { PokemonSprite } from '../../components/ui';
+import { itemIcon } from '../../lib/labels';
 import { wikiAbilities, wikiEntries, wikiLink } from './wiki';
+import { useWikiItems } from './wikiItems';
 import { WikiAbilitiesPage } from './WikiAbilitiesPage';
+import { DEFAULT_ITEM_FILTERS, WikiItemsPage } from './WikiItemsPage';
+import type { ItemFilters } from './WikiItemsPage';
 import { DEFAULT_POKEMON_FILTERS, WikiPokemonPage } from './WikiPokemonPage';
 import type { PokemonFilters } from './WikiPokemonPage';
 import { WikiTutorialPage } from './WikiTutorialPage';
@@ -20,26 +24,31 @@ function useWikiPath(): string[] {
   return hash.slice(1).split('/').slice(1).filter(Boolean).map(decodeURIComponent);
 }
 
-/** Wiki : accueil (cartes des sous-pages), Pokémon et leurs fiches, talents, tutoriel. */
+/** Pages de liste dont on retrouve la position en revenant d'une fiche. */
+const LIST_VIEWS = new Set(['pokemon/', 'objets/']);
+
+/** Wiki : accueil (cartes des sous-pages), Pokémon et leurs fiches, talents, objets, tutoriel. */
 export function WikiPage({ ctx }: { ctx: GameContext }) {
   const [section, ...rest] = useWikiPath();
   // Filtres de la liste des Pokémon, conservés quand on ouvre une fiche puis qu'on revient.
   const [filters, setFilters] = useState<PokemonFilters>(DEFAULT_POKEMON_FILTERS);
+  const [itemFilters, setItemFilters] = useState<ItemFilters>(DEFAULT_ITEM_FILTERS);
   const view = `${section ?? ''}/${rest.join('/')}`;
-  const listScroll = useRef(0);
+  // Position de chaque liste (Pokémon, objets), retrouvée en revenant d'une fiche.
+  const listScroll = useRef(new Map<string, number>());
   const previousView = useRef(view);
 
   useEffect(() => {
     const previous = previousView.current;
     previousView.current = view;
     if (previous === view) return;
-    // Retour à la liste des Pokémon : on retrouve sa position ; ailleurs, haut de page.
-    window.scrollTo(0, view === 'pokemon/' ? listScroll.current : 0);
+    // Retour à une liste : on retrouve sa position ; ailleurs, haut de page.
+    window.scrollTo(0, listScroll.current.get(view) ?? 0);
   }, [view]);
 
   useEffect(() => {
-    if (view !== 'pokemon/') return;
-    const onScroll = () => (listScroll.current = window.scrollY);
+    if (!LIST_VIEWS.has(view)) return;
+    const onScroll = () => listScroll.current.set(view, window.scrollY);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [view]);
@@ -57,6 +66,16 @@ export function WikiPage({ ctx }: { ctx: GameContext }) {
     );
   }
   if (section === 'talents') return <WikiAbilitiesPage ctx={ctx} selected={rest[0] ?? null} />;
+  if (section === 'objets') {
+    return (
+      <WikiItemsPage
+        ctx={ctx}
+        selected={rest[0] ?? null}
+        filters={itemFilters}
+        onFiltersChange={setItemFilters}
+      />
+    );
+  }
   if (section === 'tutoriel') return <WikiTutorialPage ctx={ctx} />;
   return <WikiHome ctx={ctx} />;
 }
@@ -64,6 +83,7 @@ export function WikiPage({ ctx }: { ctx: GameContext }) {
 function WikiHome({ ctx }: { ctx: GameContext }) {
   const pokemonCount = useMemo(() => wikiEntries(ctx).length, [ctx]);
   const abilityCount = useMemo(() => wikiAbilities(ctx).length, [ctx]);
+  const itemCount = useWikiItems(ctx).length;
   const regions = ctx.regions.map((r) => r.name).join(', ');
   const starters = ctx.regions[0]?.starterSpeciesIds ?? [];
 
@@ -72,8 +92,8 @@ function WikiHome({ ctx }: { ctx: GameContext }) {
       <div className="card p-5">
         <h2 className="text-xl font-bold">Wiki</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Un guide pour bien débuter, puis tout ce qu’il faut savoir sur les Pokémon et les talents
-          des régions disponibles ({regions}).
+          Un guide pour bien débuter, puis tout ce qu’il faut savoir sur les Pokémon, les talents et
+          les objets des régions disponibles ({regions}).
         </p>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -103,6 +123,19 @@ function WikiHome({ ctx }: { ctx: GameContext }) {
           subtitle={`${abilityCount} talents`}
           text="L’effet de chaque talent dans le jeu, et les Pokémon qui peuvent l’avoir."
           visual={<span className="text-5xl text-violet-500">✦</span>}
+        />
+        <WikiCard
+          href={wikiLink('objets')}
+          title="Objets"
+          subtitle={`${itemCount} objets`}
+          text="L’utilité de chaque objet, son prix d’achat et de revente, qui peut le tenir et où le trouver."
+          visual={
+            <img
+              src={itemIcon(ctx, 'poke-ball')}
+              alt=""
+              className="h-16 w-16 [image-rendering:pixelated]"
+            />
+          }
         />
       </div>
     </div>

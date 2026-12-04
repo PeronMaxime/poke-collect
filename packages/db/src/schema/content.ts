@@ -143,6 +143,7 @@ export const items = pgTable(
     rarity: text('rarity').notNull(),
     sellPrice: integer('sell_price'),
     effects: jsonb('effects').$type<ItemEffect[]>().notNull(),
+    museum: boolean('museum').notNull().default(true),
   },
   (t) => [primaryKey({ columns: [t.contentVersionId, t.id] })],
 );
@@ -338,6 +339,8 @@ export const guildQuests = pgTable(
     objective: jsonb('objective').$type<GuildObjective>().notNull(),
     daily: jsonb('daily').$type<GuildQuestGoal | null>(),
     weekly: jsonb('weekly').$type<GuildQuestGoal | null>(),
+    /** Condition que des membres actifs doivent remplir pour que la quête soit tirée. */
+    unlock: jsonb('unlock').$type<UnlockCondition>().notNull().default({ type: 'always' }),
     enabled: boolean('enabled').notNull().default(true),
   },
   (t) => [primaryKey({ columns: [t.contentVersionId, t.id] })],

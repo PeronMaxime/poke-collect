@@ -139,6 +139,8 @@ export const ABILITY_EFFECT_LABELS: Record<AbilityEffectType, string> = {
   weatherImmunity: 'Insensible à la météo',
   copyZoneAffinity: 'Copie l’affinité de la zone',
   suppressAbility: 'Neutralise le talent adverse',
+  heldItemType: 'Type de la Plaque tenue',
+  keepDigOnRecall: 'Fouille gardée au rappel',
 };
 
 const signed = (n: number, unit: string) =>
@@ -175,6 +177,12 @@ export function abilityEffectText(effect: AbilityEffect): string {
       break;
     case 'critImmunity':
       text = 'Ne subit jamais de coup critique';
+      break;
+    case 'heldItemType':
+      text = 'Prend le type de la Plaque qu’il tient, et son attaque avec';
+      break;
+    case 'keepDigOnRecall':
+      text = 'Rappelée avant la fin, la fouille rapporte ce qu’elle a déjà trouvé';
       break;
     case 'regenerator':
       text = `Récupère ${percentOf(effect.fraction)} de ses PV quand il est rappelé`;

@@ -3,6 +3,7 @@ import { raritySchema, slugSchema } from './common';
 import type { Rarity } from './common';
 import { formIdSchema, imageSchema, nameSchema, probabilitySchema } from './internal';
 import type { BagSettings } from './menu';
+import { legendaryBattleSchema } from './quests';
 import type { ShopEntry } from './shop';
 
 /**
@@ -23,9 +24,13 @@ export const ITEM_CATEGORIES = [
   'megaStone',
   /** Objet de forme : tenu au PC, il change la forme d'un Pokémon (Orbe Bleu, Météorites…). */
   'formItem',
+  /** Objet tenu à bonus (effet `heldBonus`) : Charbon, Œuf Chance… améliorable par niveaux. */
+  'heldItem',
   'chest',
   /** Objet de quête : trouvé seulement pendant l'étape qui le demande, ni vendu ni utilisé. */
   'quest',
+  /** Artefact : trésor des souterrains, à vendre ou à déposer dans sa collection. */
+  'artifact',
   'misc',
 ] as const;
 
@@ -50,8 +55,10 @@ export const DEFAULT_BAG_SECTION_TITLES: Record<BagSectionId, string> = {
   fossil: 'Fossiles',
   megaStone: 'Méga-Gemmes',
   formItem: 'Objets de forme',
+  heldItem: 'Objets tenus',
   chest: 'Coffres de guilde',
   quest: 'Objets de quête',
+  artifact: 'Artefacts',
   misc: 'Divers',
   eggs: 'Œufs',
   candies: 'Bonbons de lignée',
@@ -65,10 +72,10 @@ export interface BagTab {
 
 /** Rangement du Sac par défaut (sans réglage dans l'admin). */
 export const DEFAULT_BAG_TABS: BagTab[] = [
-  { title: 'Combat', sections: ['ball', 'heal', 'berry'] },
+  { title: 'Combat', sections: ['ball', 'heal', 'berry', 'heldItem'] },
   { title: 'Évolution', sections: ['evolution', 'training', 'megaStone', 'formItem', 'candies'] },
   { title: 'Élevage', sections: ['breeding', 'eggs'] },
-  { title: 'Trésors', sections: ['endgame', 'fossil', 'chest', 'quest', 'misc'] },
+  { title: 'Trésors', sections: ['endgame', 'artifact', 'fossil', 'chest', 'quest', 'misc'] },
 ];
 
 /**
@@ -118,6 +125,28 @@ export const CHEST_RARITY_LABELS: Record<ChestRarity, string> = {
   gold: 'Or',
 };
 
+/**
+ * Bonus d'un objet tenu (effet `heldBonus`) : dégâts d'un type d'attaque, des attaques physiques,
+ * spéciales ou super efficaces, Vitesse et chance de critique (combats en temps réel), XP, argent
+ * des combats et gains de bonheur.
+ */
+export const HELD_BONUS_KINDS = [
+  'typeDamage',
+  'physicalDamage',
+  'specialDamage',
+  'superEffectiveDamage',
+  'speed',
+  'critChance',
+  'xp',
+  'money',
+  'happiness',
+  'hpRegen',
+] as const;
+
+export const heldBonusKindSchema = z.enum(HELD_BONUS_KINDS);
+
+export type HeldBonusKind = z.infer<typeof heldBonusKindSchema>;
+
 /** Effets d'objets : briques génériques paramétrées dans l'admin. */
 export const itemEffectSchema = z.discriminatedUnion('type', [
   /**
@@ -147,7 +176,7 @@ export const itemEffectSchema = z.discriminatedUnion('type', [
    */
   z.object({ type: z.literal('abilityChange'), hidden: z.boolean() }),
   /**
-   * Déposé au Musée : redonne vie à un Pokémon (Fossile Nautile → Amonita) après `minutes`.
+   * Déposé au Laboratoire : redonne vie à un Pokémon (Fossile Nautile → Amonita) après `minutes`.
    * Consommé au dépôt.
    */
   z.object({
@@ -205,6 +234,42 @@ export const itemEffectSchema = z.discriminatedUnion('type', [
    * sac. Le prix de l'article est multiplié par `priceGrowth` à chaque achat.
    */
   z.object({ type: z.literal('farmPlot'), priceGrowth: z.number().min(1).max(10) }),
+  /**
+   * Objet tenu à bonus : donné à un Pokémon au PC (un par Pokémon, en plus d'une Méga-Gemme), il
+   * apporte `percent` % au niveau maximal (`balance.heldItems`), une part égale par niveau.
+   * `critChance` : points ajoutés à la chance de coup critique ; `happiness` : +200 = gains × 3.
+   * `attackType` : type des attaques renforcées, pour `typeDamage` seulement ; seul un Pokémon de
+   * ce type peut alors tenir l'objet (`canHoldItem`). `hpRegen` (Restes) : `percent` % de ses PV
+   * max rendus au porteur actif toutes les `intervalSeconds` secondes du combat (champ propre à ce
+   * bonus).
+   */
+  z.object({
+    type: z.literal('heldBonus'),
+    bonus: heldBonusKindSchema,
+    attackType: z.string().min(1).optional(),
+    percent: z.number().min(0).max(1000),
+    intervalSeconds: z.number().min(1).max(60).optional(),
+  }),
+  /**
+   * Plaque : objet à bonus (l'objet a aussi l'effet `heldBonus`) que seule une espèce dont un
+   * talent a la brique `heldItemType` peut tenir (Arceus, `canHoldItem`) ; avec ce talent, le
+   * porteur prend le type `pokemonType` (Multi-Type).
+   */
+  z.object({ type: z.literal('typeChange'), pokemonType: z.string().min(1) }),
+  /**
+   * Invocation (Clé de Voûte → Spiritomb) : utilisé depuis le sac, l'objet est consommé et le
+   * Pokémon apparaît pour un combat réglé comme un combat légendaire (`battle`), sans délai ni
+   * Pokédex régional imposé. Vaincu, il se capture d'une seule Ball ; capturé, il arrive au niveau
+   * du combat avec au moins `perfectIvs` IV à 31.
+   */
+  z.object({
+    type: z.literal('summon'),
+    speciesId: z.int().positive(),
+    formId: formIdSchema,
+    level: z.int().min(1).max(100),
+    perfectIvs: z.int().min(0).max(6),
+    battle: legendaryBattleSchema,
+  }),
 ]);
 
 export type ItemEffect = z.infer<typeof itemEffectSchema>;
@@ -223,9 +288,23 @@ export const itemSchema = z.object({
   /** Prix de revente unitaire à la boutique, en Poké Dollars ; null = invendable. */
   sellPrice: z.int().min(0).max(100_000_000).nullable(),
   effects: z.array(itemEffectSchema),
+  /**
+   * Exposable au Musée (si sa catégorie y a une page) ; false pour un objet qui n'agit que dans le
+   * sac (Charme Chroma). Absent des contenus d'avant le Musée : exposable.
+   */
+  museum: z.boolean().default(true),
 });
 
 export type Item = z.infer<typeof itemSchema>;
+
+/** Objet tel qu'on l'écrit (contenu de test) : `museum` facultatif, exposable par défaut. */
+export type ItemInput = Omit<Item, 'museum'> & { museum?: boolean };
+
+/** Objet complet : `museum` à sa valeur par défaut s'il manque. */
+export const withItemDefaults = (item: ItemInput): Item => ({
+  ...item,
+  museum: item.museum ?? true,
+});
 
 /** Prix de revente par défaut d'un objet absent de la boutique ; null = invendable. */
 export const DEFAULT_SELL_PRICES: Record<Rarity, number | null> = {

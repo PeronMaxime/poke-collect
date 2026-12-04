@@ -1,4 +1,4 @@
-import type { Item, Quest, Trainer } from '../schemas';
+import type { ItemInput, Quest, Trainer } from '../schemas';
 import {
   catchOf,
   completed,
@@ -27,7 +27,7 @@ const formItem = (
   description: string,
   formId: number,
   sprite: string | null = null,
-): Item => ({
+): ItemInput => ({
   id,
   name,
   description,
@@ -39,7 +39,7 @@ const formItem = (
 });
 
 /** Objets de forme : un par forme, gagné en récompense de sa quête. */
-export const formItems: Item[] = [
+export const formItems: ItemInput[] = [
   formItem(
     'blue-orb',
     'Orbe Bleu',
@@ -78,7 +78,7 @@ export const formItems: Item[] = [
 // --- Objets de quête ----------------------------------------------------------------------------
 
 /** Objets de quête des quêtes de formes, rendus quand on réclame la quête. */
-export const formQuestItems: Item[] = [
+export const formQuestItems: ItemInput[] = [
   questItem(
     'parchemin-des-abysses',
     'Parchemin des abysses',

@@ -12,6 +12,7 @@ import {
   questItemsFound,
   questItemsGained,
   questItemsHandedIn,
+  questPokemonLevel,
   questStatus,
   questStepsDone,
 } from './quest';
@@ -276,14 +277,22 @@ describe('récompenses de quête', () => {
       const p = generateQuestPokemon(
         ctx,
         createRng(seed),
-        { ...quest('mewtwo').rewards.pokemon[0]!, level: 70, perfectIvs: 3 },
+        { ...quest('mewtwo').rewards.pokemon[0]!, perfectIvs: 3 },
         0,
       );
       expect(p.speciesId).toBe(150);
-      expect(p.level).toBe(70);
       expect(p.isShiny).toBe(false);
       expect(Object.values(p.ivs).filter((iv) => iv === MAX_IV).length).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it('capture le légendaire au niveau de son combat, un fuyard au niveau de la récompense', () => {
+    const base = quest('mewtwo').rewards.pokemon[0]!;
+    const fought = { ...base, level: 50, battle: { ...base.battle, level: 70 }, roaming: null };
+    expect(questPokemonLevel(fought)).toBe(70);
+    expect(generateQuestPokemon(ctx, createRng(1), fought, 0).level).toBe(70);
+    expect(questPokemonLevel({ ...fought, battle: { ...base.battle, level: null } })).toBe(50);
+    expect(questPokemonLevel({ ...fought, roaming: 5 })).toBe(50);
   });
 
   it('compte les emplacements des quêtes réclamées', () => {

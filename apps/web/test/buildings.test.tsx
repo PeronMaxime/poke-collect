@@ -4,7 +4,7 @@ import { newPlayer, renderGame } from './game';
 
 /**
  * Bâtiments d'un joueur tout neuf, après le découpage de leurs écrans : chaque morceau (champs,
- * places du Musée, pension, couveuse, œufs du sac) est bien affiché, avec ses actions grisées
+ * places du Laboratoire, pension, couveuse, œufs du sac) est bien affiché, avec ses actions grisées
  * tant qu'il n'y a rien à planter, à déposer ou à faire éclore.
  */
 describe('bâtiments', () => {
@@ -23,8 +23,8 @@ describe('bâtiments', () => {
     for (const p of plots) expect((p as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('Musée : deux places libres et aucun fossile', async () => {
-    renderGame('#museum');
+  it('Laboratoire : deux places libres et aucun fossile', async () => {
+    renderGame('#laboratory');
     expect(await screen.findByText('Tes fossiles')).toBeTruthy();
     const main = screen.getByRole('main');
     expect(within(main).getAllByText('Place libre')).toHaveLength(2);

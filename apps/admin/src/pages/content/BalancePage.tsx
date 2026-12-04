@@ -141,6 +141,8 @@ function BalanceForm({ working }: { working: WorkingVersion }) {
 
       <EvolutionSection m={m} />
 
+      <HeldItemsSection m={m} />
+
       <Section title="Élevage et pensions">
         <p className="text-xs text-slate-500">
           Les objets tenus en pension (Nœud Destin, Pierre Stase…) se règlent dans Objets, via leurs
@@ -576,6 +578,60 @@ function XpSection({ m }: { m: BalanceFormModel }) {
   );
 }
 
+/**
+ * Objets tenus à bonus : exemplaires au niveau 1 consommés par amélioration, d'où le nombre de
+ * niveaux et le total pour le niveau maximal.
+ */
+function HeldItemsSection({ m }: { m: BalanceFormModel }) {
+  const { b, disabled, set, err } = m;
+  const costs = b.heldItems.upgradeCosts;
+  const setCosts = set('heldItems')('upgradeCosts');
+  const total = 1 + costs.reduce((a, c) => a + c, 0);
+  return (
+    <Section title="Objets tenus">
+      <p className="text-xs text-slate-500">
+        L’objet trouvé est au niveau 1. Chaque amélioration consomme des exemplaires identiques au
+        niveau 1 ; le bonus d’un objet (réglé dans Objets, effet « Objet tenu à bonus ») en donne
+        une part égale par niveau. Ici : {costs.length + 1} niveaux, {total} exemplaires en tout
+        pour le niveau maximal.
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        {costs.map((cost, i) => (
+          <Field
+            key={i}
+            label={`Niveau ${i + 1} → ${i + 2}`}
+            error={err(`heldItems.upgradeCosts.${i}`)}
+          >
+            <NumberInput
+              className="w-24"
+              value={cost}
+              min={1}
+              max={999}
+              unit="ex."
+              disabled={disabled}
+              onChange={(v) => setCosts(costs.map((c, j) => (j === i ? v : c)))}
+            />
+          </Field>
+        ))}
+        {!disabled && costs.length < 19 && (
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => setCosts([...costs, costs.at(-1) ?? 1])}
+          >
+            + Niveau
+          </button>
+        )}
+        {!disabled && costs.length > 0 && (
+          <button type="button" className="btn-ghost" onClick={() => setCosts(costs.slice(0, -1))}>
+            − Niveau
+          </button>
+        )}
+      </div>
+    </Section>
+  );
+}
+
 /** Évolutions : objet qui remplace l'échange, heures du jour et de la nuit. */
 function EvolutionSection({ m }: { m: BalanceFormModel }) {
   const { working, b, disabled, set, err } = m;
@@ -734,7 +790,7 @@ function EggFields({ m }: { m: BalanceFormModel }) {
   );
 }
 
-/** Niveau à l'éclosion, places de départ des pensions, du Musée et du Centre, durée des soins. */
+/** Niveau à l'éclosion, places de départ des pensions, du Laboratoire et du Centre, durée des soins. */
 function DaycareFields({ m }: { m: BalanceFormModel }) {
   const { b, disabled, set, err } = m;
   return (
@@ -757,14 +813,14 @@ function DaycareFields({ m }: { m: BalanceFormModel }) {
         />
       </Field>
       <Field
-        label="Places au Musée"
+        label="Places au Laboratoire"
         hint="Fossiles restaurés en même temps (la durée se règle sur chaque fossile, dans Objets)."
-        error={err('museum.slots')}
+        error={err('laboratory.slots')}
       >
         <NumberInput
-          value={b.museum.slots}
+          value={b.laboratory.slots}
           min={1}
-          onChange={set('museum')('slots')}
+          onChange={set('laboratory')('slots')}
           disabled={disabled}
         />
       </Field>
@@ -1154,6 +1210,34 @@ function GuildSettingsSection({
             max={720}
             unit="h"
             onChange={set('rejoinCooldownHours')}
+            disabled={disabled}
+          />
+        </Field>
+        <Field
+          label="Membres pour une quête à débloquer"
+          hint="Une quête qui a une condition de déblocage (Contenu → Guildes) n’est tirée que si ce nombre de membres actifs la remplit ; tous les actifs s’ils sont moins nombreux (les inactifs ne comptent pas)."
+          error={err('questUnlockedMembers')}
+        >
+          <NumberInput
+            value={s.questUnlockedMembers}
+            min={1}
+            max={200}
+            unit="membre(s)"
+            onChange={set('questUnlockedMembers')}
+            disabled={disabled}
+          />
+        </Field>
+        <Field
+          label="Membre actif"
+          hint="Seuls comptent, pour débloquer une quête, les membres venus jouer ces derniers jours."
+          error={err('questActiveDays')}
+        >
+          <NumberInput
+            value={s.questActiveDays}
+            min={1}
+            max={365}
+            unit="jour(s)"
+            onChange={set('questActiveDays')}
             disabled={disabled}
           />
         </Field>

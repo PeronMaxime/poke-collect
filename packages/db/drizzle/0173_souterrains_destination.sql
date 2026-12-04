@@ -1,0 +1,1 @@
+ALTER TABLE "underground_digs" ADD COLUMN "destination_id" text;

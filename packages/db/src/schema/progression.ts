@@ -16,12 +16,13 @@ import { ownerId } from './game-columns';
  * Récompenses réclamées et avancement des quêtes.
  */
 
-export const rewardKind = pgEnum('reward_kind', ['collection', 'completion']);
+export const rewardKind = pgEnum('reward_kind', ['collection', 'completion', 'museum']);
 
 /**
  * Récompenses de progression réclamées (collections, complétions d'expédition
  * par expédition ou région : `complétion:cible`) : une seule fois chacune.
- * Les emplacements et bonus permanents en découlent.
+ * Les emplacements et bonus permanents en découlent. `museum` : page du Musée remplie
+ * (`reward_id` = catégorie d'objets), inscrite au dépôt qui la complète.
  */
 export const rewardClaims = pgTable(
   'reward_claims',
@@ -35,6 +36,20 @@ export const rewardClaims = pgTable(
     claimedAt: timestamp('claimed_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.ownerId, t.kind, t.rewardId] })],
+);
+
+/**
+ * Objets exposés au Musée : un exemplaire de chaque, une fois. L'objet a quitté le sac pour
+ * toujours ; la case reste remplie même si le contenu change.
+ */
+export const itemDeposits = pgTable(
+  'item_deposits',
+  {
+    ownerId: ownerId(),
+    itemId: text('item_id').notNull(),
+    depositedAt: timestamp('deposited_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.ownerId, t.itemId] })],
 );
 
 /**

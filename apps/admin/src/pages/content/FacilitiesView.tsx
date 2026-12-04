@@ -23,7 +23,7 @@ const NO_UNLOCKS: FacilityUnlocks = {
   expedition: [],
   daycare: [],
   incubator: [],
-  museum: [],
+  laboratory: [],
   farm: [],
   center: [],
 };
@@ -35,12 +35,12 @@ const HINTS: Record<FacilityId, string> = {
   daycare:
     'Un palier ajoute des pensions, en plus de celles des récompenses (collections, quêtes, complétions).',
   incubator: `Un palier ajoute des couveuses entières (${ASSISTANT_POST_PLACES.incubator} places et un assistant chacune). Les places au départ fixent aussi le nombre d’œufs en attente dans une pension au maximum.`,
-  museum: 'Un palier ajoute des places de restauration de fossiles (une par assistant).',
+  laboratory: 'Un palier ajoute des places de restauration de fossiles (une par assistant).',
   farm: `Un palier ajoute des parcelles. Un champ en compte ${FARM_PLOTS} au plus : au-delà, elles forment un nouveau champ, avec son arroseur et son assistant de récolte. Les parcelles manquantes d’un champ s’affichent verrouillées.`,
   center: `Un palier ajoute des Centres Pokémon entiers (${ASSISTANT_POST_PLACES.center} places et un assistant chacun).`,
 };
 
-/** Onglet « Bâtiments » : places au départ et paliers de déblocage (expéditions, pensions, couveuses, Musée, ferme, Centres). */
+/** Onglet « Bâtiments » : places au départ et paliers de déblocage (expéditions, pensions, couveuses, Laboratoire, ferme, Centres). */
 export function FacilitiesView() {
   return (
     <WithWorkingVersion>
@@ -55,7 +55,7 @@ interface Draft {
   maxExpeditionSlots: number;
   daycare: BalanceSettings['daycare'];
   maxEggs: number;
-  museumSlots: number;
+  laboratorySlots: number;
   farmPlots: number;
   centerSlots: number;
   unlocks: FacilityUnlocks;
@@ -67,7 +67,7 @@ function draftOf(balance: BalanceSettings): Draft {
     maxExpeditionSlots: balance.expeditions.maxSlots,
     daycare: balance.daycare,
     maxEggs: balance.breeding.maxEggs,
-    museumSlots: balance.museum.slots,
+    laboratorySlots: balance.laboratory.slots,
     farmPlots: balance.farm?.initialPlots ?? FARM_PLOTS,
     centerSlots: balance.center.slots,
     unlocks: { ...NO_UNLOCKS, ...balance.facilityUnlocks },
@@ -99,7 +99,7 @@ function useFacilitiesEditor({ working }: { working: WorkingVersion }) {
       },
       daycare: draft.daycare,
       breeding: { ...balance.breeding, maxEggs: draft.maxEggs },
-      museum: { slots: draft.museumSlots },
+      laboratory: { slots: draft.laboratorySlots },
       center: { ...balance.center, slots: draft.centerSlots },
       // Absents tant qu'ils gardent leur valeur par défaut.
       farm:
@@ -155,13 +155,13 @@ function useFacilitiesEditor({ working }: { working: WorkingVersion }) {
         />
       </Field>
     ),
-    museum: (
+    laboratory: (
       <Field label="Places au départ">
         <NumberInput
-          value={draft.museumSlots}
+          value={draft.laboratorySlots}
           min={1}
           disabled={disabled}
-          onChange={(v) => setDraft({ ...draft, museumSlots: v })}
+          onChange={(v) => setDraft({ ...draft, laboratorySlots: v })}
         />
       </Field>
     ),
@@ -213,7 +213,7 @@ function FacilitiesEditor({ working }: { working: WorkingVersion }) {
   return (
     <SettingsPage
       title="Progression : bâtiments"
-      description="Emplacements d’expédition, pensions, couveuses, places du Musée, parcelles de la ferme et Centres Pokémon en plus au fil de l’aventure : chaque palier s’ajoute dès que sa condition est remplie (rien à réclamer). Le joueur voit les paliers verrouillés et leur condition dans le bâtiment."
+      description="Emplacements d’expédition, pensions, couveuses, places du Laboratoire, parcelles de la ferme et Centres Pokémon en plus au fil de l’aventure : chaque palier s’ajoute dès que sa condition est remplie (rien à réclamer). Le joueur voit les paliers verrouillés et leur condition dans le bâtiment."
       working={working}
       save={save}
       dirty={dirty}

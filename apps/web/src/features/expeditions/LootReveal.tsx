@@ -29,7 +29,13 @@ export function LootReveal({
   onClose: () => void;
 }) {
   return (
-    <Modal open={!!data} onClose={onClose} wide className={`${LAUNCH_DIALOG_CLASS} max-w-[56rem]!`}>
+    <Modal
+      closeButton={false}
+      open={!!data}
+      onClose={onClose}
+      wide
+      className={`${LAUNCH_DIALOG_CLASS} max-w-[56rem]!`}
+    >
       {data && <RevealContent key={data.expedition.id} ctx={ctx} data={data} onClose={onClose} />}
     </Modal>
   );

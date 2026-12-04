@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -14,18 +15,20 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { AbilityHolder, AssistantPost, DaycareParent } from '@poke/game-core';
+import type { ItemStack } from '@poke/content';
+import type { AbilityHolder, AssistantPost, DaycareParent, DigBonuses } from '@poke/game-core';
 import { contentVersions } from './content';
 import { ownerId } from './game-columns';
 import { pokemon } from './pokemon';
 
 /**
- * Bâtiments : assistants, œufs et pensions, fossiles du Musée, parcelles de la ferme.
+ * Bâtiments : assistants, œufs et pensions, fossiles du Laboratoire, parcelles de la ferme, fouilles des
+ * souterrains.
  */
 
 /**
  * Assistants : un Pokémon affecté à une place d'un bâtiment (une pension, une place de la
- * couveuse, du Musée ou du Centre Pokémon) y apporte les effets de son talent. Il reste occupé tant
+ * couveuse, du Laboratoire ou du Centre Pokémon) y apporte les effets de son talent. Il reste occupé tant
  * qu'il y est affecté. Un assistant par place.
  */
 export const assistants = pgTable(
@@ -33,7 +36,7 @@ export const assistants = pgTable(
   {
     ownerId: ownerId(),
     post: text('post').$type<AssistantPost>().notNull(),
-    /** Place du bâtiment (pension, place de la couveuse, du Musée ou du Centre). */
+    /** Place du bâtiment (pension, place de la couveuse, du Laboratoire ou du Centre). */
     slotIndex: smallint('slot_index').notNull().default(0),
     pokemonId: uuid('pokemon_id')
       .notNull()
@@ -94,7 +97,7 @@ export const eggs = pgTable(
 );
 
 /**
- * Musée : fossiles en cours de restauration. Le fossile est consommé au dépôt ; le Pokémon se
+ * Laboratoire : fossiles en cours de restauration. Le fossile est consommé au dépôt ; le Pokémon se
  * calcule à la restauration, avec le seed et la version de contenu du dépôt.
  */
 export const fossilRevivals = pgTable(
@@ -112,11 +115,11 @@ export const fossilRevivals = pgTable(
     startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
     readyAt: timestamp('ready_at', { withTimezone: true }).notNull(),
     seed: bigint('seed', { mode: 'number' }).notNull(),
-    /** Place du Musée (son assistant agit sur la restauration). */
+    /** Place du Laboratoire (son assistant agit sur la restauration). */
     slotIndex: smallint('slot_index').notNull().default(0),
-    /** Assistant du Musée au dépôt (son talent agit à la restauration) ; null = aucun. */
+    /** Assistant du Laboratoire au dépôt (son talent agit à la restauration) ; null = aucun. */
     helper: jsonb('helper').$type<AbilityHolder>(),
-    /** Pokémon récupéré (null = encore au Musée). */
+    /** Pokémon récupéré (null = encore au Laboratoire). */
     revivedAt: timestamp('revived_at', { withTimezone: true }),
     /** Notification push « fossile restauré » envoyée. */
     notifiedAt: timestamp('notified_at', { withTimezone: true }),
@@ -175,4 +178,47 @@ export const daycareSlots = pgTable(
     parentBDepositedAt: timestamp('parent_b_deposited_at', { withTimezone: true }),
   },
   (t) => [uniqueIndex('daycare_slots_owner_slot').on(t.ownerId, t.slotIndex)],
+);
+
+/**
+ * Souterrains : une seule galerie, donc une fouille en cours au plus par joueur. Les Pokémon envoyés y restent occupés jusqu'à la
+ * réclamation (ligne gardée, avec `claimed_at` et le butin) ou au rappel (ligne supprimée, rien de
+ * rapporté). Le butin se calcule à la réclamation avec la graine, la durée, le nombre de Pokémon,
+ * les paliers ouverts au départ et la version de contenu du départ.
+ */
+export const undergroundDigs = pgTable(
+  'underground_digs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: ownerId(),
+    /** Pokémon envoyés, dans l'ordre du choix. */
+    team: jsonb('team').$type<string[]>().notNull(),
+    /** Durée choisie au départ. */
+    minutes: integer('minutes').notNull(),
+    /** Paliers ouverts au joueur au départ (conditions remplies). */
+    tierIds: jsonb('tier_ids').$type<string[]>().notNull(),
+    /**
+     * Parcours choisi au départ : une zone par palier, dans l'ordre de la descente (vide : les zones
+     * par défaut, fouilles d'avant les paliers à plusieurs zones).
+     */
+    route: jsonb('route').$type<string[]>().notNull().default([]),
+    contentVersionId: integer('content_version_id')
+      .notNull()
+      .references(() => contentVersions.id),
+    seed: bigint('seed', { mode: 'number' }).notNull(),
+    /** Bonus des talents figés au départ (null : fouille d'avant les talents de fouille, sans bonus). */
+    bonuses: jsonb('bonuses').$type<DigBonuses>(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    /** Réclamation (null = fouille encore en cours ou à réclamer). */
+    claimedAt: timestamp('claimed_at', { withTimezone: true }),
+    /** Objets rapportés, enregistrés à la réclamation. */
+    loot: jsonb('loot').$type<ItemStack[]>(),
+  },
+  (t) => [
+    uniqueIndex('underground_digs_owner_active')
+      .on(t.ownerId)
+      .where(sql`${t.claimedAt} is null`),
+    check('underground_digs_minutes_positive', sql`${t.minutes} > 0`),
+  ],
 );

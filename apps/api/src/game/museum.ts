@@ -1,174 +1,81 @@
-import { and, asc, eq, isNull, lte } from 'drizzle-orm';
-import { fossilRevivals } from '@poke/db';
+import { and, eq, inArray } from 'drizzle-orm';
+import { itemDeposits, rewardClaims } from '@poke/db';
 import type { Db } from '@poke/db';
-import { fossilEffect, restoreMinutes, reviveFossil } from '@poke/game-core';
-import type { FossilRevivalDto } from '@poke/shared';
+import { museumPageOf, museumPageProgress } from '@poke/game-core';
+import type { DepositMuseumItemResponse, MuseumResponse } from '@poke/shared';
 import type { ContentCache } from '../content-cache';
-import { assistantHolder } from './assistants';
 import { GameError } from './errors';
+import { requireStartedProfile } from './expeditions';
+import { takeItems } from './store';
 import { playerTransaction } from './tx';
-import { newSeed, requireStartedProfile } from './expeditions';
-import {
-  addItems,
-  insertPokemon,
-  playerFacilityPlaces,
-  recordPokedex,
-  shinyBoost,
-  takeItems,
-} from './store';
-import type { PokemonRow } from './store';
 
 /**
- * Musée : le joueur y dépose un fossile (consommé), qui devient un Pokémon une fois la durée de
- * restauration écoulée. Comme pour les œufs, le serveur décide de tout.
+ * Musée : le joueur y expose un exemplaire de chaque objet (il quitte le sac pour toujours). Le
+ * dépôt qui remplit une page inscrit la page dans `reward_claims` (`museum`, la catégorie) : son
+ * bonus d'argent reste acquis même si de nouveaux objets s'ajoutent ensuite à la page.
  */
 
-/** Un fossile en restauration tel qu'il est enregistré. */
-export type FossilRevivalRow = typeof fossilRevivals.$inferSelect;
-
-/** Le fossile en restauration tel que le jeu le reçoit. */
-export function toFossilRevivalDto(row: FossilRevivalRow): FossilRevivalDto {
-  return {
-    id: row.id,
-    itemId: row.itemId,
-    speciesId: row.speciesId,
-    formId: row.formId,
-    slotIndex: row.slotIndex,
-    startedAt: row.startedAt.toISOString(),
-    readyAt: row.readyAt.toISOString(),
-  };
+/** Objets exposés au Musée par le joueur, restreints à `itemIds` s'il est donné. */
+async function depositedItemIds(
+  db: Db,
+  ownerId: string,
+  itemIds?: readonly string[],
+): Promise<Set<string>> {
+  const rows = await db
+    .select({ itemId: itemDeposits.itemId })
+    .from(itemDeposits)
+    .where(
+      and(
+        eq(itemDeposits.ownerId, ownerId),
+        itemIds ? inArray(itemDeposits.itemId, [...itemIds]) : undefined,
+      ),
+    );
+  return new Set(rows.map((r) => r.itemId));
 }
 
-/** Fossiles encore au Musée (en restauration, ou restaurés mais pas récupérés). */
-export async function activeRevivals(db: Db, userId: string): Promise<FossilRevivalRow[]> {
-  return db
-    .select()
-    .from(fossilRevivals)
-    .where(and(eq(fossilRevivals.ownerId, userId), isNull(fossilRevivals.revivedAt)))
-    .orderBy(asc(fossilRevivals.readyAt), asc(fossilRevivals.id));
+/** Objets exposés, tels que le jeu les affiche (les pages remplies viennent de la progression). */
+export async function museumState(db: Db, ownerId: string): Promise<MuseumResponse> {
+  return { depositedItemIds: [...(await depositedItemIds(db, ownerId))] };
 }
 
 /**
- * Dépose un fossile au Musée, à la première place libre (places débloquées) : l'assistant
- * de cette place agit sur la restauration.
+ * Expose un exemplaire d'un objet du sac au Musée. Refusé si aucune page ne le demande, s'il y est
+ * déjà, ou si le sac n'en a pas. Renvoie la page que le dépôt vient de remplir, s'il y en a une.
  */
-export async function depositFossil(
+export async function depositMuseumItem(
   db: Db,
   content: ContentCache,
   userId: string,
   itemId: string,
   now: Date,
-): Promise<FossilRevivalRow> {
+): Promise<DepositMuseumItemResponse> {
   const ctx = await content.get();
   await requireStartedProfile(db, userId);
-  const effect = fossilEffect(ctx, itemId);
-  if (!effect || !ctx.species(effect.speciesId)) throw new GameError(400, 'NOT_A_FOSSIL');
-  const places = await playerFacilityPlaces(db, ctx, userId, 'museum');
+  const page = museumPageOf(ctx, itemId);
+  if (!page) throw new GameError(404, 'NOT_IN_MUSEUM');
 
   return playerTransaction(db, userId, async (tx) => {
-    const taken = new Set(
-      (
-        await tx
-          .select({ slot: fossilRevivals.slotIndex })
-          .from(fossilRevivals)
-          .where(and(eq(fossilRevivals.ownerId, userId), isNull(fossilRevivals.revivedAt)))
-      ).map((r) => r.slot),
-    );
-    const slotIndex = Array.from({ length: places }, (_, i) => i).find((i) => !taken.has(i));
-    if (slotIndex === undefined) throw new GameError(409, 'MUSEUM_FULL');
-    if (!(await takeItems(tx, userId, itemId, 1))) {
-      throw new GameError(409, 'ITEM_MISSING', { itemId });
-    }
-    const helper = await assistantHolder(tx, userId, 'museum', slotIndex);
-    const [row] = await tx
-      .insert(fossilRevivals)
+    const inserted = await tx
+      .insert(itemDeposits)
+      .values({ ownerId: userId, itemId, depositedAt: now })
+      .onConflictDoNothing()
+      .returning({ itemId: itemDeposits.itemId });
+    if (inserted.length === 0) throw new GameError(409, 'ALREADY_DEPOSITED');
+    if (!(await takeItems(tx, userId, itemId, 1))) throw new GameError(409, 'ITEM_MISSING');
+
+    const deposited = await depositedItemIds(tx, userId, page.itemIds);
+    if (!museumPageProgress(page, deposited).complete) return { itemId, completedPage: null };
+    const claimed = await tx
+      .insert(rewardClaims)
       .values({
         ownerId: userId,
-        itemId,
-        speciesId: effect.speciesId,
-        formId: effect.formId ?? null,
-        level: effect.level,
-        slotIndex,
+        kind: 'museum',
+        rewardId: page.category,
         contentVersionId: ctx.content.versionId,
-        startedAt: now,
-        readyAt: new Date(now.getTime() + restoreMinutes(ctx, effect, helper) * 60_000),
-        seed: newSeed(),
-        helper,
+        claimedAt: now,
       })
-      .returning();
-    return row!;
-  });
-}
-
-/** Reprend un fossile pas encore restauré : il revient dans le sac. */
-export async function cancelFossil(db: Db, userId: string, revivalId: string, now: Date) {
-  return playerTransaction(db, userId, async (tx) => {
-    const [row] = await tx
-      .delete(fossilRevivals)
-      .where(
-        and(
-          eq(fossilRevivals.ownerId, userId),
-          eq(fossilRevivals.id, revivalId),
-          isNull(fossilRevivals.revivedAt),
-        ),
-      )
-      .returning();
-    if (!row) throw new GameError(404, 'FOSSIL_NOT_FOUND');
-    if (row.readyAt <= now) throw new GameError(409, 'FOSSIL_ALREADY_REVIVED');
-    await addItems(tx, userId, [{ itemId: row.itemId, quantity: 1 }]);
-    return row;
-  });
-}
-
-/** Récupère tous les Pokémon restaurés (contenu de la version du dépôt). */
-export async function reviveFossils(db: Db, content: ContentCache, userId: string, now: Date) {
-  await requireStartedProfile(db, userId);
-  // Contenu chargé avant la transaction : le cache lit via `db`, ce qui bloquerait PGlite
-  // (connexion unique) si la lecture attendait la fin de la transaction en cours.
-  const pending = await db
-    .selectDistinct({ versionId: fossilRevivals.contentVersionId })
-    .from(fossilRevivals)
-    .where(and(eq(fossilRevivals.ownerId, userId), isNull(fossilRevivals.revivedAt)));
-  const published = await content.get();
-  await Promise.all(pending.map((f) => content.version(f.versionId)));
-  return playerTransaction(db, userId, async (tx) => {
-    // Verrou : seule la première demande restaure un fossile donné.
-    const ready = await tx
-      .update(fossilRevivals)
-      .set({ revivedAt: now })
-      .where(
-        and(
-          eq(fossilRevivals.ownerId, userId),
-          isNull(fossilRevivals.revivedAt),
-          lte(fossilRevivals.readyAt, now),
-        ),
-      )
-      .returning();
-    if (ready.length === 0) throw new GameError(409, 'NO_FOSSIL_READY');
-    ready.sort((x, y) => x.readyAt.getTime() - y.readyAt.getTime() || x.id.localeCompare(y.id));
-
-    const revived: PokemonRow[] = [];
-    const charm = await shinyBoost(tx, published, userId);
-    for (const fossil of ready) {
-      const ctx = await content.version(fossil.contentVersionId);
-      const child = reviveFossil(ctx, { ...fossil, shinyCharm: charm });
-      const region = ctx.regions.find((r) => r.speciesIds.includes(child.speciesId));
-      const [row] = await insertPokemon(tx, userId, [child], {
-        origin: 'fossil',
-        originRegion: region?.id ?? null,
-        at: now,
-      });
-      await tx
-        .update(fossilRevivals)
-        .set({ pokemonId: row!.id })
-        .where(eq(fossilRevivals.id, fossil.id));
-      revived.push(row!);
-    }
-    const newInDex = await recordPokedex(tx, userId, {
-      seen: revived.map((p) => p.speciesId),
-      caught: revived,
-      at: now,
-    });
-    return { revived, ...newInDex };
+      .onConflictDoNothing()
+      .returning({ rewardId: rewardClaims.rewardId });
+    return { itemId, completedPage: claimed.length > 0 ? page.category : null };
   });
 }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { unlockConditionSchema } from './unlock';
 
 /**
- * Bâtiments à débloquer : emplacements d'expédition, pensions, couveuses, places du Musée…
+ * Bâtiments à débloquer : emplacements d'expédition, pensions, couveuses, places du Laboratoire…
  */
 
 /** Bâtiments dont le nombre de places grandit avec la progression. */
@@ -16,8 +16,8 @@ export const FACILITIES = [
   { id: 'daycare', label: 'Pensions', unit: 'pension', units: 'pensions' },
   { id: 'incubator', label: 'Couveuses', unit: 'couveuse', units: 'couveuses' },
   {
-    id: 'museum',
-    label: 'Places du Musée',
+    id: 'laboratory',
+    label: 'Places du Laboratoire',
     unit: 'place de restauration',
     units: 'places de restauration',
   },
@@ -39,7 +39,7 @@ export const facilityUnlocksSchema = z.object({
   expedition: z.array(facilityUnlockSchema).default([]),
   daycare: z.array(facilityUnlockSchema).default([]),
   incubator: z.array(facilityUnlockSchema).default([]),
-  museum: z.array(facilityUnlockSchema).default([]),
+  laboratory: z.array(facilityUnlockSchema).default([]),
   farm: z.array(facilityUnlockSchema).default([]),
   center: z.array(facilityUnlockSchema).default([]),
 });

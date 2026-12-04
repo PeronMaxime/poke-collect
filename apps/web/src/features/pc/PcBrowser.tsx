@@ -47,6 +47,7 @@ const ACTIVITY_LABELS: Record<PokemonActivity, string> = {
   daycare: 'Pension',
   dungeon: 'Donjon',
   assistant: 'Assistant',
+  underground: 'Souterrains',
 };
 
 /** Un Pokémon du PC avec ce que les filtres et tris en calculent (espèce, PE, talent, évolution). */

@@ -3,7 +3,7 @@
 Même pile que le jeu (React, Vite, Tailwind, TanStack Query), avec React Router. Sert à régler le
 **contenu** du jeu et à suivre les joueurs. Réservé au rôle admin (`pnpm admin:promote <email>`
 pour le donner) avec double authentification : à la première connexion, l'admin fait activer un
-code d'application (`pages/TwoFactorSetupPage.tsx`, QR code tracé par `components/TotpQrCode.tsx`
+code d'application (`pages/TwoFactorSetupPage.tsx`, chargée à la demande, QR code tracé par `components/TotpQrCode.tsx`
 avec `uqr`, chargé à la demande), puis le demande à chaque connexion. Le
 serveur vérifie les deux à chaque requête.
 
@@ -36,6 +36,7 @@ src/
                       et « Espèces par zone » (grille espèces × zones, menu Ajouter, Modifier ou Supprimer sur chaque case)
     PlayersPage       Joueurs et leur fiche ; PlayerModeration : suspension, levée, renommage
     GuildModerationPage   Guildes : nom, description, membres, discussion (supprimer un message)
+    ReportsPage       Signalements des joueurs : à traiter, traités ; fiche du joueur, message à supprimer
     TasksPage         « À faire » : ce qu'il reste à faire ou à surveiller (maintenant, plus tard, faites)
     TelemetryPage, ApiHealthPage, AuditLogPage
     DocsPage          Toute la documentation technique du dépôt, avec recherche

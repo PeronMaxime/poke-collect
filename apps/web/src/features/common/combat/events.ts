@@ -28,12 +28,12 @@ export type DungeonAttackEvent = DungeonEvent & { kind: 'attack' };
 export type DungeonAbilityEvent = DungeonEvent & { kind: 'ability' };
 /** Événement d'un statut (paralysie, brûlure…). */
 export type DungeonStatusEvent = DungeonEvent & { kind: 'status' };
-/** Événement d'un objet utilisé pendant le combat. */
-export type DungeonItemEvent = DungeonEvent & { kind: 'item' };
+/** Événement d'un objet pendant le combat : baie donnée, ou soin d'un objet tenu (Restes). */
+export type DungeonItemEvent = DungeonEvent & { kind: 'item' | 'held' };
 
 /**
  * Événements visibles à l'instant affiché `displayMs` : projectiles en vol (partis, pas encore
- * arrivés) et bulles récentes (dégâts, statuts, talents, baies), chacune pendant sa durée.
+ * arrivés) et bulles récentes (dégâts, statuts, talents, baies et Restes), chacune pendant sa durée.
  */
 export function shownEvents(events: readonly DungeonEvent[], displayMs: number) {
   const inFlight = events.filter(
@@ -54,7 +54,9 @@ export function shownEvents(events: readonly DungeonEvent[], displayMs: number) 
   );
   const itemPopups = events.filter(
     (e): e is DungeonItemEvent =>
-      e.kind === 'item' && e.atMs <= displayMs && e.atMs > displayMs - ABILITY_POPUP_MS,
+      (e.kind === 'item' || e.kind === 'held') &&
+      e.atMs <= displayMs &&
+      e.atMs > displayMs - ABILITY_POPUP_MS,
   );
   return { inFlight, popups, statusPopups, abilityPopups, itemPopups };
 }

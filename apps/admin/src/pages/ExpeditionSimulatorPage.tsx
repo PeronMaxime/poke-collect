@@ -64,6 +64,7 @@ function virtualPokemon(
     formId: p.formId ?? null,
     originalNature: null,
     megaStone: null,
+    heldItem: null,
     origin: 'capture',
     originRegion: regionId,
     caughtAt: new Date().toISOString(),

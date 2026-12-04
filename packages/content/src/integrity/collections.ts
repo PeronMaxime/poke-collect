@@ -1,4 +1,4 @@
-import { getForm, getSpecies } from '@poke/data';
+import { forms as allForms, getForm, getSpecies } from '@poke/data';
 import type { IntegrityCheck } from './context';
 import { obtainableItemIds } from './item-uses';
 
@@ -10,8 +10,9 @@ const chainOf = (speciesId: number) => getSpecies(speciesId)?.evolutionChainId ?
  * spéciales des zones en jeu, starters, Pokémon offerts par les quêtes en jeu, fossiles), et les
  * formes obtenues, par identifiant et par « lignée + suffixe » (une forme se transmet le long de sa
  * lignée, en évoluant comme en œuf : Lépidonille Toundra → Prismillon Toundra), y compris celles
- * que donne un objet tenu obtenable (Méga-Gemme, objet de forme). Approximation : une évolution
- * ajoutée dans l'admin d'une lignée à une autre relie les deux.
+ * que donne un objet tenu obtenable (Méga-Gemme, objet de forme, Plaque d'un Pokémon à
+ * Multi-Type). Approximation : une évolution ajoutée dans l'admin d'une lignée à une autre relie
+ * les deux.
  */
 function obtainable(check: IntegrityCheck) {
   const { content, activeZoneIds, isActive, disabled } = check;
@@ -56,12 +57,26 @@ function obtainable(check: IntegrityCheck) {
   }
   // Formes tenues : l'objet s'obtient (butin, récompense, boutique, donjon) et l'espèce aussi.
   const items = obtainableItemIds(content);
-  for (const d of content.dungeons) if (d.gemItemId) items.add(d.gemItemId);
+  // Multi-Type : une Plaque donne la forme de son type (Arceus Feu) aux espèces obtenables dont un
+  // talent a la brique `heldItemType`.
+  const typeAbilities = new Set(
+    content.abilities
+      .filter((a) => a.effects.some((e) => e.type === 'heldItemType'))
+      .map((a) => a.id),
+  );
+  const typeForms = allForms.filter(
+    (f) =>
+      f.types.length === 1 &&
+      chains.has(chainOf(f.speciesId) ?? -1) &&
+      !!getSpecies(f.speciesId)?.abilities.some((a) => typeAbilities.has(a.name)),
+  );
   for (const item of content.items) {
     if (!items.has(item.id)) continue;
     for (const e of item.effects) {
       const form = e.type === 'megaEvolution' || e.type === 'formChange' ? getForm(e.formId) : null;
       if (form && chains.has(chainOf(form.speciesId) ?? -1)) give(form.speciesId, form.id);
+      if (e.type !== 'typeChange') continue;
+      for (const f of typeForms) if (f.types[0] === e.pokemonType) give(f.speciesId, f.id);
     }
   }
   return {
@@ -75,7 +90,9 @@ function obtainable(check: IntegrityCheck) {
   };
 }
 
-/** Collections : espèces, formes et région connues, Pokémon obtenables, récompense valide. */
+/**
+ * Collections : espèces, formes et région connues, Pokémon obtenables, récompense valide.
+ */
 export function checkCollections(check: IntegrityCheck): void {
   const { content, add, checkReward, regionIds } = check;
   const can = obtainable(check);

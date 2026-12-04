@@ -61,9 +61,9 @@ describe('collections', () => {
     expect(ctx.content.collections.find((c) => c.id === 'formes-zarbi')?.regionId).toBe('johto');
     expect(
       createGameContext(playableContent({ versionId: 1, ...seedContent })).content.collections.some(
-        (c) => c.id === 'formes-motisma',
+        (c) => c.id === 'formes-vivaldaim',
       ),
-    ).toBe(false); // Sinnoh désactivée
+    ).toBe(false); // Unys désactivée
   });
 
   it('compte les récompenses à réclamer', () => {

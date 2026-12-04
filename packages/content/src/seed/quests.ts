@@ -5,7 +5,7 @@ import {
 } from '../schemas';
 import type {
   ImposedWeather,
-  Item,
+  ItemInput,
   LegendaryBattle,
   ProgressReward,
   Quest,
@@ -18,7 +18,8 @@ import type {
 } from '../schemas';
 
 /**
- * Quêtes des légendaires de Kanto, Johto et Hoenn : une petite histoire par légendaire. Les
+ * Quêtes des légendaires de Kanto, Johto et Hoenn (celles de Sinnoh sont dans `sinnoh-quests.ts`,
+ * qui reprend ces briques) : une petite histoire par légendaire. Les
  * étapes mêlent progression (quêtes, Pokédex), captures, expéditions aux conditions précises
  * (Pokémon exact dans l'équipe, météo ou moment du départ) et objets de quête, trouvés au fil des
  * rencontres. Chaque étape validée dévoile son dénouement ; la dernière fait apparaître le
@@ -28,7 +29,12 @@ import type {
 // --- Objets de quête --------------------------------------------------------------------------
 
 /** Objet de quête : trouvé pendant son étape, rendu à la réclamation, ni vendu ni utilisé. */
-export const questItem = (id: string, name: string, description: string, sprite: string): Item => ({
+export const questItem = (
+  id: string,
+  name: string,
+  description: string,
+  sprite: string,
+): ItemInput => ({
   id,
   name,
   description,
@@ -39,7 +45,7 @@ export const questItem = (id: string, name: string, description: string, sprite:
   effects: [],
 });
 
-export const questItems: Item[] = [
+export const questItems: ItemInput[] = [
   questItem(
     'fragment-magnetique',
     'Fragment magnétique',
@@ -253,7 +259,7 @@ const BOOST = {
 } satisfies Partial<LegendaryBattle>;
 
 /** Légendaire à combattre : 3 IV parfaits une fois capturé. */
-const legendary = (
+export const legendary = (
   speciesId: number,
   level: number,
   tier: keyof typeof TIERS,
@@ -266,7 +272,7 @@ const legendary = (
   roaming: null,
 });
 /** Fuyard : pas de combat, il change de zone à chaque heure dans la région de la quête. */
-const roamer = (speciesId: number, level: number, formId?: number): QuestPokemon => ({
+export const roamer = (speciesId: number, level: number, formId?: number): QuestPokemon => ({
   speciesId,
   ...(formId !== undefined && { formId }),
   level,
@@ -337,9 +343,16 @@ export const completed = (...questIds: string[]): UnlockCondition =>
         conditions: questIds.map((questId) => ({ type: 'questCompleted', questId })),
       };
 
-const BIRD_REWARD = reward({ currency: 10_000, items: [{ itemId: 'bottle-cap', quantity: 1 }] });
-const ROAMER_REWARD = reward({ currency: 15_000, items: [{ itemId: 'bottle-cap', quantity: 1 }] });
-const MAJOR_REWARD = reward({
+/** Récompenses types : gardiens (oiseaux, colosses), fuyards, légendaires majeurs. */
+export const BIRD_REWARD = reward({
+  currency: 10_000,
+  items: [{ itemId: 'bottle-cap', quantity: 1 }],
+});
+export const ROAMER_REWARD = reward({
+  currency: 15_000,
+  items: [{ itemId: 'bottle-cap', quantity: 1 }],
+});
+export const MAJOR_REWARD = reward({
   currency: 50_000,
   items: [{ itemId: 'gold-bottle-cap', quantity: 1 }],
 });
@@ -361,6 +374,12 @@ export const QUEST_ZONE_STEPS: Record<string, { zoneId: string; count: number }>
   groudon: { zoneId: 'grotte-originelle', count: 2 },
   rayquaza: { zoneId: 'pilier-celeste', count: 2 },
   deoxys: { zoneId: 'ile-aurore', count: 1 },
+  dialga: { zoneId: 'colonnes-lances', count: 2 },
+  heatran: { zoneId: 'mont-abrupt', count: 2 },
+  regigigas: { zoneId: 'temple-frimapic', count: 2 },
+  giratina: { zoneId: 'monde-distorsion', count: 2 },
+  darkrai: { zoneId: 'ile-nouvellune', count: 2 },
+  shaymin: { zoneId: 'fleur-paradis', count: 2 },
 };
 
 // --- Dresseurs de quêtes ------------------------------------------------------------------------

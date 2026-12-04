@@ -22,7 +22,7 @@ export function pokemonSpriteUrl(
 }
 
 /** À incrémenter quand des sprites d'objets sont retouchés : contourne le cache des navigateurs. */
-const ITEM_SPRITES_VERSION = 2;
+const ITEM_SPRITES_VERSION = 5;
 
 export function itemSpriteUrl(itemName: string): string {
   return `${SPRITE_BASE_URL}/items/${itemName}.png?v=${ITEM_SPRITES_VERSION}`;

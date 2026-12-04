@@ -13,6 +13,7 @@ describe('shownEvents', () => {
     at('status', 1000 - ABILITY_POPUP_MS + 1),
     at('ability', 1000 - ABILITY_POPUP_MS),
     at('item', 1000),
+    at('held', 1000 - ABILITY_POPUP_MS + 1),
   ];
 
   it('montre en vol les attaques qui partent dans la fenêtre du trajet, sans l’instant même', () => {
@@ -29,7 +30,7 @@ describe('shownEvents', () => {
     const shown = shownEvents(events, 1000);
     expect(shown.statusPopups).toHaveLength(1);
     expect(shown.abilityPopups).toHaveLength(0);
-    expect(shown.itemPopups).toHaveLength(1);
+    expect(shown.itemPopups.map((e) => e.kind)).toEqual(['item', 'held']);
   });
 });
 

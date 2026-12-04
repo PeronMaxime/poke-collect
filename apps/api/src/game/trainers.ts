@@ -30,7 +30,7 @@ const ACCENTED = 'àáâãäåçèéêëìíîïñòóôõöùúûüýÿ';
 const UNACCENTED = 'aaaaaaceeeeiiiinooooouuuuyy';
 
 /** Dresseur ayant commencé l'aventure, retrouvé par son nom (sans tenir compte de la casse). */
-async function findTrainer(db: Db, name: string) {
+export async function findTrainer(db: Db, name: string) {
   const [profile] = await db
     .select()
     .from(playerProfiles)

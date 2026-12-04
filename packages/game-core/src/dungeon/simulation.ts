@@ -8,14 +8,15 @@ import { isHealCommand } from './types';
 import type { DungeonCommand, DungeonSetup } from './types';
 
 /**
- * Déroulement d'un combat : une ligne de temps où quatre choses arrivent, chacune à son instant.
+ * Déroulement d'un combat : une ligne de temps où cinq choses arrivent, chacune à son instant.
  *
  *  1. une **commande** du joueur (changer de Pokémon, donner une baie) ;
  *  2. un **tic** de pertes à intervalle fixe (brûlure, poison, météo), si `chipTickMs` est réglé ;
  *  3. l'**attaque du joueur** ;
- *  4. l'**attaque de l'adversaire**.
+ *  4. l'**attaque de l'adversaire** ;
+ *  5. le **soin d'un objet tenu** (Restes) du Pokémon actif d'un camp, à son propre intervalle.
  *
- * À instant égal, elles passent dans cet ordre. Chaque camp attaque à sa cadence
+ * À instant égal, la commande passe d'abord, les attaques avant le tic, et le soin en dernier. Chaque camp attaque à sa cadence
  * (`attackIntervalMs`, selon sa Vitesse) ; le combat s'arrête à la victoire, à la défaite, à la
  * fuite ou au bout du temps imparti.
  *
@@ -143,10 +144,10 @@ function strike(c: Combat, side: Side): Hit {
       !!attackerMods.status,
       attackerUp,
     );
-  const critChance = Math.min(
-    1,
-    Math.max(0, (c.settings.critChance ?? 0) * (1 + critPercent / 100)),
-  );
+  // Lentilscope : des points en plus, après les talents (sans critique réglé, aucun tirage).
+  const baseCrit = c.settings.critChance ?? 0;
+  const heldCrit = baseCrit > 0 ? (attacker.held?.critChance ?? 0) : 0;
+  const critChance = Math.min(1, Math.max(0, baseCrit * (1 + critPercent / 100) + heldCrit));
   const critical = critChance > 0 && c.rng.chance(critChance) && !defender.traits?.critImmunity;
   const special = attacker.category === 'special';
   const attackStat = special ? 'special-attack' : 'attack';
@@ -295,7 +296,9 @@ export function simulateDungeon(
 
   while (combat.outcome === null) {
     const nextCommand = handled < queue.length ? queue[handled]!.atMs : Infinity;
-    const next = Math.min(nextCommand, combat.nextPlayer, combat.nextEnemy, nextTick);
+    const nextAttack = Math.min(combat.nextPlayer, combat.nextEnemy);
+    const nextRegen = Math.min(combat.nextPlayerRegen, combat.nextEnemyRegen);
+    const next = Math.min(nextCommand, nextAttack, nextTick, nextRegen);
     if (next > stopAt || next > untilMs) {
       // Rien d'autre n'arrive avant la fin demandée : fuite, temps écoulé, ou combat en cours.
       if (stopAt <= untilMs) {
@@ -310,9 +313,11 @@ export function simulateDungeon(
 
     if (nextCommand === next) {
       applyCommand(combat, queue[handled++]!);
-    } else if (nextTick === next && nextTick < Math.min(combat.nextPlayer, combat.nextEnemy)) {
+    } else if (nextTick === next && nextTick < nextAttack) {
       nextTick += chipTickMs;
       chipTick(combat);
+    } else if (nextRegen === next && nextRegen < Math.min(nextAttack, nextTick)) {
+      combat.heldRegen(combat.nextPlayerRegen <= combat.nextEnemyRegen ? 'player' : 'enemy');
     } else {
       attackTurn(combat, combat.nextPlayer <= combat.nextEnemy ? 'player' : 'enemy');
     }

@@ -9,8 +9,8 @@ import { progressRewardSchema } from './rewards';
 
 /**
  * Collection thématique : capturer toutes les espèces de la liste (forme par défaut) et toutes
- * les formes de `formIds` (Zarbi B, Prismillon Banquise…). L'une des deux listes peut être vide
- * (Méga-Évolutions d'une région : formes seules), pas les deux.
+ * les formes de `formIds` (Zarbi B, Prismillon Banquise…). Une des deux listes peut être vide
+ * (Méga-Évolutions d'une région : formes seules), pas les deux. Les objets se déposent au Musée.
  */
 export const collectionSchema = z
   .object({

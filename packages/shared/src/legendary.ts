@@ -11,10 +11,14 @@ import { utcOffsetSchema } from './internal';
 import type { PokemonDto } from './pokemon';
 
 /**
- * Combats légendaires, lancés depuis une quête.
+ * Combats légendaires, lancés depuis une quête, et invocations (objet du sac qui fait apparaître un
+ * Pokémon à combattre de la même façon).
  */
 
-/** Combat contre le légendaire d'une quête réclamée : équipe dans l'ordre, attaque de chacun. */
+/**
+ * Combat contre le légendaire d'une quête réclamée, ou contre le Pokémon d'un objet d'invocation :
+ * équipe dans l'ordre, attaque de chacun.
+ */
 export const startLegendaryBattleInputSchema = z
   .object({
     team: z.array(z.uuid()).min(1).max(6),
@@ -39,8 +43,11 @@ export type StoredLegendaryResult = LegendaryBattleResult;
 /** Combat légendaire en temps réel (même déroulé qu'un combat de dresseur), puis sa capture. */
 export interface LegendaryBattleDto {
   id: string;
-  questId: string;
-  /** Pokémon de la récompense affronté (index). */
+  /** Quête du légendaire ; null pour une invocation. */
+  questId: string | null;
+  /** Objet d'invocation consommé (Clé de Voûte) ; null pour une quête. */
+  summonItemId: string | null;
+  /** Pokémon de la récompense affronté (index ; 0 pour une invocation). */
   pokemonIndex: number;
   team: string[];
   setup: DungeonSetup;
@@ -77,6 +84,15 @@ export interface LegendaryQuestStateDto {
   pendingCapture: { id: string; isShiny: boolean } | null;
 }
 
+/** Invocations déjà livrées avec un objet. */
+export interface SummonStateDto {
+  itemId: string;
+  /** Combats déjà livrés contre son Pokémon (chaîne chromatique). */
+  attempts: number;
+  /** Pokémon vaincu qui attend la Ball : combat, et chromatique ou non. */
+  pendingCapture: { id: string; isShiny: boolean } | null;
+}
+
 export interface LegendaryBattlesResponse {
   serverTime: string;
   /** Combat en cours (ou terminé, pas encore réglé). */
@@ -84,6 +100,7 @@ export interface LegendaryBattlesResponse {
   /** Dernier combat réglé (résultat ou Ball à lancer). */
   last: LegendaryBattleDto | null;
   quests: LegendaryQuestStateDto[];
+  summons: SummonStateDto[];
 }
 
 export interface ClaimLegendaryBattleResponse {

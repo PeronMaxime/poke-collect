@@ -17,6 +17,7 @@ export * from './pokedex';
 export * from './inventory';
 export * from './expeditions';
 export * from './buildings';
+export * from './museum';
 export * from './combat';
 export * from './shop';
 export * from './guild';

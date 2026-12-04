@@ -4,13 +4,16 @@ import { logAdminAction } from '@poke/db';
 import {
   moderateGuildInputSchema,
   moderationGuildQuerySchema,
+  moderationReportQuerySchema,
   renameTrainerInputSchema,
   suspendAccountInputSchema,
+  updateReportInputSchema,
 } from '@poke/shared';
 import type {
   AccountSuspensionDto,
   ModerationGuildDetailResponse,
   ModerationGuildDto,
+  ModerationReportsResponse,
 } from '@poke/shared';
 import {
   deleteModeratedMessage,
@@ -19,12 +22,14 @@ import {
   moderationGuilds,
 } from '../../game/guilds';
 import { liftSuspension, renameTrainer, suspendAccount } from '../../game/moderation';
+import { listReports, updateReport } from '../../game/reports';
 import { currentUserId } from '../deps';
 import type { AdminDeps } from './admin-deps';
 
 /**
  * Modération (`/api/admin/moderation/*`) : suspendre ou rétablir un compte, renommer un dresseur,
- * corriger une guilde, lire sa discussion et en supprimer un message. Chaque écriture est
+ * corriger une guilde, lire sa discussion et en supprimer un message, traiter les signalements des
+ * joueurs. Chaque écriture est
  * journalisée (`admin_audit_log`, actions `moderation.*`).
  *
  * Tout est sous ce préfixe pour qu'un futur rôle de modérateur puisse n'ouvrir que lui.
@@ -33,6 +38,7 @@ import type { AdminDeps } from './admin-deps';
 const userParams = z.object({ userId: z.string().min(1).max(64) });
 const guildParams = z.object({ guildId: z.uuid() });
 const messageParams = z.object({ guildId: z.uuid(), messageId: z.uuid() });
+const reportParams = z.object({ reportId: z.uuid() });
 
 /** Routes de la modération ; le contrôle du rôle admin est posé par `adminRoutes`. */
 export function adminModerationRoutes(app: FastifyInstance, { db, now, accounts }: AdminDeps) {
@@ -132,4 +138,27 @@ export function adminModerationRoutes(app: FastifyInstance, { db, now, accounts 
       return reply.code(204).send();
     },
   );
+
+  /** Signalements à traiter, ou déjà traités, les plus récents d'abord. */
+  app.get('/api/admin/moderation/reports', async (request): Promise<ModerationReportsResponse> => {
+    const { status } = moderationReportQuerySchema.parse(request.query);
+    return listReports(db, status);
+  });
+
+  /** Traite, classe sans suite ou rouvre un signalement, avec une note. */
+  app.patch('/api/admin/moderation/reports/:reportId', async (request, reply) => {
+    const { reportId } = reportParams.parse(request.params);
+    const input = updateReportInputSchema.parse(request.body);
+    const adminId = currentUserId(request);
+    const { before, after } = await updateReport(db, reportId, input, adminId, now());
+    await logAdminAction(db, {
+      adminId,
+      action: 'moderation.report_update',
+      entity: 'player_report',
+      entityId: reportId,
+      before,
+      after,
+    });
+    return reply.code(204).send();
+  });
 }

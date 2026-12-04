@@ -13,8 +13,9 @@ import type {
   DaycareResponse,
   DungeonsResponse,
   FarmResponse,
-  MuseumResponse,
+  LaboratoryResponse,
   QuestsResponse,
+  UndergroundResponse,
 } from '@poke/shared';
 
 /** Nom de chaque onglet du menu. */
@@ -38,8 +39,9 @@ export const WINDOWED_TABS = new Set<PageId>([
   'battles',
   'center',
   'daycare',
-  'museum',
+  'laboratory',
   'farm',
+  'underground',
 ]);
 
 /** Sections du menu repliées par le joueur (par titre), gardées d'une visite à l'autre. */
@@ -68,8 +70,9 @@ interface LockData {
   battles: unknown;
   daycare: DaycareResponse | undefined;
   quests: QuestsResponse | undefined;
-  museum: MuseumResponse | undefined;
+  laboratory: LaboratoryResponse | undefined;
   farm: FarmResponse | undefined;
+  underground: UndergroundResponse | undefined;
   dungeons: DungeonsResponse | undefined;
 }
 
@@ -86,8 +89,9 @@ export function lockedTabsOf(
   if (!ctx || !data.pokedex || !data.battles || !data.daycare || !data.quests) return locked;
   const ongoing: Partial<Record<TabId, boolean>> = {
     daycare: data.daycare.pensions.length > 0 || data.daycare.eggs.length > 0,
-    museum: (data.museum?.revivals.length ?? 0) > 0,
+    laboratory: (data.laboratory?.revivals.length ?? 0) > 0,
     farm: (data.farm?.planted.length ?? 0) > 0,
+    underground: !!data.underground?.dig,
     dungeons: !!data.dungeons?.active,
     quests: data.quests.quests.some(
       (q) => q.status === 'completed' || (q.status === 'active' && (q.step > 0 || q.count > 0)),
@@ -129,6 +133,7 @@ export interface TabCounts {
   koWaiting: number;
   fossilsReady: number;
   berriesReady: number;
+  digsReady: number;
   questsReady: number;
   shopNew: number;
   rewardsReady: number;
@@ -148,10 +153,12 @@ export function tabPending(id: TabId, c: TabCounts): boolean {
       return c.daycareReady > 0;
     case 'center':
       return c.koWaiting > 0;
-    case 'museum':
+    case 'laboratory':
       return c.fossilsReady > 0;
     case 'farm':
       return c.berriesReady > 0;
+    case 'underground':
+      return c.digsReady > 0;
     case 'quests':
       return c.questsReady > 0;
     case 'shop':
@@ -172,6 +179,7 @@ export function anyPending(c: TabCounts): boolean {
       c.daycareReady +
       c.fossilsReady +
       c.berriesReady +
+      c.digsReady +
       c.koWaiting +
       c.questsReady +
       c.shopNew +

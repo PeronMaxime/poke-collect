@@ -82,12 +82,14 @@ export function useTeamPickerView({
   const { team, setTeam, activeFilters, resetFilters, abilityOnly, members, limits } = picker;
   const candidates = picker.available;
   const [view, setView] = useState<'box' | 'team'>('box');
-  const [hideBlocked, setHideBlocked] = useState(false);
+  const only = new Set(limits.onlyTypes ?? []);
+  // Activité réservée à certains types (souterrains) : les autres Pokémon sont masqués d'office.
+  const [hideBlocked, setHideBlocked] = useState(only.size > 0);
   const region = zone.regionId ? ctx.region(zone.regionId) : undefined;
   const from = region ? ` de ${region.name}` : '';
   const forbidden = new Set(limits.forbiddenTypes ?? []);
   const maxLevel = limits.maxLevel ?? null;
-  const hasLimits = maxLevel !== null || forbidden.size > 0;
+  const hasLimits = maxLevel !== null || forbidden.size > 0 || only.size > 0;
 
   const withInfo = candidates.map((c) => {
     const effects = possibleAbilityEffects(ctx, abilityEnv, c.p);
@@ -99,7 +101,9 @@ export function useTeamPickerView({
         ? `Niveau ${c.p.level} : ${maxLevel} maximum ici`
         : c.species.types.some((t) => forbidden.has(t))
           ? 'Type interdit ici'
-          : null;
+          : only.size > 0 && !c.species.types.some((t) => only.has(t))
+            ? 'Type exigé absent'
+            : null;
     return {
       ...c,
       activeAbility: effects.length > 0,

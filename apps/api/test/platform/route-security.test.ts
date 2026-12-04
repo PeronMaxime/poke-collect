@@ -1,7 +1,15 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { seedContent } from '@poke/content/seed';
-import { dungeonRuns, eggs, fossilRevivals, legendaryBattles, trainerRuns, users } from '@poke/db';
+import {
+  dungeonRuns,
+  eggs,
+  fossilRevivals,
+  legendaryBattles,
+  trainerRuns,
+  undergroundDigs,
+  users,
+} from '@poke/db';
 import type { ExpeditionDto, PokemonTagDto, PokemonTeamDto } from '@poke/shared';
 import { testApi } from '../support/api';
 
@@ -104,7 +112,8 @@ const OWNED: Record<string, string> = {
   '/api/tags/': 'TAG_NOT_FOUND',
   '/api/teams/': 'TEAM_NOT_FOUND',
   '/api/eggs/': 'EGG_NOT_FOUND',
-  '/api/museum/': 'FOSSIL_NOT_FOUND',
+  '/api/laboratory/': 'FOSSIL_NOT_FOUND',
+  '/api/underground/': 'DIG_NOT_FOUND',
   '/api/expeditions/': 'EXPEDITION_NOT_FOUND',
   '/api/battles/': 'BATTLE_NOT_FOUND',
   '/api/dungeons/': 'DUNGEON_RUN_NOT_FOUND',
@@ -131,12 +140,16 @@ const NOT_OWNED = new Set([
   // Quête du contenu (identique pour tous).
   'POST /api/quests/:id/battle',
   'POST /api/quests/:id/claim',
+  // Objet d'invocation du contenu (identique pour tous), pris dans le sac du joueur.
+  'POST /api/items/:id/summon',
   // Guildes : publiques (liste, fiche), on y demande à entrer ou on retire sa demande.
   'GET /api/guilds/:id',
   'POST /api/guilds/:id/join',
   'DELETE /api/guilds/:id/request',
   // Message de la guilde du joueur : limité à sa guilde (guild-chat.test.ts).
   'DELETE /api/guild/messages/:id',
+  // Signalement d'un message : limité à sa guilde (reports.test.ts).
+  'POST /api/guild/messages/:id/report',
 ]);
 
 /** Corps valides des routes qui en lisent un avant de chercher l'objet. */
@@ -145,6 +158,7 @@ const BODIES: Record<string, object> = {
   'POST /api/pokemon/:id/candies': { count: 1 },
   'POST /api/pokemon/:id/evolve': { toSpeciesId: 2, utcOffsetMinutes: 0 },
   'POST /api/pokemon/:id/mega': { itemId: 'venusaurite' },
+  'PUT /api/pokemon/:id/held-item': { itemId: 'charcoal', level: 1 },
   'POST /api/pokemon/:id/use-item': { itemId: 'rare-candy' },
   'PUT /api/tags/:id': { label: 'Volé', color: '#ff0000' },
   'PUT /api/teams/:id': { name: 'Volée', pokemonIds: [] },
@@ -237,12 +251,25 @@ describe('objets d’un autre joueur', () => {
         seed: 1,
       })
       .returning();
+    const [dig] = await db
+      .insert(undergroundDigs)
+      .values({
+        ownerId,
+        team: [],
+        minutes: 60,
+        tierIds: [],
+        contentVersionId: 1,
+        seed: 1,
+        endsAt: later,
+      })
+      .returning();
     Object.assign(victimIds, {
       '/api/pokemon/': starter.id,
       '/api/tags/': tag.id,
       '/api/teams/': team.id,
       '/api/eggs/': egg!.id,
-      '/api/museum/': fossil!.id,
+      '/api/laboratory/': fossil!.id,
+      '/api/underground/': dig!.id,
       '/api/expeditions/': expedition.id,
       '/api/battles/': battle!.id,
       '/api/dungeons/': dungeon!.id,
@@ -306,7 +333,8 @@ describe('objets d’un autre joueur', () => {
       ['PUT', '/api/tags/:id', { label: 'Rare', color: '#00ff00' }],
       ['PUT', '/api/teams/:id', { name: 'A', pokemonIds: [] }],
       ['DELETE', '/api/eggs/:id'],
-      ['DELETE', '/api/museum/:id'],
+      ['DELETE', '/api/laboratory/:id'],
+      ['DELETE', '/api/underground/:id'],
       ['POST', '/api/expeditions/:id/cancel'],
       // Déjà réclamés : refusés, mais pas comme introuvables.
       ['POST', '/api/battles/:id/claim'],

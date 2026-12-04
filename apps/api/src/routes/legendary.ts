@@ -24,6 +24,8 @@ import {
   markLegendaryResultSeen,
   releaseLegendary,
   startLegendaryBattle,
+  startSummonBattle,
+  summonStates,
   switchLegendaryMember,
   toLegendaryBattleDto,
   useLegendaryItem,
@@ -34,12 +36,13 @@ import { currentUserId } from './deps';
 import type { RouteDeps } from './deps';
 
 /**
- * Routes des combats légendaires (/api/legendary-battles), lancés depuis une quête, et relâcher un
- * Pokémon. Chaque route valide sa requête, appelle le module de jeu et répond.
+ * Routes des combats légendaires (/api/legendary-battles), lancés depuis une quête ou par un objet
+ * d'invocation du sac, et relâcher un Pokémon. Chaque route valide sa requête, appelle le module de
+ * jeu et répond.
  */
 
 const uuidParams = z.object({ id: z.uuid() });
-const questParams = z.object({ id: slugSchema });
+const slugParams = z.object({ id: slugSchema });
 
 /** Combats légendaires : lancement depuis une quête, changements, fuite, réglage, Ball. */
 export async function legendaryRoutes(
@@ -52,26 +55,39 @@ export async function legendaryRoutes(
     const userId = currentUserId(request);
     const ctx = await content.get();
     const at = now();
-    const [active, last, quests] = await Promise.all([
+    const [active, last, quests, summons] = await Promise.all([
       activeLegendaryBattle(db, userId),
       lastLegendaryBattle(db, userId),
       legendaryQuestStates(db, ctx, userId, at),
+      summonStates(db, userId),
     ]);
     return {
       serverTime: at.toISOString(),
       active: active ? toLegendaryBattleDto(ctx, active) : null,
       last: last ? toLegendaryBattleDto(ctx, last) : null,
       quests,
+      summons,
     };
   });
 
   app.post('/api/quests/:id/battle', async (request, reply) => {
-    const { id } = questParams.parse(request.params);
+    const { id } = slugParams.parse(request.params);
     const input = startLegendaryBattleInputSchema.parse(request.body);
     const userId = currentUserId(request);
     // Un combat terminé pendant l'absence du joueur ne bloque pas le suivant.
     await hooks.settleAll(userId);
     const row = await startLegendaryBattle(db, content, userId, id, input, now());
+    hooks.invalidateSettle(userId);
+    return reply.code(201).send(toLegendaryBattleDto(await content.get(), row));
+  });
+
+  /** Objet d'invocation utilisé depuis le sac (consommé) : combat contre son Pokémon. */
+  app.post('/api/items/:id/summon', async (request, reply) => {
+    const { id } = slugParams.parse(request.params);
+    const input = startLegendaryBattleInputSchema.parse(request.body);
+    const userId = currentUserId(request);
+    await hooks.settleAll(userId);
+    const row = await startSummonBattle(db, content, userId, id, input, now());
     hooks.invalidateSettle(userId);
     return reply.code(201).send(toLegendaryBattleDto(await content.get(), row));
   });

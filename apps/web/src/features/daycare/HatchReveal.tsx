@@ -65,7 +65,7 @@ const EGG_GRID = 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6';
 const FOSSIL_GRID = 'grid-cols-2 sm:grid-cols-[repeat(auto-fit,9.5rem)] sm:justify-center';
 
 /**
- * Éclosion animée : chaque œuf tremble, se brise, puis révèle son Pokémon. Sert aussi au Musée
+ * Éclosion animée : chaque œuf tremble, se brise, puis révèle son Pokémon. Sert aussi au Laboratoire
  * (fossiles restaurés, `kind="fossil"`).
  */
 export function HatchReveal({
@@ -81,6 +81,7 @@ export function HatchReveal({
 }) {
   return (
     <Modal
+      closeButton={false}
       open={!!data}
       onClose={onClose}
       wide="xl"
@@ -386,7 +387,7 @@ function HatchedGrid({ m }: { m: HatchContentModel }) {
 }
 
 /**
- * Favori, étiquettes et transfert directement depuis l'éclosion, le Musée ou l'expédition, sans
+ * Favori, étiquettes et transfert directement depuis l'éclosion, le Laboratoire ou l'expédition, sans
  * passer par le PC.
  */
 export function NewbornActions({

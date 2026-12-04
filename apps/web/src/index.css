@@ -326,6 +326,9 @@ main h2 {
 
 /* Compteur d'un onglet du menu (expéditions terminées, œufs prêts…). */
 @utility count-badge {
+  /* Toujours sur une ligne (« 28 / 41 ») : le titre à côté passe à la ligne à sa place. */
+  flex-shrink: 0;
+  white-space: nowrap;
   min-width: 1.5rem;
   border: 2px solid var(--ink);
   border-radius: 4px;

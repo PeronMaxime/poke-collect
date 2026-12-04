@@ -1,120 +1,81 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { seedContent } from '@poke/content/seed';
-import { trainerProgress } from '@poke/db';
+import { createGameContext, museumPages, playableContent } from '@poke/game-core';
 import type {
-  FossilRevivalDto,
+  DepositMuseumItemResponse,
   InventoryEntryDto,
   MuseumResponse,
-  PokedexEntryDto,
-  PokemonDto,
-  ReviveFossilsResponse,
+  ProgressionResponse,
 } from '@poke/shared';
 import { addItems } from '../../src/game/store';
 import { testApi } from '../support/api';
 
-const api = testApi({ start: '2026-10-08T10:00:00Z' });
-const { handle, advance, newPlayer } = api;
+const api = testApi({ start: '2026-12-03T10:00:00Z' });
+const { handle, newPlayer } = api;
+
+const ctx = createGameContext(playableContent({ versionId: 1, ...seedContent }));
+const artifacts = museumPages(ctx).find((p) => p.category === 'artifact')!.itemIds;
 
 describe('Musée', () => {
   let call: Awaited<ReturnType<typeof newPlayer>>['call'];
   let userId: string;
+  const deposit = (itemId: string) =>
+    call<DepositMuseumItemResponse & { error?: string }>('POST', '/api/museum/deposit', {
+      itemId,
+    });
   const quantity = async (itemId: string) =>
     (await call<InventoryEntryDto[]>('GET', '/api/inventory')).body.find((i) => i.itemId === itemId)
       ?.quantity ?? 0;
 
   beforeAll(async () => {
-    ({ call, userId } = await newPlayer('musee@test.fr', 'Conservateur'));
-    await addItems(handle.db, userId, [
-      { itemId: 'helix-fossil', quantity: 2 },
-      { itemId: 'old-amber', quantity: 1 },
+    ({ call, userId } = await newPlayer('musee@test.fr', 'Conservatrice'));
+  });
+
+  it('commence vide', async () => {
+    const res = await call<MuseumResponse>('GET', '/api/museum');
+    expect(res.body).toEqual({ depositedItemIds: [] });
+  });
+
+  it('refuse un objet qu’aucune page ne demande, ou absent du sac', async () => {
+    expect((await deposit('guild-chest-gold')).body.error).toBe('NOT_IN_MUSEUM');
+    expect((await deposit('inconnu')).body.error).toBe('NOT_IN_MUSEUM');
+    const missing = await deposit(artifacts[0]!);
+    expect(missing.status).toBe(409);
+    expect(missing.body.error).toBe('ITEM_MISSING');
+    expect((await call<MuseumResponse>('GET', '/api/museum')).body.depositedItemIds).toEqual([]);
+  });
+
+  it('expose un exemplaire, une seule fois, pour toujours', async () => {
+    const [first] = artifacts;
+    await addItems(handle.db, userId, [{ itemId: first!, quantity: 3 }]);
+    const res = await deposit(first!);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body).toEqual({ itemId: first, completedPage: null });
+    expect(await quantity(first!)).toBe(2);
+    const again = await deposit(first!);
+    expect(again.status).toBe(409);
+    expect(again.body.error).toBe('ALREADY_DEPOSITED');
+    expect(await quantity(first!)).toBe(2);
+    expect((await call<MuseumResponse>('GET', '/api/museum')).body.depositedItemIds).toEqual([
+      first,
     ]);
   });
 
-  it('reste fermé avant le 3e badge de Kanto', async () => {
-    const deposit = () => call('POST', '/api/museum', { itemId: 'helix-fossil' });
-    expect((await deposit()).body).toMatchObject({ error: 'TAB_LOCKED', tab: 'museum' });
-    // Badges de Pierre, Ondine et Major Bob : le Musée ouvre.
-    await handle.db.insert(trainerProgress).values(
-      ['pierre', 'ondine', 'major-bob'].map((trainerId) => ({
-        ownerId: userId,
-        trainerId,
-        wins: 1,
-      })),
+  it('donne le bonus d’argent de la page au dépôt qui la remplit', async () => {
+    const rest = artifacts.slice(1);
+    await addItems(
+      handle.db,
+      userId,
+      rest.map((itemId) => ({ itemId, quantity: 1 })),
     );
-    expect((await call('POST', '/api/museum', { itemId: 'poke-ball' })).body).toMatchObject({
-      error: 'NOT_A_FOSSIL',
-    });
-  });
-
-  it('refuse un objet qui n’est pas un fossile, ou absent du sac', async () => {
-    expect((await call('POST', '/api/museum', { itemId: 'poke-ball' })).body).toMatchObject({
-      error: 'NOT_A_FOSSIL',
-    });
-    expect((await call('POST', '/api/museum', { itemId: 'dome-fossil' })).body).toMatchObject({
-      error: 'ITEM_MISSING',
-    });
-  });
-
-  it('consomme le fossile au dépôt, dans la limite des places', async () => {
-    const a = await call<FossilRevivalDto>('POST', '/api/museum', { itemId: 'helix-fossil' });
-    expect(a.status).toBe(201);
-    expect(a.body).toMatchObject({ itemId: 'helix-fossil', speciesId: 138 });
-    expect(Date.parse(a.body.readyAt) - api.clock.getTime()).toBe(120 * 60_000);
-    expect(await quantity('helix-fossil')).toBe(1);
-
-    advance(60);
-    expect((await call('POST', '/api/museum', { itemId: 'old-amber' })).status).toBe(201);
-    // Deux places dans le contenu de test.
-    expect((await call('POST', '/api/museum', { itemId: 'helix-fossil' })).body).toMatchObject({
-      error: 'MUSEUM_FULL',
-    });
-    const museum = await call<MuseumResponse>('GET', '/api/museum');
-    expect(museum.body.slots).toBe(2);
-    expect(museum.body.revivals.map((r) => [r.itemId, r.slotIndex])).toEqual([
-      ['helix-fossil', 0],
-      ['old-amber', 1],
+    for (const id of rest.slice(0, -1)) {
+      expect((await deposit(id)).body.completedPage).toBeNull();
+    }
+    expect((await deposit(rest.at(-1)!)).body.completedPage).toBe('artifact');
+    const progression = await call<ProgressionResponse>('GET', '/api/progression');
+    expect(progression.body.bonuses.money).toBeCloseTo(1.05);
+    expect(progression.body.claims.map((c) => `${c.kind}:${c.rewardId}`)).toEqual([
+      'museum:artifact',
     ]);
-  });
-
-  it('ne restaure rien avant la fin, puis donne le Pokémon', async () => {
-    expect((await call('POST', '/api/museum/revive')).body).toMatchObject({
-      error: 'NO_FOSSIL_READY',
-    });
-    advance(60);
-    const res = await call<ReviveFossilsResponse>('POST', '/api/museum/revive');
-    expect(res.status).toBe(200);
-    expect(res.body.revived).toHaveLength(1);
-    expect(res.body.revived[0]).toMatchObject({ speciesId: 138, level: 10, origin: 'fossil' });
-    expect(res.body.newSpeciesIds).toEqual([138]);
-    // Une seule restauration par fossile.
-    expect((await call('POST', '/api/museum/revive')).status).toBe(409);
-
-    const pokemon = await call<PokemonDto[]>('GET', '/api/pokemon');
-    expect(pokemon.body.some((p) => p.speciesId === 138)).toBe(true);
-    const dex = await call<PokedexEntryDto[]>('GET', '/api/pokedex');
-    expect(dex.body.find((d) => d.speciesId === 138)?.caught).toBe(true);
-    expect((await call<MuseumResponse>('GET', '/api/museum')).body.revivals).toHaveLength(1);
-
-    // La place libérée reprend un fossile (repris aussitôt pour la suite).
-    const again = await call<FossilRevivalDto>('POST', '/api/museum', { itemId: 'helix-fossil' });
-    expect(again.body).toMatchObject({ slotIndex: 0 });
-    expect((await call('DELETE', `/api/museum/${again.body.id}`)).status).toBe(200);
-  });
-
-  it('rend le fossile repris avant la fin de la restauration', async () => {
-    const [amber] = (await call<MuseumResponse>('GET', '/api/museum')).body.revivals;
-    const res = await call<FossilRevivalDto>('DELETE', `/api/museum/${amber!.id}`);
-    expect(res.status).toBe(200);
-    expect(await quantity('old-amber')).toBe(1);
-    expect((await call<MuseumResponse>('GET', '/api/museum')).body.revivals).toHaveLength(0);
-    expect((await call('DELETE', `/api/museum/${amber!.id}`)).status).toBe(404);
-  });
-
-  it('les fossiles tombent dans le butin du Mont Sélénite', () => {
-    const zone = seedContent.zones.find((z) => z.id === 'mont-selenite')!;
-    const table = seedContent.lootTables.find((t) => t.id === zone.lootTableId)!;
-    expect(table.entries.map((e) => e.itemId)).toEqual(
-      expect.arrayContaining(['helix-fossil', 'dome-fossil', 'old-amber']),
-    );
   });
 });

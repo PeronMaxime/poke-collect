@@ -4,12 +4,16 @@ import { CollapseBody, CollapseButton, useCollapsedSection } from '../../compone
 
 /** Pièces communes des grandes fenêtres de départ (expédition, choix de l'équipe). */
 
-/** Grande fenêtre en colonne (en-tête, contenu qui défile, barre du bas), sans marge propre. */
-export const LAUNCH_DIALOG_CLASS = 'flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden p-0';
+/**
+ * Grande fenêtre en colonne (en-tête, contenu qui défile, barre du bas), sans marge propre ; plein
+ * écran sur téléphone (voir `Modal`).
+ */
+export const LAUNCH_DIALOG_CLASS =
+  'flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden p-0 max-sm:max-h-dvh';
 
 /** Même fenêtre, à hauteur fixe : son contenu (une grille de Pokémon) remplit l'écran. */
 export const FULL_DIALOG_CLASS =
-  'flex h-[calc(100dvh-2rem)] max-h-[60rem] flex-col overflow-hidden p-0';
+  'flex h-[calc(100dvh-2rem)] max-h-[60rem] flex-col overflow-hidden p-0 max-sm:h-dvh max-sm:max-h-none';
 
 /** Case choisie (Ball, baie, Pokémon) : fond doré, comme la ligne choisie d'un menu. */
 export const SELECTED_CELL = 'border-amber-600 bg-selected dark:border-[#f8d878]';

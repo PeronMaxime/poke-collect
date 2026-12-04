@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { CollapseBody, CollapseButton, useCollapsedSection } from '../../components/Collapsible';
 
 /**
- * Pièces communes des pages des bâtiments (Centre Pokémon, Pension, Musée, Ferme à baies) : une
+ * Pièces communes des pages des bâtiments (Centre Pokémon, Pension, Laboratoire, Ferme à baies) : une
  * fenêtre par section, comme les Expéditions.
  */
 

@@ -1,6 +1,7 @@
 import { STAT_NAMES, growthRates, natures } from '@poke/data';
 import type { Nature, Species, StatName, Stats } from '@poke/data';
 import type { GameContext } from './context';
+import type { HeldItem } from './held-items';
 import type { Rng } from './rng';
 
 /**
@@ -33,6 +34,8 @@ export interface PokemonInstance {
   isShiny: boolean;
   gender: Gender;
   happiness: number;
+  /** Objet tenu à bonus et son niveau (`held-items.ts`) ; absent = aucun. */
+  heldItem?: HeldItem | null;
 }
 
 /** Niveau maximal d'un Pokémon. */

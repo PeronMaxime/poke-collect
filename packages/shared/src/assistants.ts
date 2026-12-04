@@ -5,12 +5,12 @@ import { z } from 'zod';
  */
 
 /**
- * Pokémon affecté à une place d'un bâtiment (`daycare`, `incubator`, `museum`, `center`, `farm`) : son
+ * Pokémon affecté à une place d'un bâtiment (`daycare`, `incubator`, `laboratory`, `center`, `farm`) : son
  * talent agit sur ce qui occupe cette place.
  */
 export interface AssistantDto {
-  post: 'daycare' | 'incubator' | 'museum' | 'center' | 'farm' | 'harvest';
-  /** Place du bâtiment (pension, place de la couveuse, du Musée ou du Centre). */
+  post: 'daycare' | 'incubator' | 'laboratory' | 'center' | 'farm' | 'harvest';
+  /** Place du bâtiment (pension, place de la couveuse, du Laboratoire ou du Centre). */
   slot: number;
   pokemonId: string;
 }

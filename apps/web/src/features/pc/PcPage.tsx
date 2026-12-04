@@ -156,7 +156,13 @@ export function PcPage({ ctx }: { ctx: GameContext }) {
         onClose={() => setDuplicateSettingsOpen(false)}
         onSave={setDuplicateSettings}
       />
-      <Modal open={!!selected} onClose={closeDetail} wide="xl" className={PC_SHEET_CLASS}>
+      <Modal
+        closeButton={false}
+        open={!!selected}
+        onClose={closeDetail}
+        wide="xl"
+        className={PC_SHEET_CLASS}
+      >
         {selected && (
           <PokemonDetail
             key={selected.id}

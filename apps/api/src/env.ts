@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import webpush from 'web-push';
+import { generateVAPIDKeys } from 'web-push';
 
 /**
  * Configuration de l'API : variables d'environnement lues et validées une fois, au démarrage. La
@@ -162,13 +162,13 @@ function vapidKeys(source: NodeJS.ProcessEnv, isProd: boolean): VapidKeys | unde
     };
   }
   if (isProd || source.VAPID_DISABLED) return undefined;
-  if (source.NODE_ENV === 'test') return { ...webpush.generateVAPIDKeys(), subject };
+  if (source.NODE_ENV === 'test') return { ...generateVAPIDKeys(), subject };
   const file = `${ROOT}.data/vapid.json`;
   try {
     const keys = JSON.parse(readFileSync(file, 'utf8')) as Omit<VapidKeys, 'subject'>;
     return { ...keys, subject };
   } catch {
-    const keys = webpush.generateVAPIDKeys();
+    const keys = generateVAPIDKeys();
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(keys, null, 2));
     return { ...keys, subject };

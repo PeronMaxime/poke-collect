@@ -10,6 +10,7 @@ import type {
   FeaturedPokemonInput,
   LeaderboardKind,
   LeaderboardResponse,
+  ReportPlayerInput,
   TrainerCardResponse,
   TrainerPokedexResponse,
   TrainerProfileResponse,
@@ -75,3 +76,7 @@ export const setFeaturedPokemon = (pokemonIds: string[]) =>
     method: 'PUT',
     json: { pokemonIds } satisfies FeaturedPokemonInput,
   });
+
+/** Signale un dresseur à la modération (rien à recharger : rien ne change pour le joueur). */
+export const reportPlayer = (name: string, input: ReportPlayerInput) =>
+  api(`/api/trainers/${encodeURIComponent(name)}/report`, { method: 'POST', json: input });

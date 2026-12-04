@@ -11,7 +11,7 @@ import { assertAvailable, toInstance } from './store';
 
 /**
  * Assistants : un Pokémon affecté à une place de la Pension (une pension), de la couveuse, du
- * Musée ou du Centre Pokémon y apporte les effets de son talent, pour ce qui occupe cette place.
+ * Laboratoire ou du Centre Pokémon y apporte les effets de son talent, pour ce qui occupe cette place.
  * Il est occupé tant qu'il y reste ; un seul assistant par place. L'assistant d'un champ de la
  * ferme (type Eau exigé) l'arrose : sans lui, ses baies ne poussent pas.
  */

@@ -11,7 +11,7 @@ import type { GameContext } from '@poke/game-core';
 
 /**
  * Façons d'obtenir un Pokémon (ou l'une de ses formes) : zones d'expédition, rencontres spéciales,
- * quêtes, fossiles, objet tenu (Méga-Gemme, objet de forme), évolution, œufs. Partagé par le Wiki
+ * quêtes, fossiles, invocations, objet tenu (Méga-Gemme, objet de forme), évolution, œufs. Partagé par le Wiki
  * et la fiche du Pokédex.
  */
 export function pokemonSources(ctx: GameContext, speciesId: number, formId: number | null) {
@@ -38,6 +38,11 @@ export function pokemonSources(ctx: GameContext, speciesId: number, formId: numb
     const effect = ctx.itemEffect(i.id, 'fossil');
     return !!effect && same(effect);
   });
+  // Objets d'invocation (Clé de Voûte → Spiritomb), utilisés depuis le sac.
+  const summons = ctx.content.items.filter((i) => {
+    const effect = ctx.itemEffect(i.id, 'summon');
+    return !!effect && same(effect);
+  });
   const form = formId !== null ? getForm(formId) : undefined;
   // Forme prise en tenant un objet : Méga-Gemme ou objet de forme (Orbe Bleu, Météorites…).
   const heldOf =
@@ -57,7 +62,7 @@ export function pokemonSources(ctx: GameContext, speciesId: number, formId: numb
     species?.evolvesFromSpeciesId != null && (form === undefined || form.kind === 'regional')
       ? ctx.species(species.evolvesFromSpeciesId)
       : undefined;
-  return { zones, specials, quests, fossils, heldOf, parent, fromEgg };
+  return { zones, specials, quests, fossils, summons, heldOf, parent, fromEgg };
 }
 
 /** Niveaux d'une rencontre : « N.12 » ou « N.10–12 ». */

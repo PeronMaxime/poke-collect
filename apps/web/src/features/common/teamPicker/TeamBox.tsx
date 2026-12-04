@@ -226,7 +226,7 @@ function BoxFilters({ v }: { v: TeamPickerModel }) {
           <button
             type="button"
             onClick={() => setHideBlocked(!hideBlocked)}
-            title="Masquer les Pokémon que les règles excluent (niveau, types interdits)"
+            title="Masquer les Pokémon que les règles excluent (niveau, types interdits ou exigés)"
             aria-pressed={hideBlocked}
             className={filterPill(hideBlocked)}
           >

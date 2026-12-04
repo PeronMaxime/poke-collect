@@ -4,7 +4,8 @@
 import { dungeonAttack, dungeonStatChanges } from '@poke/game-core';
 import type { DungeonFighter } from '@poke/game-core';
 import { PokemonSprite, ShinyStar, TypeBadge } from '../../../components/ui';
-import { abilityLabel, errorText } from '../../../lib/labels';
+import { abilityLabel, errorText, itemName } from '../../../lib/labels';
+import { heldItemBonusText } from '../heldItems';
 import { Notice, StateTag } from '../../buildings/BuildingParts';
 import { SECTION_TITLE, SELECTED_CELL, SLOT_CLASS } from '../dialogParts';
 import { dungeonAbilityText, fighterName, suppressorAbility } from './texts';
@@ -133,6 +134,14 @@ function TeamMember({ d, f, i }: { d: CombatModel; f: DungeonFighter; i: number 
                 (neutralisé par {abilityLabel(neutralizedBy)})
               </span>
             )}
+          </span>
+        )}
+        {f.held && (
+          <span className="mt-0.5 block text-[10px] leading-snug text-slate-600 dark:text-slate-300">
+            <span className="font-semibold text-amber-700 dark:text-amber-300">
+              {itemName(ctx, f.held.itemId)} (niv. {f.held.level})
+            </span>{' '}
+            : {heldItemBonusText(ctx, f.held.itemId, f.held.level)}
           </span>
         )}
       </span>

@@ -60,9 +60,40 @@ function checkLayout(check: IntegrityCheck): void {
   }
 }
 
+/** Souterrains : type exigé connu, paliers sur une table existante et atteignables. */
+function checkUnderground(check: IntegrityCheck): void {
+  const { balance, add, checkUnlock, lootTableIds } = check;
+  const settings = balance.underground;
+  if (!KNOWN_TYPES.has(settings.requiredType)) {
+    add('error', 'balance', null, `Souterrains : type « ${settings.requiredType} » inconnu`);
+  }
+  for (const tier of settings.tiers) {
+    if (!lootTableIds.has(tier.lootTableId)) {
+      add(
+        'error',
+        'balance',
+        tier.id,
+        `Souterrains : table de butin « ${tier.lootTableId} » inconnue (palier « ${tier.name} »)`,
+      );
+    }
+    if (tier.minMinutes >= settings.maxMinutes) {
+      add(
+        'warning',
+        'balance',
+        tier.id,
+        `Souterrains : palier « ${tier.name} » jamais atteint (au-delà de la durée maximale)`,
+      );
+    }
+    if (tier.unlock) checkUnlock('balance', tier.id, tier.unlock);
+  }
+  if (settings.digMinutes > settings.maxMinutes) {
+    add('warning', 'balance', null, 'Souterrains : aucun coup de pioche, même à la durée maximale');
+  }
+}
+
 /**
  * Équilibrage : bornes cohérentes, objets et types cités, menu et Sac, conditions d'ouverture des
- * onglets et des bâtiments, complétions d'expédition.
+ * onglets et des bâtiments, complétions d'expédition, souterrains.
  */
 export function checkBalance(check: IntegrityCheck): void {
   const { content, balance, add, checkUnlock, checkReward, regionIds, itemIds } = check;
@@ -123,6 +154,7 @@ export function checkBalance(check: IntegrityCheck): void {
   }
 
   checkLayout(check);
+  checkUnderground(check);
   for (const [tab, unlock] of Object.entries(balance.tabUnlocks ?? {})) {
     checkUnlock('balance', tab, unlock);
   }

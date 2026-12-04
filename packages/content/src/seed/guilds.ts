@@ -4,7 +4,7 @@ import type {
   GuildObjective,
   GuildQuest,
   GuildQuestDifficulty,
-  Item,
+  ItemInput,
   UnlockCondition,
 } from '../schemas';
 
@@ -14,7 +14,7 @@ import type {
  */
 
 /** Coffres de guilde : invendables, ouverts depuis le sac. */
-export const guildChestItems: Item[] = (
+export const guildChestItems: ItemInput[] = (
   [
     ['bronze', 'Coffre de guilde Bronze', 'uncommon'],
     ['silver', 'Coffre de guilde Argent', 'rare'],
@@ -93,6 +93,7 @@ const quest = (
   objective: GuildObjective,
   daily: [countPerMember: number, minCount: number] | null,
   weekly: [countPerMember: number, minCount: number] | null,
+  unlock: UnlockCondition = { type: 'always' },
 ): GuildQuest => ({
   id,
   name,
@@ -101,6 +102,7 @@ const quest = (
   objective,
   daily: daily && { countPerMember: daily[0], minCount: daily[1] },
   weekly: weekly && { countPerMember: weekly[0], minCount: weekly[1] },
+  unlock,
   enabled: true,
 });
 
@@ -132,6 +134,8 @@ export const guildQuests: GuildQuest[] = [
     { type: 'eggsHatched' },
     [40, 60],
     [300, 450],
+    // Comme l'onglet de la Pension : deux badges de Kanto.
+    { type: 'badgeCount', count: 2, regionId: 'kanto' },
   ),
   quest(
     'captures-normal',
@@ -195,6 +199,8 @@ export const guildQuests: GuildQuest[] = [
     { type: 'dungeonsWon' },
     [10, 15],
     [70, 95],
+    // Comme l'onglet des Donjons : un badge de Kalos (contrôle de cohérence).
+    { type: 'badgeCount', count: 1, regionId: 'kalos' },
   ),
   quest(
     'grande-chasse',

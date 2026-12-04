@@ -160,7 +160,7 @@ export function MobileMenu({ h }: { h: HomeModel }) {
   return (
     <div className="fixed inset-0 z-40 md:hidden">
       <div className="absolute inset-0 bg-black/50" onClick={() => setMenuOpen(false)} />
-      <nav className="absolute inset-y-0 left-0 flex w-64 max-w-[80vw] flex-col gap-0.5 overflow-y-auto overscroll-contain border-r-4 border-ink bg-win p-3 shadow-xl">
+      <nav className="absolute inset-y-0 left-0 flex w-64 max-w-[80vw] flex-col gap-0.5 no-scrollbar overflow-y-auto overscroll-contain border-r-4 border-ink bg-win p-3 shadow-xl">
         <div className="mb-2 flex items-center justify-between px-2.5 py-1">
           <span className="font-pixel text-[10px] text-title uppercase">Menu</span>
           <button

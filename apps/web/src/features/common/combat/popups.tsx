@@ -114,7 +114,7 @@ export function AbilityPopup({ event, age }: { event: DungeonAbilityEvent; age: 
     </span>
   );
 }
-/** Baie donnée au Pokémon actif : PV rendus, au-dessus de lui. */
+/** Baie donnée au Pokémon actif ou soin d'un objet tenu (Restes) : PV rendus, au-dessus de lui. */
 export function ItemPopup({
   ctx,
   event,
@@ -125,11 +125,16 @@ export function ItemPopup({
   age: number;
 }) {
   const t = age / ABILITY_POPUP_MS;
+  const onEnemy = event.kind === 'held' && event.side === 'enemy';
   return (
     <span
       aria-hidden
       className={`pointer-events-none absolute flex -translate-x-1/2 items-center gap-1 text-[11px] font-semibold whitespace-nowrap text-emerald-700 dark:text-emerald-300 ${POPUP_BOX}`}
-      style={{ left: '22%', top: `calc(40% - ${t * 16}px)`, opacity: 1 - t * t }}
+      style={{
+        left: onEnemy ? '76%' : '22%',
+        top: `calc(${onEnemy ? 16 : 40}% - ${t * 16}px)`,
+        opacity: 1 - t * t,
+      }}
     >
       <img src={itemIcon(ctx, event.itemId)} alt="" width={18} height={18} />
       {itemName(ctx, event.itemId)} · +{event.amount} PV

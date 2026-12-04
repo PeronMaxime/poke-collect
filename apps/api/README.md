@@ -41,36 +41,40 @@ test/
 
 Un dossier s'importe par son nom (`../game/store`) : son `index.ts` réexporte ce qui sert ailleurs.
 
-| Fichier                                     | Rôle                                                                    |
-| ------------------------------------------- | ----------------------------------------------------------------------- |
-| `tx.ts`                                     | Transactions : verrou par joueur, réessais, `afterCommit`               |
-| `errors.ts`                                 | `GameError` : refus d'une action, avec un code stable                   |
-| `settle.ts`                                 | `PlayerSettler` : rattrapage du temps écoulé avant chaque requête       |
-| `profile.ts`                                | Profil du dresseur : création, starter, starter d'une région            |
-| `store/pokemon.ts`                          | Pokémon du PC : lecture, ajout, modification, DTO                       |
-| `store/inventory.ts`                        | Sac : lire, ajouter, retirer des objets ; bonus chromatiques            |
-| `store/pokedex.ts`                          | Pokédex des espèces et des formes                                       |
-| `store/progress.ts`                         | Avancement : onglets et places ouverts, quêtes, récompenses réclamées   |
-| `expeditions/start.ts`                      | Départ d'une expédition                                                 |
-| `expeditions/balls.ts`                      | Balls lancées au fil de l'eau                                           |
-| `expeditions/claim.ts`                      | Arrêt et réclamation : résultat rejoué à partir de la graine            |
-| `expeditions/state.ts`, `views.ts`          | Chaînes chromatiques, fuyards, rythmes ; affichage et historique        |
-| `battles.ts`, `dungeons.ts`, `legendary.ts` | Combats en temps réel : départ, ordres, fin, réclamation                |
-| `daycare.ts`                                | Pension, œufs, couveuses, transfert et Bonbons                          |
-| `museum.ts`, `center.ts`, `farm.ts`         | Fossiles, soins, baies                                                  |
-| `assistants.ts`, `closed-places.ts`         | Assistants des bâtiments ; places perdues rendues au joueur             |
-| `progression.ts`, `quests.ts`               | Évolutions, objets utilisés, récompenses, quêtes                        |
-| `shop.ts`                                   | Boutique : achats, reventes, articles vus                               |
-| `teams.ts`, `tags.ts`                       | Équipes enregistrées, étiquettes de Pokémon                             |
-| `guilds/membership.ts`                      | Créer, rejoindre, quitter une guilde ; rôles et exclusions              |
-| `guilds/quests.ts`, `chests.ts`             | Quêtes de guilde et leur règlement en fin de période ; coffres          |
-| `guilds/reads.ts`, `messages.ts`            | Onglet Guilde, liste et classement des guildes ; discussion             |
-| `trainers.ts`                               | Les autres dresseurs : recherche, fiche, Pokédex, vitrine               |
-| `leaderboard.ts`, `favorite.ts`, `stats.ts` | Classements, avatar du dresseur, chiffres de la fiche                   |
-| `push.ts`                                   | Notifications Web Push : abonnements (liste blanche), réglages, tournée |
-| `capture-stats.ts`                          | Compteurs globaux par espèce, écrits par lots                           |
-| `telemetry.ts`, `admin-players.ts`          | Admin : télémétrie d'équilibrage, fiche et outils de test d'un joueur   |
-| `admin-tasks.ts`                            | Admin : tâches de suivi de la page « À faire »                          |
+| Fichier                                     | Rôle                                                                                |
+| ------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `tx.ts`                                     | Transactions : verrou par joueur, réessais, `afterCommit`                           |
+| `errors.ts`                                 | `GameError` : refus d'une action, avec un code stable                               |
+| `settle.ts`                                 | `PlayerSettler` : rattrapage du temps écoulé avant chaque requête                   |
+| `profile.ts`                                | Profil du dresseur : création, starter, starter d'une région                        |
+| `store/pokemon.ts`                          | Pokémon du PC : lecture, ajout, modification, DTO                                   |
+| `store/inventory.ts`                        | Sac (et objets tenus améliorés) : lire, ajouter, retirer ; chromatiques             |
+| `store/pokedex.ts`                          | Pokédex des espèces et des formes                                                   |
+| `store/progress.ts`                         | Avancement : onglets et places ouverts, quêtes, récompenses réclamées               |
+| `expeditions/start.ts`                      | Départ d'une expédition                                                             |
+| `expeditions/balls.ts`                      | Balls lancées au fil de l'eau                                                       |
+| `expeditions/claim.ts`                      | Arrêt et réclamation : résultat rejoué à partir de la graine                        |
+| `expeditions/state.ts`, `views.ts`          | Chaînes chromatiques, fuyards, rythmes ; affichage et historique                    |
+| `battles.ts`, `dungeons.ts`, `legendary.ts` | Combats en temps réel : départ, ordres, fin, réclamation                            |
+| `daycare.ts`                                | Pension, œufs, couveuses, transfert et Bonbons                                      |
+| `laboratory.ts`, `center.ts`, `farm.ts`     | Fossiles, soins, baies                                                              |
+| `museum.ts`                                 | Musée : dépôt d'un objet, page remplie inscrite (`reward_claims`, `museum`)         |
+| `underground.ts`                            | Souterrains : départ (bonus des talents figés), rappel et réclamation des fouilles  |
+| `held-items.ts`                             | Objets tenus à bonus : donner, reprendre, améliorer ; forme de Multi-Type (Plaques) |
+| `assistants.ts`, `closed-places.ts`         | Assistants des bâtiments ; places perdues rendues au joueur                         |
+| `progression.ts`, `quests.ts`               | Évolutions, objets utilisés, récompenses, quêtes                                    |
+| `shop.ts`                                   | Boutique : achats, reventes, articles vus                                           |
+| `teams.ts`, `tags.ts`                       | Équipes enregistrées, étiquettes de Pokémon                                         |
+| `guilds/membership.ts`                      | Créer, rejoindre, quitter une guilde ; rôles et exclusions                          |
+| `guilds/quests.ts`, `chests.ts`             | Quêtes de guilde (tirées selon l'avancée des membres), règlement ; coffres          |
+| `guilds/reads.ts`, `messages.ts`            | Onglet Guilde, liste et classement des guildes ; discussion                         |
+| `trainers.ts`                               | Les autres dresseurs : recherche, fiche, Pokédex, vitrine                           |
+| `leaderboard.ts`, `favorite.ts`, `stats.ts` | Classements, avatar du dresseur, chiffres de la fiche                               |
+| `push.ts`                                   | Notifications Web Push : abonnements (liste blanche), réglages, tournée             |
+| `capture-stats.ts`                          | Compteurs globaux par espèce, écrits par lots                                       |
+| `telemetry.ts`, `admin-players.ts`          | Admin : télémétrie d'équilibrage, fiche et outils de test d'un joueur               |
+| `admin-tasks.ts`                            | Admin : tâches de suivi de la page « À faire »                                      |
+| `reports.ts`                                | Signalements d'un dresseur ou d'un message (doublons, 10 par 24 h) ; liste, suivi   |
 
 ## Les tâches de fond (`src/jobs/`)
 
@@ -90,29 +94,32 @@ processus écrivant les siens.
 
 Toutes sous `/api`. Sauf mention, elles exigent une session (`requireUser`).
 
-| Fichier (`src/routes/`)                              | Chemins                                                                                 |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `player.ts`                                          | `/content` (public), `/me`, `/presence`, `/profile`, `/starter`                         |
-| `game.ts`                                            | `/pokemon`, `/pokedex`, `/inventory`, `/expeditions`                                    |
-| `battles.ts`                                         | `/battles`                                                                              |
-| `dungeons.ts`                                        | `/dungeons`                                                                             |
-| `legendary.ts`                                       | `/legendary-battles`, `/quests/:id/battle`, `/pokemon/:id/release`                      |
-| `breeding.ts`                                        | `/daycare`, `/eggs`, `/pokemon/transfer`, `/candies`                                    |
-| `museum.ts`, `center.ts`, `farm.ts`, `assistants.ts` | `/museum`, `/center`, `/farm`, `/assistants`                                            |
-| `progression.ts`                                     | `/pokemon/:id/evolve`, `/mega`, `/use-item`, `/progression`, `/trainer-card`, `/quests` |
-| `shop.ts`                                            | `/shop`                                                                                 |
-| `guilds.ts`                                          | `/guild`, `/guilds`, `/items/open-chest`                                                |
-| `tags.ts`, `teams.ts`                                | `/tags`, `/teams`                                                                       |
-| `trainers.ts`, `leaderboard.ts`                      | `/trainers` (fiches des autres dresseurs), `/trainer-card`, `/leaderboard`              |
-| `push.ts`                                            | `/push`                                                                                 |
-| `sprites.ts`                                         | `/sprites` (public, fichiers de `apps/api/sprites`)                                     |
-| `admin/content.ts`                                   | `/admin/*` : brouillon, publication et versions du contenu                              |
-| `admin/players.ts`                                   | `/admin/*` : joueurs, fiche d'un joueur, outils de test                                 |
-| `admin/moderation.ts`                                | `/admin/moderation/*` : suspension, renommage, guildes et leur discussion               |
-| `admin/supervision.ts`                               | `/admin/*` : télémétrie, statistiques d'espèces, santé de l'API, journal                |
-| `admin/tasks.ts`                                     | `/admin/tasks` : tâches de suivi (à faire, à surveiller), journalisées                  |
-| `plugins/auth-routes.ts`                             | `/auth/*` (Better Auth)                                                                 |
-| `beta-profiles.ts`                                   | `/beta/profiles`                                                                        |
+| Fichier (`src/routes/`)                                  | Chemins                                                                                 |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `player.ts`                                              | `/content` (public), `/me`, `/presence`, `/profile`, `/starter`                         |
+| `game.ts`                                                | `/pokemon`, `/pokedex`, `/inventory`, `/expeditions`                                    |
+| `battles.ts`                                             | `/battles`                                                                              |
+| `dungeons.ts`                                            | `/dungeons`                                                                             |
+| `legendary.ts`                                           | `/legendary-battles`, `/quests/:id/battle`, `/items/:id/summon`, `/pokemon/:id/release` |
+| `breeding.ts`                                            | `/daycare`, `/eggs`, `/pokemon/transfer`, `/candies`                                    |
+| `laboratory.ts`, `center.ts`, `farm.ts`, `assistants.ts` | `/laboratory`, `/center`, `/farm`, `/assistants`                                        |
+| `museum.ts`                                              | `/museum`, `/museum/deposit`                                                            |
+| `underground.ts`                                         | `/underground`                                                                          |
+| `held-items.ts`                                          | `/held-items`, `/pokemon/:id/held-item`                                                 |
+| `progression.ts`                                         | `/pokemon/:id/evolve`, `/mega`, `/use-item`, `/progression`, `/trainer-card`, `/quests` |
+| `shop.ts`                                                | `/shop`                                                                                 |
+| `guilds.ts`                                              | `/guild` (dont `/guild/messages/:id/report`), `/guilds`, `/items/open-chest`            |
+| `tags.ts`, `teams.ts`                                    | `/tags`, `/teams`                                                                       |
+| `trainers.ts`, `leaderboard.ts`                          | `/trainers` (fiches des autres dresseurs, signalement), `/trainer-card`, `/leaderboard` |
+| `push.ts`                                                | `/push`                                                                                 |
+| `sprites.ts`                                             | `/sprites` (public, fichiers de `apps/api/sprites`)                                     |
+| `admin/content.ts`                                       | `/admin/*` : brouillon, publication et versions du contenu                              |
+| `admin/players.ts`                                       | `/admin/*` : joueurs, fiche d'un joueur, outils de test                                 |
+| `admin/moderation.ts`                                    | `/admin/moderation/*` : suspension, renommage, guildes, discussion, signalements        |
+| `admin/supervision.ts`                                   | `/admin/*` : télémétrie, statistiques d'espèces, santé de l'API, journal                |
+| `admin/tasks.ts`                                         | `/admin/tasks` : tâches de suivi (à faire, à surveiller), journalisées                  |
+| `plugins/auth-routes.ts`                                 | `/auth/*` (Better Auth)                                                                 |
+| `beta-profiles.ts`                                       | `/beta/profiles`                                                                        |
 
 Un compte suspendu par la modération (ou le profil secondaire actif, s'il l'est seul) reçoit
 `403 ACCOUNT_SUSPENDED` sur toute route qui exige une session, avec la fin et le motif ; un compte

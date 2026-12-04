@@ -1,11 +1,19 @@
 import type { Stats } from '@poke/data';
-import type { DungeonMove, Gender } from '@poke/game-core';
+import type { DungeonMove, Gender, HeldItem } from '@poke/game-core';
 
 /**
  * Pokémon du joueur, Pokédex et sac.
  */
 
-export type PokemonOrigin = 'starter' | 'capture' | 'egg' | 'quest' | 'fossil' | 'admin';
+export type PokemonOrigin =
+  | 'starter'
+  | 'capture'
+  | 'egg'
+  | 'quest'
+  | 'fossil'
+  /** Invoqué par un objet (Clé de Voûte), puis capturé. */
+  | 'summon'
+  | 'admin';
 
 export interface PokemonDto {
   id: string;
@@ -44,9 +52,12 @@ export interface PokemonDto {
    * Météorites…) ; `formId` = la forme qu'il donne.
    */
   megaStone: string | null;
+  /** Objet tenu à bonus (Charbon, Œuf Chance…) et son niveau, en plus de la Méga-Gemme ; null = aucun. */
+  heldItem: HeldItem | null;
 }
 
-export type PokemonActivity = 'expedition' | 'battle' | 'daycare' | 'dungeon' | 'assistant';
+export type PokemonActivity =
+  'expedition' | 'battle' | 'daycare' | 'dungeon' | 'assistant' | 'underground';
 
 export interface PokedexEntryDto {
   speciesId: number;

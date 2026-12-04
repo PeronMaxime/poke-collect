@@ -35,7 +35,7 @@ const close = () => setOpen(false);
 export function TutorialDialog() {
   const isOpen = useSyncExternalStore(subscribe, () => open);
   return (
-    <Modal open={isOpen} onClose={close} wide className={LAUNCH_DIALOG_CLASS}>
+    <Modal closeButton={false} open={isOpen} onClose={close} wide className={LAUNCH_DIALOG_CLASS}>
       <TutorialFrame />
     </Modal>
   );

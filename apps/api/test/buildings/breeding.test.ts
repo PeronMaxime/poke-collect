@@ -22,7 +22,7 @@ import { ContentCache } from '../../src/content-cache';
 import { addItems, insertPokemon, transferRows } from '../../src/game/store';
 import { testApi } from '../support/api';
 
-// Onglets tous ouverts : leurs conditions de déblocage sont testées à part (museum.test.ts).
+// Onglets tous ouverts : leurs conditions de déblocage sont testées à part (laboratory.test.ts).
 const api = testApi({
   start: '2026-10-07T10:00:00Z',
   content: {

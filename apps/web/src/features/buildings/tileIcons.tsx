@@ -31,6 +31,16 @@ export function HouseIcon() {
   );
 }
 
+/** Icône en pixel art des souterrains (pioche). */
+export function PickaxeIcon() {
+  return (
+    <PixelIcon>
+      <path d="M1 0h5v1h1v1h-1v-1h-5v1h-1v-1h1z" fill="#a8b0c0" />
+      <path d="M3 1h1v2h-1zM2 3h1v2h-1zM1 5h1v2h-1z" fill="#a86830" />
+    </PixelIcon>
+  );
+}
+
 /** Icône en pixel art de la couveuse. */
 export function EggIcon() {
   return (
@@ -41,8 +51,8 @@ export function EggIcon() {
   );
 }
 
-/** Icône en pixel art du Musée. */
-export function MuseumIcon() {
+/** Icône en pixel art du Laboratoire. */
+export function LaboratoryIcon() {
   return (
     <PixelIcon>
       <path

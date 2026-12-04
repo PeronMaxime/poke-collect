@@ -9,7 +9,14 @@ import { motion, useReducedMotion } from 'motion/react';
 import { QUEST_KIND_LABELS, unlockParts } from '@poke/content';
 import type { ProgressReward, Quest, QuestCondition, QuestPokemon } from '@poke/content';
 import type { PokemonForm } from '@poke/data';
-import { heldItemForm, isActionCondition, isUnlocked, legendaryTarget } from '@poke/game-core';
+import {
+  heldItemForm,
+  heldTypeForm,
+  isActionCondition,
+  isUnlocked,
+  legendaryTarget,
+  questPokemonLevel,
+} from '@poke/game-core';
 import type { GameContext } from '@poke/game-core';
 import type {
   ClaimLegendaryBattleResponse,
@@ -37,6 +44,7 @@ import {
   itemName,
   questConditionText,
   speciesName,
+  stacksText,
   trainerName,
   unlockConditionText,
 } from '../../lib/labels';
@@ -56,13 +64,16 @@ import { RegionTabs, currentRegionTab, useSavedRegionTab } from '../common/Regio
 /** Onglet des quêtes rattachées à aucune région. */
 const OTHER_TAB = { id: '__autres', label: 'Autres' };
 
-/** Formes que donnent les objets d'une récompense (objets de forme, Méga-Gemmes), avec l'objet. */
+/**
+ * Formes que donnent les objets d'une récompense (objets de forme, Méga-Gemmes, Plaques de
+ * Multi-Type), avec l'objet.
+ */
 function rewardForms(
   ctx: GameContext,
   rewards: Pick<ProgressReward, 'items'>,
 ): { itemId: string; form: PokemonForm }[] {
   return rewards.items.flatMap(({ itemId }) => {
-    const form = heldItemForm(ctx, itemId);
+    const form = heldItemForm(ctx, itemId) ?? heldTypeForm(ctx, itemId);
     return form ? [{ itemId, form }] : [];
   });
 }
@@ -137,7 +148,9 @@ function useQuestsPage({ ctx }: { ctx: GameContext }) {
     },
   });
 
-  const active = legendary.data?.active ?? null;
+  // Combat en cours, d'une quête ou d'une invocation (celle-ci se suit depuis le sac).
+  const anyActive = legendary.data?.active ?? null;
+  const active = anyActive?.questId ? anyActive : null;
   const activeId = active?.id ?? null;
   const { open: combatOpen, show: showCombat } = useCombatWindow(
     'legendary-combat-hidden',
@@ -183,7 +196,7 @@ function useQuestsPage({ ctx }: { ctx: GameContext }) {
       battle: {
         state,
         fighting: active?.questId === q.id,
-        busy: !!active && active.questId !== q.id,
+        busy: !!anyActive && anyActive.questId !== q.id,
         retryIn: retryIn !== null && retryIn > 0 ? retryIn : null,
         onLaunch: () => setLaunchQuest(q),
         onCapture: () =>
@@ -222,7 +235,7 @@ function useQuestsPage({ ctx }: { ctx: GameContext }) {
       : ctx.quests.some((q) => tabOf(q) === id && targetOf(q) && actionable(q))
         ? 'Légendaire à capturer'
         : null;
-  const activeQuest = active ? ctx.quest(active.questId) : undefined;
+  const activeQuest = active?.questId ? ctx.quest(active.questId) : undefined;
   const activeTarget = active && activeQuest?.rewards.pokemon[active.pokemonIndex];
   const activeTitle = activeTarget
     ? `Combat légendaire : ${speciesName(ctx, activeTarget.speciesId, activeTarget.formId)}`
@@ -436,7 +449,7 @@ function LegendaryDialogs({ m }: { m: QuestsPageModel }) {
   function finished(data: ClaimLegendaryBattleResponse) {
     setClaimBattle(null);
     const { battle } = data;
-    if (battle.outcome === 'win') {
+    if (battle.outcome === 'win' && battle.questId) {
       setCapture({ battleId: battle.id, questId: battle.questId, isShiny: battle.isShiny });
     } else {
       setDefeat(battle);
@@ -471,7 +484,7 @@ function LegendaryDialogs({ m }: { m: QuestsPageModel }) {
       {launchQuest && launchTarget && (
         <LaunchLegendaryDialog
           ctx={ctx}
-          quest={launchQuest}
+          source={{ kind: 'quest', quest: launchQuest }}
           target={launchTarget}
           attempts={states.get(launchQuest.id)?.attempts ?? 0}
           onClose={() => setLaunchQuest(null)}
@@ -514,6 +527,7 @@ function CaptureForQuest({
   return (
     <LegendaryCaptureDialog
       ctx={ctx}
+      source={{ kind: 'quest', quest }}
       battleId={battleId}
       target={target}
       isShiny={isShiny}
@@ -582,8 +596,22 @@ function LegendaryCase({
 }
 
 /**
+ * Premier Pokémon qu'une étape demande d'emmener en expédition (Arceus pour les Plaques d'Arceus) :
+ * portrait d'une quête qui n'offre ni Pokémon ni forme.
+ */
+function stepPartner(quest: Quest): { speciesId: number; formId: null } | undefined {
+  for (const { condition } of quest.steps) {
+    if (condition.type !== 'expedition' && condition.type !== 'questItem') continue;
+    const speciesId = condition.speciesIds[0];
+    if (speciesId !== undefined) return { speciesId, formId: null };
+  }
+  return undefined;
+}
+
+/**
  * Portrait d'une quête : image dédiée, sinon le légendaire, sinon la forme que donne l'objet de
- * forme offert (en silhouette tant qu'il n'est pas à soi).
+ * forme offert, sinon le Pokémon qu'une étape demande d'emmener (en silhouette tant que la quête
+ * n'est pas réclamée).
  */
 function QuestPortrait({
   ctx,
@@ -599,7 +627,8 @@ function QuestPortrait({
   size?: string;
   spriteSize?: number;
 }) {
-  const featured = quest.rewards.pokemon[0] ?? rewardForms(ctx, quest.rewards)[0]?.form;
+  const featured =
+    quest.rewards.pokemon[0] ?? rewardForms(ctx, quest.rewards)[0]?.form ?? stepPartner(quest);
   return (
     <div className={`sprite-well shrink-0 overflow-hidden ${size}`}>
       {quest.image ? (
@@ -740,8 +769,8 @@ function QuestRewards({
           className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-300"
         >
           {revealed
-            ? `${speciesName(ctx, p.speciesId, p.formId)} N.${p.level}`
-            : `??? N.${p.level}`}
+            ? `${speciesName(ctx, p.speciesId, p.formId)} N.${questPokemonLevel(p)}`
+            : `??? N.${questPokemonLevel(p)}`}
         </span>
       ))}
       <RewardList ctx={ctx} rewards={quest.rewards} />
@@ -988,8 +1017,7 @@ function QuestReveal({
           ))}
           {data.handedIn.length > 0 && (
             <p className="mt-3 text-xs text-slate-500">
-              Objets de quête rendus :{' '}
-              {data.handedIn.map((s) => `${s.quantity} × ${itemName(ctx, s.itemId)}`).join(', ')}
+              Objets de quête rendus : {stacksText(ctx, data.handedIn)}
             </p>
           )}
           <button className="btn-primary mt-6" onClick={onClose}>

@@ -8,6 +8,7 @@ import type { PokemonInstance } from './pokemon';
 import { pokemonXpGain, pokemonXpMultiplier } from './progression';
 import type { PlayerBonuses } from './progression';
 import { createRng } from './rng';
+import { heldXpGain } from './held-items';
 import { counterpartFormId, isEventForm } from './forms';
 import { isMasudaPair, shinyProbability } from './shiny';
 
@@ -231,22 +232,26 @@ export interface DaycareXp {
 
 /**
  * XP gagnée par un parent depuis son dépôt en pension (`parentXpPerHour`, au prorata du temps,
- * augmentée des bonus de sa région), plafonnée au niveau maximal. Elle n'est versée qu'au retrait.
+ * augmentée des bonus de sa région et de son Œuf Chance), plafonnée au niveau maximal. Elle n'est versée qu'au retrait.
  */
 export function daycareXp(
   ctx: GameContext,
-  parent: Pick<PokemonInstance, 'speciesId' | 'formId' | 'xp' | 'level'>,
+  parent: Pick<PokemonInstance, 'speciesId' | 'formId' | 'xp' | 'level' | 'heldItem'>,
   depositedAt: Date,
   now: Date,
   bonuses?: Pick<PlayerBonuses, 'regionXp'>,
 ): DaycareXp {
   const growth = ctx.species(parent.speciesId, parent.formId)?.growthRate;
   const hours = Math.max(0, now.getTime() - depositedAt.getTime()) / 3_600_000;
-  const earned = pokemonXpGain(
+  const earned = heldXpGain(
     ctx,
-    bonuses,
-    parent.speciesId,
-    Math.floor(hours * ctx.balance.breeding.parentXpPerHour),
+    parent,
+    pokemonXpGain(
+      ctx,
+      bonuses,
+      parent.speciesId,
+      Math.floor(hours * ctx.balance.breeding.parentXpPerHour),
+    ),
   );
   if (!growth) {
     return { xpGained: 0, levelBefore: parent.level, levelAfter: parent.level, xpAfter: parent.xp };

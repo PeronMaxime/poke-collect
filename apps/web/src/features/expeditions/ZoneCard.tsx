@@ -3,7 +3,7 @@
  * départ. Partagée avec le simulateur de l'admin.
  */
 import type { CSSProperties } from 'react';
-import type { SpecialEncounter, Zone } from '@poke/content';
+import type { Quest, SpecialEncounter, Zone } from '@poke/content';
 import { chainMultiplier, chainPerfectIvs } from '@poke/game-core';
 import type { GameContext } from '@poke/game-core';
 import type { RoamerDto, ShinyChainDto } from '@poke/shared';
@@ -65,6 +65,7 @@ export function ZoneCard({
   chain,
   roamers = [],
   specials = [],
+  quests = [],
   serverNow,
   onLaunch,
   favorite,
@@ -86,6 +87,8 @@ export function ZoneCard({
   roamers?: RoamerDto[];
   /** Rencontres spéciales qu'ouvrent les Pokémon du joueur (affichées avec les autres). */
   specials?: SpecialEncounter[];
+  /** Quêtes en cours dont l'étape demande d'aller dans la zone : étiquette « Quête ». */
+  quests?: Quest[];
   serverNow: number;
   onLaunch: () => void;
   favorite: boolean;
@@ -109,6 +112,14 @@ export function ZoneCard({
         onFavorite={onFavorite}
       />
       <div className="flex flex-1 flex-col p-3">
+        {quests.length > 0 && (
+          <span
+            className="mb-2 rounded border-2 text-center border-[#a07a20] bg-[#f8d878] px-2 py-0.5 font-pixel text-[10px] leading-normal text-[#6b4a10] dark:bg-[#3d3416] dark:text-[#f8d878]"
+            title={`Étape en cours : ${quests.map((q) => q.name).join(', ')}`}
+          >
+            Quête
+          </span>
+        )}
         <p className="text-sm leading-snug text-slate-600 dark:text-slate-300">
           {zone.description}
         </p>

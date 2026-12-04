@@ -12,7 +12,8 @@ aussi au Pokédex d'un autre dresseur, en lecture seule.
 
 ## Données
 
-`usePokedex`, `usePokedexForms`, `useDexCatches`, `useClaimedRewards`, `usePlayerProgress`.
+`usePokedex`, `usePokedexForms`, `useDexCatches`, `useClaimedRewards`, `usePlayerProgress`,
+`useItemQuantities`.
 
 ## Actions
 

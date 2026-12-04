@@ -9,7 +9,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { STAT_NAMES } from '@poke/data';
 import { MAX_IV, earnedBadges, memberPower, pokemonPower } from '@poke/game-core';
 import type { GameContext, PlayerProgress } from '@poke/game-core';
-import { FEATURED_POKEMON_MAX, TRAINER_SEARCH_MIN } from '@poke/shared';
+import { FEATURED_POKEMON_MAX, REPORT_REASONS, TRAINER_SEARCH_MIN } from '@poke/shared';
 import type {
   FavoritePokemonDto,
   FeaturedPokemonDto,
@@ -23,6 +23,7 @@ import { PokemonTagBadges, TagFilterSelect } from '../../components/tags';
 import { ApiError } from '../../lib/api';
 import {
   keys,
+  reportPlayer,
   setFeaturedPokemon,
   useDexCatches,
   usePlayerProgress,
@@ -45,6 +46,7 @@ import {
   StatusPill,
 } from '../common/dialogParts';
 import { AbilityFilterSelect, GENDER_LABELS, PcSortSelect, usePcBrowser } from '../pc/PcBrowser';
+import { ReportDialog } from '../common/ReportDialog';
 import { TeamPickerDialog } from '../common/TeamSection';
 import { NameSearch, TypeFilterSelect, filterPill } from '../common/teamPicker/filters';
 import { DexView } from '../pokedex/PokedexPage';
@@ -218,11 +220,12 @@ function OwnTrainerCard({ ctx, profile }: { ctx: GameContext; profile: PlayerPro
   );
 }
 
-/** Fiche d'un autre dresseur, en lecture seule. */
+/** Fiche d'un autre dresseur, en lecture seule, avec son signalement à la modération. */
 function OtherTrainerCard({ ctx, name }: { ctx: GameContext; name: string }) {
   const query = useTrainerProfile(name);
   const data = query.data;
   const progress = useForeignProgress(data);
+  const [reporting, setReporting] = useState(false);
   if (query.isError) return <NotFound error={query.error} />;
   if (!data || !progress) return <p className="text-slate-500">Chargement…</p>;
   return (
@@ -234,9 +237,24 @@ function OtherTrainerCard({ ctx, name }: { ctx: GameContext; name: string }) {
       shinySpecies={data.progress.caughtShinySpeciesIds.length}
       card={data.card}
       actions={
-        <a className="btn-primary" href={trainerLink(data.trainerName, true)}>
-          Voir son Pokédex
-        </a>
+        <>
+          <a className="btn-primary" href={trainerLink(data.trainerName, true)}>
+            Voir son Pokédex
+          </a>
+          {!data.isMe && (
+            <button className="btn-ghost ml-auto text-red-600" onClick={() => setReporting(true)}>
+              Signaler
+            </button>
+          )}
+          {reporting && (
+            <ReportDialog
+              title={`Signaler ${data.trainerName}`}
+              reasons={REPORT_REASONS}
+              send={(input) => reportPlayer(data.trainerName, input)}
+              onClose={() => setReporting(false)}
+            />
+          )}
+        </>
       }
       featured={
         data.card.featured.length > 0 && <FeaturedSection ctx={ctx} pokemon={data.card.featured} />

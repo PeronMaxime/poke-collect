@@ -19,8 +19,8 @@ import type { DungeonCombatSettings, DungeonFighter, DungeonSetup, HolderUp } fr
 
 /**
  * L'état d'un combat en cours de simulation, et ce qui le fait changer sans être une attaque :
- * entrée d'un Pokémon, K.O., statut infligé, pertes de la brûlure, du poison et de la météo,
- * déchaînement d'un boss. Interne au dossier : `simulation.ts` enchaîne ces opérations dans
+ * entrée d'un Pokémon, K.O., statut infligé, pertes de la brûlure, du poison et de la météo, soin
+ * des Restes, déchaînement d'un boss. Interne au dossier : `simulation.ts` enchaîne ces opérations dans
  * l'ordre du temps.
  *
  * Tout est modifié sur place, et chaque changement visible ajoute un événement à `events` : c'est
@@ -58,6 +58,9 @@ export class Combat {
   /** Instant de la prochaine attaque de chaque camp. */
   nextPlayer = Infinity;
   nextEnemy = Infinity;
+  /** Instant du prochain soin de l'objet tenu (Restes) du Pokémon actif de chaque camp. */
+  nextPlayerRegen = Infinity;
+  nextEnemyRegen = Infinity;
   outcome: DungeonOutcome | null = null;
   endedAtMs: number | null = null;
   t = 0;
@@ -166,6 +169,40 @@ export class Combat {
     else this.nextEnemy = at;
   }
 
+  /**
+   * Cale le prochain soin de l'objet tenu (Restes) sur le Pokémon actif d'un camp : le premier
+   * multiple de son intervalle après l'instant courant (une horloge fixe depuis le départ : rappeler
+   * le Pokémon ne la remet pas à zéro). Sans objet qui soigne : jamais.
+   */
+  scheduleRegen(side: Side): void {
+    const everyMs = this.current(side).held?.regen?.everyMs;
+    const at = everyMs ? (Math.floor(this.t / everyMs) + 1) * everyMs : Infinity;
+    if (side === 'player') this.nextPlayerRegen = at;
+    else this.nextEnemyRegen = at;
+  }
+
+  /**
+   * Soin de l'objet tenu du Pokémon actif d'un camp (Restes), puis le suivant programmé. Rien à
+   * pleins PV ni K.O. ; le Gaz Inhibiteur, qui neutralise les talents, ne l'empêche pas.
+   */
+  heldRegen(side: Side): void {
+    this.scheduleRegen(side);
+    const f = this.current(side);
+    const regen = f.held?.regen;
+    const before = this.hpOf(side);
+    if (!regen || before <= 0 || before >= f.maxHp) return;
+    const after = Math.min(f.maxHp, before + Math.max(1, hpShare(f, regen.fraction)));
+    this.setHp(side, after);
+    this.events.push({
+      kind: 'held',
+      atMs: this.t,
+      side,
+      index: this.indexOf(side),
+      itemId: f.held!.itemId,
+      amount: after - before,
+    });
+  }
+
   /** Termine le combat, à l'instant courant ou à `atMs` (fuite, temps écoulé). */
   end(outcome: DungeonOutcome, atMs = this.t): void {
     this.outcome = outcome;
@@ -256,10 +293,11 @@ export class Combat {
   }
 
   /**
-   * Entrée en combat : Gaz Inhibiteur (le sien, ou celui du Pokémon en face), puis Intimidation
-   * (le Pokémon qui entre baisse des statistiques de celui d'en face).
+   * Entrée en combat : soin des Restes programmé, Gaz Inhibiteur (le sien, ou celui du Pokémon en
+   * face), puis Intimidation (le Pokémon qui entre baisse des statistiques de celui d'en face).
    */
   enter(side: Side): void {
+    this.scheduleRegen(side);
     for (const holder of [side, other(side)]) {
       // Une annonce par face-à-face (au départ, les deux entrées se suivent).
       const key = `${holder}:${this.indexOf(holder)}:${this.indexOf(other(holder))}`;

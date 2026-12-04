@@ -184,7 +184,7 @@ function QuestsCatalog() {
       }
       getKey={(q) => q.id}
       searchText={(q) => `${q.id} ${q.name} ${GUILD_QUEST_DIFFICULTY_LABELS[q.difficulty]}`}
-      renderListItem={(q) => (
+      renderListItem={(q, w) => (
         <>
           <span className={`block truncate font-medium ${q.enabled ? '' : 'line-through'}`}>
             {q.name}
@@ -192,6 +192,7 @@ function QuestsCatalog() {
           <span className="block truncate text-xs text-slate-500">
             {GUILD_QUEST_DIFFICULTY_LABELS[q.difficulty]} · {objectiveText(q.objective)} · jour{' '}
             {goalText(q.daily)} · semaine {goalText(q.weekly)}
+            {q.unlock.type !== 'always' && ` · 🔒 ${unlockSummary(w.ctx, q.unlock)}`}
           </span>
         </>
       )}
@@ -203,6 +204,7 @@ function QuestsCatalog() {
         objective: { type: 'catchPokemon', pokemonType: null },
         daily: { countPerMember: 40, minCount: 80 },
         weekly: { countPerMember: 500, minCount: 1000 },
+        unlock: { type: 'always' },
         enabled: true,
       })}
       duplicate={(q) => ({ ...structuredClone(q), id: `${q.id}-copie`, name: `${q.name} (copie)` })}
@@ -297,6 +299,17 @@ function QuestForm({
           )}
         </div>
       </Section>
+      <Section title="Débloquée quand">
+        <UnlockEditor
+          value={q.unlock}
+          regions={working.ctx.regions}
+          trainers={working.ctx.trainers}
+          quests={working.ctx.quests}
+          onChange={(v) => set('unlock', v)}
+          disabled={disabled}
+        />
+        <UnlockHint ctx={working.ctx} unlock={q.unlock} />
+      </Section>
       {GUILD_QUEST_PERIODS.map((period) => (
         <GoalSection
           key={period}
@@ -309,6 +322,19 @@ function QuestForm({
         />
       ))}
     </div>
+  );
+}
+
+/** Qui doit remplir la condition pour que la quête soit tirée (rien sans condition). */
+function UnlockHint({ ctx, unlock }: { ctx: GameContext; unlock: GuildQuest['unlock'] }) {
+  if (unlock.type === 'always') return null;
+  const { questUnlockedMembers, questActiveDays } = ctx.balance.guilds;
+  return (
+    <p className="text-xs text-slate-500">
+      Tirée seulement quand {questUnlockedMembers} membre(s) de la guilde actifs ces{' '}
+      {questActiveDays} derniers jours (tous les actifs s’ils sont moins nombreux) remplissent cette
+      condition (équilibrage).
+    </p>
   );
 }
 

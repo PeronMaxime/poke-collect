@@ -32,7 +32,14 @@ import { GameError } from './errors';
 import { playerTransaction } from './tx';
 import { newSeed, requireStartedProfile } from './expeditions';
 import { trainerCard } from './stats';
-import { addItems, playerProgress, pokemonActivities, recordPokedex } from './store';
+import {
+  addHeldItems,
+  addItems,
+  heldItemOf,
+  playerProgress,
+  pokemonActivities,
+  recordPokedex,
+} from './store';
 
 /**
  * Lectures et actions de l'administration sur les joueurs : liste, fiche, statistiques par espèce,
@@ -384,7 +391,11 @@ export async function deleteTestPokemon(
   if (user.role !== 'admin') throw new GameError(403, 'NOT_ADMIN');
   return playerTransaction(db, userId, async (tx) => {
     const rows = await tx
-      .select({ id: pokemon.id })
+      .select({
+        id: pokemon.id,
+        heldItemId: pokemon.heldItemId,
+        heldItemLevel: pokemon.heldItemLevel,
+      })
       .from(pokemon)
       .where(and(eq(pokemon.ownerId, userId), eq(pokemon.origin, 'admin')));
     const activities = await pokemonActivities(tx, userId);
@@ -396,6 +407,9 @@ export async function deleteTestPokemon(
     if (ids.length > 0 && owned - ids.length < 1) throw new GameError(409, 'LAST_POKEMON');
     if (ids.length > 0) {
       await tx.delete(pokemon).where(and(eq(pokemon.ownerId, userId), inArray(pokemon.id, ids)));
+      // Un objet tenu donné par le joueur lui revient.
+      const kept = rows.filter((r) => ids.includes(r.id)).flatMap((r) => heldItemOf(r) ?? []);
+      await addHeldItems(tx, userId, kept);
     }
     return { deleted: ids.length, busy: rows.length - ids.length };
   });

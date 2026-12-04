@@ -31,6 +31,7 @@ import type {
 import { createRng } from './rng';
 import { zoneWeather } from './weather';
 import { MAX_MEGAS_PER_TEAM, megaCount } from './mega';
+import { heldMoneyMultiplier } from './held-items';
 
 /**
  * Combats de dresseurs : le même combat en temps réel que les donjons (`simulateDungeon`), contre
@@ -360,7 +361,9 @@ export function resolveBattle(ctx: GameContext, input: BattleInput): BattleResul
     xpPerMember,
     team: applyTeamXp(ctx, input.team, xpPerMember, happiness, bonuses),
     knockedOut: input.team.filter((_, i) => state.hp[i] === 0).map((m) => m.id),
-    money: win ? Math.floor(trainer.money * bonuses.money) : 0,
+    money: win
+      ? Math.floor(trainer.money * bonuses.money * heldMoneyMultiplier(ctx, input.team))
+      : 0,
     loot: [...loot].map(([itemId, quantity]) => ({ itemId, quantity })),
   };
 }

@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -143,14 +144,19 @@ export const trainerRuns = pgTable(
  * Combats légendaires : le légendaire d'une quête réclamée (non fuyard), affronté en temps réel
  * comme un dresseur. Vaincu, il se capture d'une seule Ball (`capturedAt`) ; une tentative sans
  * capture (défaite, fuite, Ball ratée) se termine à `endedAt` et lance le délai avant la suivante.
+ * Le Pokémon invoqué par un objet (`summonItemId`, Clé de Voûte) s'y affronte de la même façon,
+ * sans quête ni délai : chaque combat consomme un objet.
  */
 export const legendaryBattles = pgTable(
   'legendary_battles',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     ownerId: ownerId(),
-    questId: text('quest_id').notNull(),
-    /** Pokémon de la récompense affronté (index dans `rewards.pokemon`). */
+    /** Quête du légendaire ; null pour une invocation. */
+    questId: text('quest_id'),
+    /** Objet d'invocation consommé au lancement (effet `summon`) ; null pour une quête. */
+    summonItemId: text('summon_item_id'),
+    /** Pokémon de la récompense affronté (index dans `rewards.pokemon`) ; 0 pour une invocation. */
     pokemonIndex: smallint('pokemon_index').notNull(),
     team: jsonb('team').$type<string[]>().notNull(),
     setup: jsonb('setup').$type<DungeonSetup>().notNull(),
@@ -182,6 +188,11 @@ export const legendaryBattles = pgTable(
   },
   (t) => [
     index('legendary_battles_owner_quest').on(t.ownerId, t.questId, t.startedAt),
+    // Soit une quête, soit une invocation.
+    check(
+      'legendary_battles_quest_or_summon',
+      sql`(${t.questId} is null) <> (${t.summonItemId} is null)`,
+    ),
     // Un seul combat légendaire en cours à la fois.
     uniqueIndex('legendary_battles_owner_active')
       .on(t.ownerId)

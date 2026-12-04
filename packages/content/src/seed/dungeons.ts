@@ -4,7 +4,7 @@ import type {
   Dungeon,
   DungeonDifficulty,
   DungeonSettings,
-  Item,
+  ItemInput,
   Region,
   TrainerPokemon,
 } from '../schemas';
@@ -198,7 +198,7 @@ function dungeonDifficultyOf(
 }
 
 /** Méga-Gemmes : laissées par le boss d'un donjon, elles permettent la Méga-Évolution au PC. */
-export function megaStoneItems(regions: readonly Region[]): Omit<Item, 'sellPrice'>[] {
+export function megaStoneItems(regions: readonly Region[]): Omit<ItemInput, 'sellPrice'>[] {
   return megasByRegion(regions).map(({ form }) => {
     const [id, name] = MEGA_STONES[form.name]!;
     return {

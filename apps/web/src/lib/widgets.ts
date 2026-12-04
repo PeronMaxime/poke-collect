@@ -5,7 +5,14 @@ import { readStoredJson, writeStoredJson } from './storage';
  * Widgets de la colonne de droite (grand écran) : un par bâtiment, la couveuse à côté de la
  * pension. L'ordre et les widgets masqués sont propres à l'appareil (navigateur).
  */
-export const WIDGETS = ['center', 'daycare', 'incubator', 'museum', 'farm'] as const;
+export const WIDGETS = [
+  'center',
+  'daycare',
+  'incubator',
+  'laboratory',
+  'farm',
+  'underground',
+] as const;
 /** Identifiant d'un widget de la colonne de droite. */
 export type WidgetId = (typeof WIDGETS)[number];
 
@@ -14,12 +21,13 @@ export const WIDGET_LABELS: Record<WidgetId, string> = {
   center: 'Centre Pokémon',
   daycare: 'Pension',
   incubator: 'Couveuse',
-  museum: 'Musée',
+  laboratory: 'Laboratoire',
   farm: 'Ferme à baies',
+  underground: 'Souterrains',
 };
 
 /** Onglets des bâtiments résumés dans la colonne de droite. */
-export const BUILDING_TABS = ['center', 'daycare', 'museum', 'farm'] as const;
+export const BUILDING_TABS = ['center', 'daycare', 'laboratory', 'farm', 'underground'] as const;
 /** Onglet d'un bâtiment résumé dans la colonne de droite. */
 export type BuildingTab = (typeof BUILDING_TABS)[number];
 
@@ -39,10 +47,14 @@ export type WidgetSettings = {
   collapsed: ReadonlySet<WidgetId>;
 };
 
+/** Anciens noms de widgets encore enregistrés sur l'appareil : le Laboratoire s'appelait `museum`. */
+const RENAMED_WIDGETS: Record<string, WidgetId> = { museum: 'laboratory' };
+
 function readIds(key: string): WidgetId[] {
   const raw = readStoredJson(key);
   if (!Array.isArray(raw)) return [];
-  return [...new Set(raw)].filter((id): id is WidgetId => WIDGETS.includes(id as WidgetId));
+  const ids = raw.map((id: unknown) => (typeof id === 'string' ? (RENAMED_WIDGETS[id] ?? id) : id));
+  return [...new Set(ids)].filter((id): id is WidgetId => WIDGETS.includes(id as WidgetId));
 }
 
 const write = (key: string, ids: readonly WidgetId[]) => writeStoredJson(key, ids);

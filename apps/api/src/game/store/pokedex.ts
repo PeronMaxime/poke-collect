@@ -138,7 +138,7 @@ export async function recordPokedex(
   };
 }
 
-/** Pokédex normal et shiny et formes capturées (collections, complétions d'expédition). */
+/** Pokédex normal et shiny, formes capturées (collections, complétions d'expédition). */
 export async function dexCatches(db: Db, ownerId: string): Promise<Required<DexCatches>> {
   const rows = await db
     .select({ speciesId: pokedex.speciesId, shiny: pokedex.caughtShiny })

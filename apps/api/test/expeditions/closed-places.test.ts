@@ -7,7 +7,7 @@ import type {
   DaycareResponse,
   FossilRevivalDto,
   InventoryEntryDto,
-  MuseumResponse,
+  LaboratoryResponse,
   PokemonDto,
 } from '@poke/shared';
 import { addItems, insertPokemon } from '../../src/game/store';
@@ -60,8 +60,12 @@ describe('places fermées (réglage baissé)', () => {
     await addItems(handle.db, userId, [{ itemId: 'helix-fossil', quantity: 2 }]);
 
     // Une place ouverte, qui ne doit pas bouger, et une au-delà de celles ouvertes.
-    const open = await call<FossilRevivalDto>('POST', '/api/museum', { itemId: 'helix-fossil' });
-    const closed = await call<FossilRevivalDto>('POST', '/api/museum', { itemId: 'helix-fossil' });
+    const open = await call<FossilRevivalDto>('POST', '/api/laboratory', {
+      itemId: 'helix-fossil',
+    });
+    const closed = await call<FossilRevivalDto>('POST', '/api/laboratory', {
+      itemId: 'helix-fossil',
+    });
     expect(closed.status).toBe(201);
     await handle.db
       .update(fossilRevivals)
@@ -76,22 +80,22 @@ describe('places fermées (réglage baissé)', () => {
       startedAt: api.clock,
     });
     await handle.db.insert(assistants).values([
-      { ownerId: userId, post: 'museum', slotIndex: 0, pokemonId: keeper!.id },
-      { ownerId: userId, post: 'museum', slotIndex: 51, pokemonId: helperA!.id },
+      { ownerId: userId, post: 'laboratory', slotIndex: 0, pokemonId: keeper!.id },
+      { ownerId: userId, post: 'laboratory', slotIndex: 51, pokemonId: helperA!.id },
       { ownerId: userId, post: 'daycare', slotIndex: 51, pokemonId: helperB!.id },
     ]);
 
     const daycare = await call<DaycareResponse>('GET', '/api/daycare');
     expect(daycare.body.pensions).toEqual([]);
-    const museum = await call<MuseumResponse>('GET', '/api/museum');
-    expect(museum.body.revivals.map((r) => r.id)).toEqual([open.body.id]);
+    const laboratory = await call<LaboratoryResponse>('GET', '/api/laboratory');
+    expect(laboratory.body.revivals.map((r) => r.id)).toEqual([open.body.id]);
 
     const inventory = await call<InventoryEntryDto[]>('GET', '/api/inventory');
-    // Un fossile rendu par le Musée, un objet tenu rendu par la pension.
+    // Un fossile rendu par le Laboratoire, un objet tenu rendu par la pension.
     expect(inventory.body.find((s) => s.itemId === 'helix-fossil')?.quantity).toBe(2);
 
     const helpers = await call<AssistantDto[]>('GET', '/api/assistants');
-    expect(helpers.body).toEqual([{ post: 'museum', slot: 0, pokemonId: keeper!.id }]);
+    expect(helpers.body).toEqual([{ post: 'laboratory', slot: 0, pokemonId: keeper!.id }]);
 
     const pokemon = await call<PokemonDto[]>('GET', '/api/pokemon');
     const busy = (id: string) => pokemon.body.find((p) => p.id === id)?.busy;
@@ -102,7 +106,9 @@ describe('places fermées (réglage baissé)', () => {
   it('rend tout dès la liste du PC, et une seule fois', async () => {
     const { call, userId } = await newPlayer('parallele@test.fr');
     await addItems(handle.db, userId, [{ itemId: 'helix-fossil', quantity: 1 }]);
-    const closed = await call<FossilRevivalDto>('POST', '/api/museum', { itemId: 'helix-fossil' });
+    const closed = await call<FossilRevivalDto>('POST', '/api/laboratory', {
+      itemId: 'helix-fossil',
+    });
     await handle.db
       .update(fossilRevivals)
       .set({ slotIndex: 50 })
@@ -110,7 +116,7 @@ describe('places fermées (réglage baissé)', () => {
 
     await Promise.all([
       call('GET', '/api/pokemon'),
-      call('GET', '/api/museum'),
+      call('GET', '/api/laboratory'),
       call('GET', '/api/daycare'),
     ]);
     const inventory = await call<InventoryEntryDto[]>('GET', '/api/inventory');

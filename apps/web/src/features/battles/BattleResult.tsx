@@ -21,7 +21,13 @@ export function BattleResult({
   onClose: () => void;
 }) {
   return (
-    <Modal open={!!battle?.result} onClose={onClose} wide className={LAUNCH_DIALOG_CLASS}>
+    <Modal
+      closeButton={false}
+      open={!!battle?.result}
+      onClose={onClose}
+      wide
+      className={LAUNCH_DIALOG_CLASS}
+    >
       {battle?.result && (
         <ResultContent ctx={ctx} battle={battle} currency={currency} onClose={onClose} />
       )}

@@ -311,8 +311,11 @@ function BadgeIcon({ name, image }: { name: string; image: string | null }) {
   );
 }
 
-/** Fiche dresseur du joueur (identité, argent, badges, statistiques), en surimpression. */
-function PlayerCardDialog({ userId, onClose }: { userId: string; onClose: () => void }) {
+/**
+ * Fiche dresseur du joueur (identité, argent, badges, statistiques, modération), en surimpression ;
+ * aussi ouverte depuis la page Signalements.
+ */
+export function PlayerCardDialog({ userId, onClose }: { userId: string; onClose: () => void }) {
   const query = useQuery({
     queryKey: ['admin-player', userId],
     queryFn: () =>

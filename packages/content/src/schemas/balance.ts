@@ -3,9 +3,12 @@ import { combatSettingsSchema, dungeonSettingsSchema } from './combat';
 import { itemStackSchema, slugSchema } from './common';
 import { facilityUnlocksSchema } from './facilities';
 import { DEFAULT_GUILD_SETTINGS, guildSettingsSchema } from './guilds';
+import { DEFAULT_HELD_ITEM_SETTINGS, heldItemSettingsSchema } from './held-items';
 import { probabilitySchema } from './internal';
 import { bagSettingsSchema, menuSettingsSchema, tabUnlocksSchema } from './menu';
+import { DEFAULT_MUSEUM_SETTINGS, museumSettingsSchema } from './museum';
 import { expeditionCompletionSchema } from './rewards';
+import { DEFAULT_UNDERGROUND_SETTINGS, undergroundSettingsSchema } from './underground';
 
 /**
  * Équilibrage : tous les réglages globaux du jeu (`content.balance`).
@@ -127,8 +130,8 @@ export const balanceSettingsSchema = z.object({
     /** Pensions au départ (+ récompenses et `facilityUnlocks`, sans maximum). */
     initialSlots: z.int().min(0),
   }),
-  museum: z.object({
-    /** Fossiles en cours de restauration au Musée en même temps, au départ (+ `facilityUnlocks`). */
+  laboratory: z.object({
+    /** Fossiles en cours de restauration au Laboratoire en même temps, au départ (+ `facilityUnlocks`). */
     slots: z.int().min(1),
   }),
   /** Ferme à baies ; absent = toutes les parcelles du champ ouvertes. */
@@ -138,6 +141,8 @@ export const balanceSettingsSchema = z.object({
       initialPlots: z.int().min(0),
     })
     .optional(),
+  /** Souterrains : fouilles des Pokémon Sol, durées et paliers d'objets. */
+  underground: undergroundSettingsSchema.default(DEFAULT_UNDERGROUND_SETTINGS),
   /** Centre Pokémon : les Pokémon mis K.O. y sont soignés. */
   center: z.object({
     /** Pokémon en soins en même temps, au départ (6 par Centre, + `facilityUnlocks`). */
@@ -161,6 +166,8 @@ export const balanceSettingsSchema = z.object({
   legendary: legendarySettingsSchema.default(DEFAULT_LEGENDARY_SETTINGS),
   /** Réglages communs aux combats en temps réel (donjons et dresseurs). */
   combat: combatSettingsSchema,
+  /** Objets tenus à bonus : coût de chaque amélioration (et donc nombre de niveaux). */
+  heldItems: heldItemSettingsSchema.default(DEFAULT_HELD_ITEM_SETTINGS),
   dungeons: dungeonSettingsSchema,
   evolution: z.object({
     /** Objet qui remplace l'échange (Câble Link) ; null = évolutions par échange impossibles. */
@@ -180,9 +187,11 @@ export const balanceSettingsSchema = z.object({
   menu: menuSettingsSchema.optional(),
   /** Rangement du Sac en onglets et rubriques ; absent = `DEFAULT_BAG_TABS`. */
   bag: bagSettingsSchema.optional(),
+  /** Pages du Musée et leur bonus d'argent ; absent = `DEFAULT_MUSEUM_SETTINGS`. */
+  museum: museumSettingsSchema.default(DEFAULT_MUSEUM_SETTINGS),
   /** Déblocage des onglets du menu ; absent = tous ouverts. */
   tabUnlocks: tabUnlocksSchema.optional(),
-  /** Pensions, places du Musée, parcelles et Centres en plus selon la progression ; absent = aucun. */
+  /** Pensions, places du Laboratoire, parcelles et Centres en plus selon la progression ; absent = aucun. */
   facilityUnlocks: facilityUnlocksSchema.optional(),
   /** Récompenses de complétion des expéditions ; absent = aucune. */
   expeditionCompletions: z

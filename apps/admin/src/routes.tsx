@@ -32,9 +32,12 @@ const PAGES: Record<string, () => Promise<ComponentType>> = {
   telemetry: async () => (await import('./pages/TelemetryPage')).TelemetryPage,
   players: async () => (await import('./pages/PlayersPage')).PlayersPage,
   tasks: async () => (await import('./pages/TasksPage')).TasksPage,
+  reports: async () => (await import('./pages/ReportsPage')).ReportsPage,
   'guild-moderation': async () => (await import('./pages/GuildModerationPage')).GuildModerationPage,
   menu: async () => (await import('./pages/content/MenuPage')).MenuPage,
   bag: async () => (await import('./pages/content/BagPage')).BagPage,
+  museum: async () => (await import('./pages/content/MuseumPage')).MuseumSettingsPage,
+  underground: async () => (await import('./pages/content/UndergroundPage')).UndergroundPage,
   docs: async () => (await import('./pages/DocsPage')).DocsPage,
 };
 

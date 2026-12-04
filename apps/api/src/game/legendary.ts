@@ -15,8 +15,10 @@ import {
   resolveLegendaryBattle,
   shinyProbability,
   simulateDungeon,
+  summonTarget,
 } from '@poke/game-core';
 import type { DungeonCommand, GameContext } from '@poke/game-core';
+import type { Quest, QuestPokemon } from '@poke/content';
 import type {
   CombatItemInput,
   LegendaryBattleDto,
@@ -24,6 +26,7 @@ import type {
   LegendaryQuestStateDto,
   StartLegendaryBattleInput,
   StoredLegendaryResult,
+  SummonStateDto,
   SwitchDungeonInput,
 } from '@poke/shared';
 import type { ContentCache } from '../content-cache';
@@ -32,9 +35,11 @@ import { playerTransaction } from './tx';
 import { combatHealCommand, commandAtMs, metEnemies } from './dungeons';
 import { newSeed, requireStartedProfile, startHour } from './expeditions';
 import {
+  addHeldItems,
   addItems,
   assertAvailable,
   claimedRewards,
+  heldItemOf,
   insertPokemon,
   pokemonActivities,
   recordPokedex,
@@ -48,7 +53,9 @@ import type { PokemonRow } from './store';
  * Combats légendaires : une fois la récompense d'une quête réclamée, son légendaire (s'il n'est
  * pas fuyard) s'affronte depuis l'onglet Quêtes, en temps réel comme un dresseur. Le combat
  * réglé (XP, K.O.), un légendaire vaincu attend une Ball : chance fixe, sans pitié. Une tentative
- * sans capture (défaite, fuite, Ball ratée) impose un délai avant la suivante.
+ * sans capture (défaite, fuite, Ball ratée) impose un délai avant la suivante. Un objet
+ * d'invocation (Clé de Voûte) lance depuis le sac le même combat contre son Pokémon : l'objet est
+ * consommé au lancement, sans délai ni Pokédex régional imposé.
  */
 
 /** Un combat légendaire tel qu'il est enregistré. */
@@ -57,15 +64,22 @@ export type LegendaryBattleRow = typeof legendaryBattles.$inferSelect;
 /** Graine du lancer de Ball (indépendante de celle du Pokémon capturé). */
 const BALL_SEED_SALT = 0x5bd1e995;
 
+/** Pokémon affronté : légendaire de la quête, ou Pokémon de l'objet d'invocation. */
+function battleTarget(ctx: GameContext, row: LegendaryBattleRow): QuestPokemon | undefined {
+  if (row.summonItemId) return summonTarget(ctx, row.summonItemId);
+  return row.questId ? ctx.quest(row.questId)?.rewards.pokemon[row.pokemonIndex] : undefined;
+}
+
 /** Le combat légendaire tel que le jeu le reçoit. */
 export function toLegendaryBattleDto(
   ctx: GameContext,
   row: LegendaryBattleRow,
 ): LegendaryBattleDto {
-  const target = ctx.quest(row.questId)?.rewards.pokemon[row.pokemonIndex];
+  const target = battleTarget(ctx, row);
   return {
     id: row.id,
     questId: row.questId,
+    summonItemId: row.summonItemId,
     pokemonIndex: row.pokemonIndex,
     team: row.team,
     setup: row.setup,
@@ -115,7 +129,7 @@ export async function lastLegendaryBattle(
 }
 
 /** Légendaire vaincu en attente de la Ball (`captured` encore null). */
-const awaitsBall = (row: LegendaryBattleRow) =>
+const awaitsBall = (row: Pick<LegendaryBattleRow, 'claimedAt' | 'outcome' | 'captured'>) =>
   row.claimedAt !== null && row.outcome === 'win' && row.captured === null;
 
 /**
@@ -171,6 +185,47 @@ export async function legendaryQuestStates(
   });
 }
 
+/**
+ * Invocations déjà livrées, par objet : nombre de combats (chaîne chromatique) et Pokémon vaincu
+ * qui attend la Ball. `itemId` restreint la lecture à un seul objet ; les colonnes jsonb du
+ * combat ne sont pas lues.
+ */
+export async function summonStates(
+  db: Db,
+  userId: string,
+  itemId?: string,
+): Promise<SummonStateDto[]> {
+  const rows = await db
+    .select({
+      id: legendaryBattles.id,
+      summonItemId: legendaryBattles.summonItemId,
+      claimedAt: legendaryBattles.claimedAt,
+      outcome: legendaryBattles.outcome,
+      captured: legendaryBattles.captured,
+      isShiny: legendaryBattles.isShiny,
+    })
+    .from(legendaryBattles)
+    .where(
+      and(
+        eq(legendaryBattles.ownerId, userId),
+        itemId === undefined
+          ? isNotNull(legendaryBattles.summonItemId)
+          : eq(legendaryBattles.summonItemId, itemId),
+      ),
+    )
+    .orderBy(desc(legendaryBattles.startedAt));
+  const itemIds = [...new Set(rows.map((r) => r.summonItemId!))];
+  return itemIds.map((itemId) => {
+    const attempts = rows.filter((r) => r.summonItemId === itemId);
+    const pending = attempts.find(awaitsBall);
+    return {
+      itemId,
+      attempts: attempts.length,
+      pendingCapture: pending ? { id: pending.id, isShiny: pending.isShiny } : null,
+    };
+  });
+}
+
 /** Millisecondes écoulées depuis le départ, au plus le temps imparti. */
 function elapsedMs(battle: LegendaryBattleRow, now: Date): number {
   return Math.max(
@@ -184,11 +239,122 @@ function legendaryBattleState(battle: LegendaryBattleRow, now: Date) {
     .state;
 }
 
+/** Ce qui distingue le combat à lancer : sa quête ou son objet d'invocation, et sa cible. */
+interface BattleSource {
+  questId: string | null;
+  summonItemId: string | null;
+  pokemonIndex: number;
+  /** Pokédex régional imposé à l'équipe (celui de la quête) ; null = aucun. */
+  regionId: Quest['regionId'];
+  target: QuestPokemon;
+  /** Combats déjà livrés contre ce Pokémon (chaîne chromatique). */
+  attempts: number;
+}
+
+/**
+ * Enregistre un combat légendaire (quête ou invocation) : équipe disponible et valide, attaques
+ * retenues, shiny décidé au départ (chaque combat déjà livré compte comme un maillon de chaîne).
+ */
+async function insertLegendaryBattle(
+  tx: Db,
+  ctx: GameContext,
+  userId: string,
+  source: BattleSource,
+  input: StartLegendaryBattleInput,
+  now: Date,
+): Promise<LegendaryBattleRow> {
+  const rows = await tx
+    .select()
+    .from(pokemon)
+    .where(and(eq(pokemon.ownerId, userId), inArray(pokemon.id, input.team)));
+  if (rows.length !== new Set(input.team).size) throw new GameError(404, 'POKEMON_NOT_FOUND');
+  await assertAvailable(tx, userId, rows, now);
+
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const team = input.team.map((id, i) => ({
+    ...toInstance(byId.get(id)!),
+    move: input.moves[i]!,
+  }));
+  const hour = startHour(now, input.utcOffsetMinutes);
+  const errors = checkLegendaryTeam(ctx, source, source.target, team, hour);
+  if (errors.length > 0) throw new GameError(400, 'TEAM_INVALID', { errors });
+
+  for (const m of team) {
+    await tx.update(pokemon).set({ dungeonMove: m.move }).where(eq(pokemon.id, m.id));
+  }
+  const [charm, claimed] = await Promise.all([
+    shinyCharm(tx, ctx, userId),
+    claimedRewards(tx, userId),
+  ]);
+  const seed = newSeed();
+  const shinyChance = shinyProbability(ctx, {
+    chain: Math.min(MAX_SHINY_CHAIN, source.attempts),
+    charm,
+    bonus: playerBonuses(ctx, claimed).shiny,
+  });
+  const isShiny = createRng(seed).chance(shinyChance);
+  const setup = buildLegendarySetup(ctx, source.target, team, newSeed(), hour, isShiny);
+  const [row] = await tx
+    .insert(legendaryBattles)
+    .values({
+      ownerId: userId,
+      questId: source.questId,
+      summonItemId: source.summonItemId,
+      pokemonIndex: source.pokemonIndex,
+      team: input.team,
+      setup,
+      contentVersionId: ctx.content.versionId,
+      seed,
+      isShiny,
+      startedAt: now,
+      endsAt: new Date(now.getTime() + setup.timeLimitMs),
+    })
+    .returning();
+  return row!;
+}
+
+/**
+ * Utilise un objet d'invocation du sac (Clé de Voûte) : l'objet est consommé et son Pokémon
+ * s'affronte aussitôt comme un légendaire, sans délai ni Pokédex régional imposé. Pas de nouvelle
+ * invocation du même objet tant que le Pokémon vaincu attend la Ball ; un seul combat à la fois.
+ */
+export async function startSummonBattle(
+  db: Db,
+  content: ContentCache,
+  userId: string,
+  itemId: string,
+  input: StartLegendaryBattleInput,
+  now: Date,
+): Promise<LegendaryBattleRow> {
+  const ctx = await content.get();
+  await requireStartedProfile(db, userId);
+  const target = summonTarget(ctx, itemId);
+  if (!target) throw new GameError(400, 'NOT_A_SUMMON_ITEM');
+
+  return playerTransaction(db, userId, async (tx) => {
+    if (await activeLegendaryBattle(tx, userId)) throw new GameError(409, 'BATTLE_BUSY');
+    const [state] = await summonStates(tx, userId, itemId);
+    if (state?.pendingCapture) throw new GameError(409, 'LEGENDARY_AWAITS_BALL');
+    const source: BattleSource = {
+      questId: null,
+      summonItemId: itemId,
+      pokemonIndex: 0,
+      regionId: null,
+      target,
+      attempts: state?.attempts ?? 0,
+    };
+    const row = await insertLegendaryBattle(tx, ctx, userId, source, input, now);
+    if (!(await takeItems(tx, userId, itemId, 1))) {
+      throw new GameError(409, 'ITEM_MISSING', { itemId });
+    }
+    return row;
+  });
+}
+
 /**
  * Lance le combat contre le légendaire d'une quête réclamée : le prochain Pokémon de la
  * récompense pas encore capturé, s'il n'est pas fuyard, sans légendaire vaincu en attente de Ball
- * ni délai en cours. Un seul combat légendaire à la fois. Le shiny se décide au départ : chaque
- * tentative précédente compte comme un maillon de chaîne.
+ * ni délai en cours. Un seul combat légendaire (ou invocation) à la fois.
  */
 export async function startLegendaryBattle(
   db: Db,
@@ -223,53 +389,15 @@ export async function startLegendaryBattle(
     if (state?.pendingCapture) throw new GameError(409, 'LEGENDARY_AWAITS_BALL');
     if (state?.retryAt) throw new GameError(409, 'LEGENDARY_COOLDOWN', { until: state.retryAt });
 
-    const rows = await tx
-      .select()
-      .from(pokemon)
-      .where(and(eq(pokemon.ownerId, userId), inArray(pokemon.id, input.team)));
-    if (rows.length !== new Set(input.team).size) throw new GameError(404, 'POKEMON_NOT_FOUND');
-    await assertAvailable(tx, userId, rows, now);
-
-    const byId = new Map(rows.map((r) => [r.id, r]));
-    const team = input.team.map((id, i) => ({
-      ...toInstance(byId.get(id)!),
-      move: input.moves[i]!,
-    }));
-    const hour = startHour(now, input.utcOffsetMinutes);
-    const errors = checkLegendaryTeam(ctx, quest, target, team, hour);
-    if (errors.length > 0) throw new GameError(400, 'TEAM_INVALID', { errors });
-
-    for (const m of team) {
-      await tx.update(pokemon).set({ dungeonMove: m.move }).where(eq(pokemon.id, m.id));
-    }
-    const [charm, claimed] = await Promise.all([
-      shinyCharm(tx, ctx, userId),
-      claimedRewards(tx, userId),
-    ]);
-    const seed = newSeed();
-    const shinyChance = shinyProbability(ctx, {
-      chain: Math.min(MAX_SHINY_CHAIN, state?.attempts ?? 0),
-      charm,
-      bonus: playerBonuses(ctx, claimed).shiny,
-    });
-    const isShiny = createRng(seed).chance(shinyChance);
-    const setup = buildLegendarySetup(ctx, target, team, newSeed(), hour, isShiny);
-    const [row] = await tx
-      .insert(legendaryBattles)
-      .values({
-        ownerId: userId,
-        questId: quest.id,
-        pokemonIndex,
-        team: input.team,
-        setup,
-        contentVersionId: ctx.content.versionId,
-        seed,
-        isShiny,
-        startedAt: now,
-        endsAt: new Date(now.getTime() + setup.timeLimitMs),
-      })
-      .returning();
-    return row!;
+    const source: BattleSource = {
+      questId: quest.id,
+      summonItemId: null,
+      pokemonIndex,
+      regionId: quest.regionId,
+      target,
+      attempts: state?.attempts ?? 0,
+    };
+    return insertLegendaryBattle(tx, ctx, userId, source, input, now);
   });
 }
 
@@ -382,7 +510,7 @@ export async function claimLegendaryBattle(
     throw new GameError(409, 'NOT_FINISHED', { endsAt: found.endsAt });
   }
   const ctx = await content.version(found.contentVersionId);
-  const target = ctx.quest(found.questId)?.rewards.pokemon[found.pokemonIndex];
+  const target = battleTarget(ctx, found);
   if (!target) throw new GameError(500, 'QUEST_MISSING_IN_VERSION');
 
   return playerTransaction(db, userId, async (tx) => {
@@ -441,7 +569,7 @@ export async function claimLegendaryBattle(
 /**
  * Lance une Ball sur le légendaire vaincu (une seule) : chance fixe du combat, garantie avec une
  * Master Ball. Capturé, il rejoint le PC (IV parfaits de la récompense) et la quête passe au
- * Pokémon suivant ; raté, il s'enfuit et la tentative se termine.
+ * Pokémon suivant (une invocation n'a pas de quête) ; raté, il s'enfuit et la tentative se termine.
  */
 export async function captureLegendary(
   db: Db,
@@ -458,9 +586,9 @@ export async function captureLegendary(
   if (!found) throw new GameError(404, 'BATTLE_NOT_FOUND');
   if (!awaitsBall(found)) throw new GameError(409, 'NOTHING_TO_CAPTURE');
   const ctx = await content.version(found.contentVersionId);
-  const quest = ctx.quest(found.questId);
-  const target = quest?.rewards.pokemon[found.pokemonIndex];
-  if (!quest || !target) throw new GameError(500, 'QUEST_MISSING_IN_VERSION');
+  const quest = found.questId ? ctx.quest(found.questId) : undefined;
+  const target = battleTarget(ctx, found);
+  if (!target || (found.questId && !quest)) throw new GameError(500, 'QUEST_MISSING_IN_VERSION');
   if (!ctx.itemEffect(input.ballItemId, 'ball')) throw new GameError(400, 'NOT_A_BALL');
 
   return playerTransaction(db, userId, async (tx) => {
@@ -487,21 +615,23 @@ export async function captureLegendary(
     const rng = createRng(found.seed);
     const caught = generateQuestPokemon(ctx, rng, target, found.isShiny ? 1 : 0);
     const [row] = await insertPokemon(tx, userId, [caught], {
-      origin: 'quest',
-      originRegion: quest.regionId,
+      origin: quest ? 'quest' : 'summon',
+      originRegion: quest?.regionId ?? null,
       at: now,
     });
     await recordPokedex(tx, userId, { met: [], caught: [row!], at: now });
-    await tx
-      .update(questProgress)
-      .set({ pokemonCaught: found.pokemonIndex + 1 })
-      .where(
-        and(
-          eq(questProgress.ownerId, userId),
-          eq(questProgress.questId, found.questId),
-          eq(questProgress.pokemonCaught, found.pokemonIndex),
-        ),
-      );
+    if (quest) {
+      await tx
+        .update(questProgress)
+        .set({ pokemonCaught: found.pokemonIndex + 1 })
+        .where(
+          and(
+            eq(questProgress.ownerId, userId),
+            eq(questProgress.questId, quest.id),
+            eq(questProgress.pokemonCaught, found.pokemonIndex),
+          ),
+        );
+    }
     const [saved] = await tx
       .update(legendaryBattles)
       .set({ captured: true, pokemonId: row!.id })
@@ -569,6 +699,11 @@ export async function releaseLegendary(
       .returning({ id: pokemon.id });
     if (deleted.length === 0) throw new GameError(404, 'POKEMON_NOT_FOUND');
     if (row.megaStone) await addItems(tx, userId, [{ itemId: row.megaStone, quantity: 1 }]);
+    await addHeldItems(
+      tx,
+      userId,
+      [heldItemOf(row)].filter((h) => h !== null),
+    );
     const where = and(
       eq(questProgress.ownerId, userId),
       eq(questProgress.questId, match.questId),

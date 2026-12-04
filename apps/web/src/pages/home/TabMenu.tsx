@@ -2,7 +2,7 @@
  * Menu des onglets du jeu, commun à la barre latérale et au tiroir du téléphone : sections
  * repliables, onglets verrouillés (leur condition au survol ou au toucher) et pastilles.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { tabUnlock } from '@poke/content';
 import type { MenuTabId as TabId } from '@poke/content';
 import { unlockConditionText } from '../../lib/labels';
@@ -71,32 +71,13 @@ export function TabLinks({ h }: { h: HomeModel }) {
           <div className="flex flex-col gap-0.5">
             {tabs.map((id) =>
               lockedTabs.has(id) ? (
-                // Onglet verrouillé : pas de page, sa condition au survol (au toucher sur mobile).
-                <div key={id} className="group relative" data-tab-hint>
-                  <button
-                    type="button"
-                    // Au toucher seulement : à la souris, le survol suffit et le clic ne fait rien.
-                    onPointerUp={(e) =>
-                      e.pointerType !== 'mouse' && setHint(hint === id ? null : id)
-                    }
-                    aria-expanded={hint === id}
-                    className="flex w-full cursor-default items-center rounded-md px-2.5 py-2.5 text-left font-medium text-slate-400 md:py-2 dark:text-slate-500"
-                  >
-                    <MenuCursor shown={false} />
-                    {tabLabel(id)}
-                    <span className="ml-auto text-xs" aria-label="Verrouillé">
-                      🔒
-                    </span>
-                  </button>
-                  <p
-                    role="tooltip"
-                    className={`absolute top-full left-3 z-20 mt-1 w-56 rounded-md border-2 border-ink bg-slate-900 px-3 py-2 text-xs text-white shadow-lg md:top-1/2 md:left-full md:mt-0 md:ml-3 md:-translate-y-1/2 dark:bg-slate-700 ${
-                      hint === id ? 'block' : 'hidden group-hover:block'
-                    }`}
-                  >
-                    {unlockConditionText(ctx, tabUnlock(ctx.content.balance, id)) ?? 'Bientôt'}
-                  </p>
-                </div>
+                <LockedTab
+                  key={id}
+                  label={tabLabel(id)}
+                  hint={unlockConditionText(ctx, tabUnlock(ctx.content.balance, id)) ?? 'Bientôt'}
+                  shown={hint === id}
+                  onToggle={() => setHint(hint === id ? null : id)}
+                />
               ) : (
                 <a
                   key={id}
@@ -124,6 +105,62 @@ export function TabLinks({ h }: { h: HomeModel }) {
   });
 }
 
+/**
+ * Onglet verrouillé : pas de page, sa condition au survol (au toucher sur mobile). Sur ordinateur,
+ * l'infobulle est en position fixe, placée à droite de l'onglet à l'entrée du pointeur : le menu
+ * défile dans son cadre, qui la couperait si elle y restait.
+ */
+function LockedTab({
+  label,
+  hint,
+  shown,
+  onToggle,
+}: {
+  label: string;
+  hint: string;
+  shown: boolean;
+  onToggle: () => void;
+}) {
+  // Point d'ancrage de l'infobulle (bord droit de l'onglet, à mi-hauteur), en pixels de la fenêtre.
+  const [anchor, setAnchor] = useState<CSSProperties>();
+  return (
+    <div
+      className="group relative"
+      data-tab-hint
+      style={anchor}
+      onPointerEnter={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        setAnchor({
+          '--tip-left': `${r.right}px`,
+          '--tip-top': `${r.top + r.height / 2}px`,
+        } as CSSProperties);
+      }}
+    >
+      <button
+        type="button"
+        // Au toucher seulement : à la souris, le survol suffit et le clic ne fait rien.
+        onPointerUp={(e) => e.pointerType !== 'mouse' && onToggle()}
+        aria-expanded={shown}
+        className="flex w-full cursor-default items-center rounded-md px-2.5 py-2.5 text-left font-medium text-slate-400 md:py-2 dark:text-slate-500"
+      >
+        <MenuCursor shown={false} />
+        {label}
+        <span className="ml-auto text-xs" aria-label="Verrouillé">
+          🔒
+        </span>
+      </button>
+      <p
+        role="tooltip"
+        className={`absolute top-full left-3 z-20 mt-1 w-56 rounded-md border-2 border-ink bg-slate-900 px-3 py-2 text-xs text-white shadow-lg md:fixed md:top-(--tip-top) md:left-(--tip-left) md:mt-0 md:ml-3 md:-translate-y-1/2 dark:bg-slate-700 ${
+          shown ? 'block' : 'hidden group-hover:block'
+        }`}
+      >
+        {hint}
+      </p>
+    </div>
+  );
+}
+
 /** Pastilles d'un onglet (compteurs, objets à réclamer…). */
 function TabBadges({ h, id }: { h: HomeModel; id: TabId }) {
   const {
@@ -137,6 +174,7 @@ function TabBadges({ h, id }: { h: HomeModel; id: TabId }) {
     koWaiting,
     fossilsReady,
     berriesReady,
+    digsReady,
     questsReady,
     shopNew,
     rewardsReady,
@@ -172,11 +210,14 @@ function TabBadges({ h, id }: { h: HomeModel; id: TabId }) {
           {koWaiting}
         </span>
       )}
-      {id === 'museum' && fossilsReady > 0 && (
+      {id === 'laboratory' && fossilsReady > 0 && (
         <span className="ml-1.5 count-badge bg-brand-500 text-white">{fossilsReady}</span>
       )}
       {id === 'farm' && berriesReady > 0 && (
         <span className="ml-1.5 count-badge bg-brand-500 text-white">{berriesReady}</span>
+      )}
+      {id === 'underground' && digsReady > 0 && (
+        <span className="ml-1.5 count-badge bg-brand-500 text-white">{digsReady}</span>
       )}
       {id === 'quests' && questsReady > 0 && (
         <span

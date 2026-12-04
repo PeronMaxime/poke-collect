@@ -1,38 +1,23 @@
 import { z } from 'zod';
 import { slugSchema } from '@poke/content';
-import type { PokemonDto } from './pokemon';
 
 /**
- * Musée : fossiles à restaurer.
+ * Musée : objets exposés (un exemplaire de chacun, pour toujours). Les pages remplies sont des
+ * récompenses réclamées (`museum`), lues avec la progression.
  */
 
-export const depositFossilInputSchema = z.object({ itemId: slugSchema });
-
-export type DepositFossilInput = z.infer<typeof depositFossilInputSchema>;
-
-/** Fossile en cours de restauration au Musée. */
-export interface FossilRevivalDto {
-  id: string;
-  itemId: string;
-  speciesId: number;
-  formId: number | null;
-  /** Place du Musée. */
-  slotIndex: number;
-  startedAt: string;
-  readyAt: string;
-}
-
 export interface MuseumResponse {
-  /** Fossiles restaurables en même temps. */
-  slots: number;
-  serverTime: string;
-  revivals: FossilRevivalDto[];
+  /** Objets exposés au Musée. */
+  depositedItemIds: string[];
 }
 
-export interface ReviveFossilsResponse {
-  revived: PokemonDto[];
-  /** Espèces obtenues pour la première fois. */
-  newSpeciesIds: number[];
-  /** Formes (régionales, Méga…) obtenues pour la première fois. */
-  newFormIds: number[];
+/** Dépôt d'un exemplaire d'un objet du sac au Musée. */
+export const depositMuseumItemInputSchema = z.object({ itemId: slugSchema });
+
+export type DepositMuseumItemInput = z.infer<typeof depositMuseumItemInputSchema>;
+
+export interface DepositMuseumItemResponse {
+  itemId: string;
+  /** Page que ce dépôt vient de remplir (catégorie) ; null si elle n'est pas encore remplie. */
+  completedPage: string | null;
 }

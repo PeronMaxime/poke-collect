@@ -320,7 +320,12 @@ describe('quêtes', () => {
     );
     expect(waiting.body.error).toBe('LEGENDARY_AWAITS_BALL');
 
-    // Ball ratée (chance quasi nulle) : il s'enfuit, nouveau délai.
+    // Ball ratée (chance quasi nulle) : il s'enfuit, nouveau délai. Les expéditions du début ont
+    // lancé un nombre variable de Poké Balls : on en fixe assez pour la suite (raté, Mewtwo, recapture).
+    await handle.db
+      .insert(inventory)
+      .values({ ownerId: userId, itemId: 'poke-ball', quantity: 3 })
+      .onConflictDoUpdate({ target: [inventory.ownerId, inventory.itemId], set: { quantity: 3 } });
     const balls = await ballCount();
     const missed = await call<LegendaryCaptureResponse>(
       'POST',
@@ -351,9 +356,10 @@ describe('quêtes', () => {
       `/api/legendary-battles/${third.id}/capture`,
       { ballItemId: 'master-ball' },
     );
+    // Capturé au niveau de son combat (2), pas à celui de la récompense (50).
     expect(mew.body.pokemon).toMatchObject({
       speciesId: 151,
-      level: 50,
+      level: 2,
       origin: 'quest',
       isShiny: third.isShiny,
     });
@@ -369,7 +375,7 @@ describe('quêtes', () => {
       `/api/legendary-battles/${fourth.id}/capture`,
       { ballItemId: 'poke-ball' },
     );
-    expect(mewtwo.body.pokemon).toMatchObject({ speciesId: 150, level: 70, origin: 'quest' });
+    expect(mewtwo.body.pokemon).toMatchObject({ speciesId: 150, level: 2, origin: 'quest' });
     expect(
       Object.values(mewtwo.body.pokemon!.ivs).filter((iv) => iv === 31).length,
     ).toBeGreaterThanOrEqual(3);
@@ -419,7 +425,7 @@ describe('quêtes', () => {
       `/api/legendary-battles/${rematch.id}/capture`,
       { ballItemId: 'poke-ball' },
     );
-    expect(recaught.body.pokemon).toMatchObject({ speciesId: 150 });
+    expect(recaught.body.pokemon, JSON.stringify(recaught.body)).toMatchObject({ speciesId: 150 });
     expect(await quest()).toMatchObject({ pokemonCaught: 2, restartOnRelease: false });
   });
 
@@ -508,17 +514,17 @@ describe('quêtes', () => {
   it('cache les régions, zones et quêtes désactivées', async () => {
     const res = await api.app.inject({ method: 'GET', url: '/api/content' });
     const playable = res.json<typeof content>();
-    expect(playable.regions.map((r) => r.id)).toEqual(['kanto', 'johto', 'hoenn']);
-    expect(playable.zones.map((z) => z.id)).not.toContain('route-201');
+    expect(playable.regions.map((r) => r.id)).toEqual(['kanto', 'johto', 'hoenn', 'sinnoh']);
+    expect(playable.zones.map((z) => z.id)).not.toContain('route-1-unys');
     expect(playable.quests.map((q) => q.id)).not.toContain('quete-desactivee');
 
-    const sinnoh = await call('POST', '/api/expeditions', {
-      zoneId: 'route-201',
+    const unys = await call('POST', '/api/expeditions', {
+      zoneId: 'route-1-unys',
       team: [starter.id],
       balls: { new: null, shiny: null, caught: null },
       berryItemId: null,
     });
-    expect(sinnoh.status).toBe(404);
+    expect(unys.status).toBe(404);
     const { body } = await call<QuestsResponse>('GET', '/api/quests');
     expect(body.quests.map((q) => q.questId)).not.toContain('quete-desactivee');
     expect((await call('POST', '/api/quests/quete-desactivee/claim')).status).toBe(404);

@@ -5,6 +5,7 @@ import type {
   EvolutionOverride,
   GameContentData,
   Item,
+  ItemInput,
   ProgressReward,
   LootEntry,
   ShopCategory,
@@ -15,6 +16,9 @@ import { forms, getSpecies } from '@poke/data';
 import type { PokemonForm } from '@poke/data';
 import {
   DEFAULT_GUILD_QUEST_TIERS,
+  DEFAULT_HELD_ITEM_SETTINGS,
+  DEFAULT_MUSEUM_SETTINGS,
+  withItemDefaults,
   DEFAULT_LEGENDARY_SETTINGS,
   suggestedSellPrice,
 } from '../schemas';
@@ -27,8 +31,18 @@ import {
 } from './expansion';
 import { combatSettings, dungeonSettings, megaStoneItems, seedDungeons } from './dungeons';
 import { formItems, formQuestItems, formQuestTrainers, hoennFormQuests } from './form-quests';
+import { heldBonusItems, plateItems, withHeldBonuses } from './held-items';
 import { hoennRegion, hoennTrainers, hoennZones } from './hoenn';
 import { johtoRegion, johtoTrainers, johtoZones } from './johto';
+import { sinnohRegion, sinnohTrainers, sinnohZones } from './sinnoh';
+import {
+  sinnohFormItems,
+  sinnohFormQuestTrainers,
+  sinnohFormQuests,
+  sinnohQuestItems,
+  sinnohQuestTrainers,
+  sinnohQuests,
+} from './sinnoh-quests';
 import { kantoTrainers, kantoZones } from './kanto';
 import {
   QUEST_ZONE_STEPS,
@@ -38,7 +52,9 @@ import {
   questItems,
   questTrainers,
 } from './quests';
-import { withOwnLootTables } from './loot';
+import { loot, withOwnLootTables } from './loot';
+import { artifactItems } from './artifacts';
+import { oddKeystone, undergroundLootTables, undergroundSettings } from './underground';
 import { withSpecialEncounters } from './special-encounters';
 import { chestEntries, guildChestItems, guildQuests } from './guilds';
 
@@ -50,20 +66,14 @@ import { chestEntries, guildChestItems, guildQuests } from './guilds';
  * vit en base, se règle dans l'admin et s'en écarte librement. Modifier ces fichiers ne change
  * donc rien pour les joueurs ; pour cela, voir « Migration de contenu » dans docs/RECETTES.md.
  *
- * Un fichier par région (`kanto`, `johto`, `hoenn`, puis `expansion` pour les suivantes) et par
- * domaine (`quests`, `dungeons`, `guilds`, `loot`, `weather`, `special-encounters`) ; celui-ci
+ * Un fichier par région (`kanto`, `johto`, `hoenn`, `sinnoh`, puis `expansion` pour les suivantes)
+ * et par domaine (`quests`, `sinnoh-quests`, `dungeons`, `guilds`, `loot`, `weather`,
+ * `special-encounters`) ; celui-ci
  * règle l'équilibrage et les objets, et assemble le tout en `seedContent`. Il n'est pas exporté
  * par `@poke/content`, pour ne pas partir dans le navigateur des joueurs.
  *
  * Valeurs de départ : docs/plans/PLAN.md, section 7.
  */
-
-const loot = (itemId: string, chance: number, min = 1, max = min): LootEntry => ({
-  itemId,
-  chance,
-  min,
-  max,
-});
 
 /** Aromates proposés dans le contenu de test : nature PokéAPI et nom français. */
 const MINTS = [
@@ -466,6 +476,7 @@ const regions: Region[] = [
   },
   johtoRegion,
   hoennRegion,
+  sinnohRegion,
   ...expansionRegions,
 ];
 
@@ -515,8 +526,11 @@ export const seedContent: GameContentData = withOwnLootTables({
       candiesPerLevelEnd: 20,
     },
     daycare: { initialSlots: 1 },
-    museum: { slots: 2 },
+    laboratory: { slots: 2 },
     center: { slots: 6, healMinutes: 30 },
+    underground: undergroundSettings,
+    heldItems: DEFAULT_HELD_ITEM_SETTINGS,
+    museum: DEFAULT_MUSEUM_SETTINGS,
     battles: {
       maxTeamSize: 6,
       defaultTrainerIv: 15,
@@ -538,6 +552,8 @@ export const seedContent: GameContentData = withOwnLootTables({
       creationCost: 100_000,
       maxMembers: 30,
       rejoinCooldownHours: 24,
+      questUnlockedMembers: 2,
+      questActiveDays: 7,
       quests: DEFAULT_GUILD_QUEST_TIERS,
       chestRolls: { bronze: 1, silver: 2, gold: 3 },
       chat: { minIntervalSeconds: 3, windowMinutes: 10, maxPerWindow: 20, retentionDays: 90 },
@@ -553,16 +569,17 @@ export const seedContent: GameContentData = withOwnLootTables({
         unlock: { type: 'regionDexPercent' as const, regionId: 'kanto', percent },
       })),
       incubator: [],
-      museum: [],
+      laboratory: [],
       farm: [],
       center: [],
     },
     tabUnlocks: {
       daycare: { type: 'badgeCount', count: 2, regionId: 'kanto' },
-      museum: { type: 'badgeCount', count: 3, regionId: 'kanto' },
+      laboratory: { type: 'badgeCount', count: 3, regionId: 'kanto' },
       quests: { type: 'trainerDefeated', trainerId: 'maitre-blue' },
       dungeons: { type: 'badgeCount', count: 1, regionId: 'kalos' },
       farm: { type: 'regionUnlocked', regionId: 'hoenn' },
+      underground: { type: 'regionUnlocked', regionId: 'sinnoh' },
     },
     // Une couveuse par région entièrement complétée, +2 % d'XP pour les Pokémon de la région par
     // expédition complétée, +1 % de chromatique par expédition complétée en chromatique.
@@ -621,222 +638,250 @@ export const seedContent: GameContentData = withOwnLootTables({
     ],
   },
   regions,
-  speciesOverrides: [],
+  // Manaphy et Phione sont reproductibles dans les jeux : ici, un œuf copierait un fabuleux.
+  speciesOverrides: [490, 489].map((speciesId) => ({
+    speciesId,
+    enabled: true,
+    nameFr: null,
+    habitat: null,
+    rarity: null,
+    breedable: false,
+  })),
   abilities: [],
-  items: withSellPrices([
-    {
-      id: 'poke-ball',
-      name: 'Poké Ball',
-      description: 'La Ball de base.',
-      icon: null,
-      category: 'ball',
-      rarity: 'common',
-      effects: [{ type: 'ball', catchMultiplier: 1 }],
-    },
-    {
-      id: 'great-ball',
-      name: 'Super Ball',
-      description: 'Plus efficace qu’une Poké Ball.',
-      icon: null,
-      category: 'ball',
-      rarity: 'uncommon',
-      effects: [{ type: 'ball', catchMultiplier: 1.5 }],
-    },
-    {
-      id: 'ultra-ball',
-      name: 'Hyper Ball',
-      description: 'Plus efficace qu’une Super Ball.',
-      icon: null,
-      category: 'ball',
-      rarity: 'rare',
-      effects: [{ type: 'ball', catchMultiplier: 2 }],
-    },
-    {
-      id: 'premier-ball',
-      name: 'Honor Ball',
-      description: 'Une Ball commémorative, offerte pour l’achat de 10 Poké Balls d’un coup.',
-      icon: null,
-      category: 'ball',
-      rarity: 'uncommon',
-      effects: [{ type: 'ball', catchMultiplier: 1 }],
-    },
-    // Pas encore obtenable : ni boutique ni butin.
-    {
-      id: 'master-ball',
-      name: 'Master Ball',
-      description: 'La meilleure Ball : elle capture à coup sûr.',
-      icon: null,
-      category: 'ball',
-      rarity: 'legendary',
-      effects: [{ type: 'ball', catchMultiplier: 255, guaranteed: true }],
-    },
-    // Pas encore obtenable : ni boutique ni butin.
-    {
-      id: 'rare-candy',
-      name: 'Super Bonbon',
-      description: 'Donné à un Pokémon : il monte d’un niveau.',
-      icon: null,
-      category: 'training',
-      rarity: 'rare',
-      effects: [{ type: 'levelUp', levels: 1 }],
-    },
-    {
-      id: 'razz-berry',
-      name: 'Baie Framby',
-      description: 'Donnée au Pokémon sauvage avant le lancer : capture plus facile.',
-      icon: null,
-      category: 'berry',
-      rarity: 'common',
-      effects: [
-        { type: 'captureBoost', multiplier: 1.5 },
-        { type: 'berryPlant', minutes: 60, minYield: 1, maxYield: 3 },
+  items: withHeldBonuses(
+    withSellPrices([
+      {
+        id: 'poke-ball',
+        name: 'Poké Ball',
+        description: 'La Ball de base.',
+        icon: null,
+        category: 'ball',
+        rarity: 'common',
+        effects: [{ type: 'ball', catchMultiplier: 1 }],
+      },
+      {
+        id: 'great-ball',
+        name: 'Super Ball',
+        description: 'Plus efficace qu’une Poké Ball.',
+        icon: null,
+        category: 'ball',
+        rarity: 'uncommon',
+        effects: [{ type: 'ball', catchMultiplier: 1.5 }],
+      },
+      {
+        id: 'ultra-ball',
+        name: 'Hyper Ball',
+        description: 'Plus efficace qu’une Super Ball.',
+        icon: null,
+        category: 'ball',
+        rarity: 'rare',
+        effects: [{ type: 'ball', catchMultiplier: 2 }],
+      },
+      {
+        id: 'premier-ball',
+        name: 'Honor Ball',
+        description: 'Une Ball commémorative, offerte pour l’achat de 10 Poké Balls d’un coup.',
+        icon: null,
+        category: 'ball',
+        rarity: 'uncommon',
+        effects: [{ type: 'ball', catchMultiplier: 1 }],
+      },
+      // Pas encore obtenable : ni boutique ni butin.
+      {
+        id: 'master-ball',
+        name: 'Master Ball',
+        description: 'La meilleure Ball : elle capture à coup sûr.',
+        icon: null,
+        category: 'ball',
+        rarity: 'legendary',
+        effects: [{ type: 'ball', catchMultiplier: 255, guaranteed: true }],
+      },
+      // Pas encore obtenable : ni boutique ni butin.
+      {
+        id: 'rare-candy',
+        name: 'Super Bonbon',
+        description: 'Donné à un Pokémon : il monte d’un niveau.',
+        icon: null,
+        category: 'training',
+        rarity: 'rare',
+        effects: [{ type: 'levelUp', levels: 1 }],
+      },
+      {
+        id: 'razz-berry',
+        name: 'Baie Framby',
+        description: 'Donnée au Pokémon sauvage avant le lancer : capture plus facile.',
+        icon: null,
+        category: 'berry',
+        rarity: 'common',
+        effects: [
+          { type: 'captureBoost', multiplier: 1.5 },
+          { type: 'berryPlant', minutes: 60, minYield: 1, maxYield: 3 },
+        ],
+      },
+      {
+        id: 'sitrus-berry',
+        name: 'Baie Sitrus',
+        description: 'Donnée en combat au Pokémon actif : lui rend un quart de ses PV.',
+        icon: null,
+        category: 'berry',
+        rarity: 'uncommon',
+        effects: [
+          { type: 'battleHeal', fraction: 0.25, cooldownSeconds: 10 },
+          { type: 'berryPlant', minutes: 60, minYield: 1, maxYield: 3 },
+        ],
+      },
+      {
+        id: 'pomeg-berry',
+        name: 'Baie Grena',
+        description: 'Donnée à un Pokémon : son bonheur augmente un peu.',
+        icon: null,
+        category: 'berry',
+        rarity: 'uncommon',
+        effects: [
+          { type: 'happiness', amount: 1 },
+          { type: 'berryPlant', minutes: 60, minYield: 1, maxYield: 3 },
+        ],
+      },
+      {
+        id: 'nanab-berry',
+        name: 'Baie Nanana',
+        description:
+          'Emportée en expédition : plus de rencontres. Une baie par heure d’expédition.',
+        icon: null,
+        category: 'berry',
+        rarity: 'uncommon',
+        effects: [
+          { type: 'encounterBoost', multiplier: 2 },
+          { type: 'berryPlant', minutes: 60, minYield: 1, maxYield: 3 },
+        ],
+      },
+      {
+        id: 'moon-stone',
+        name: 'Pierre Lune',
+        description: 'Fait évoluer Nidorina, Nidorino, Mélofée et Rondoudou.',
+        icon: null,
+        category: 'evolution',
+        rarity: 'rare',
+        effects: [],
+      },
+      {
+        id: 'water-stone',
+        name: 'Pierre Eau',
+        description: 'Fait évoluer Têtarte, Kokiyas, Stari et Évoli.',
+        icon: null,
+        category: 'evolution',
+        rarity: 'rare',
+        effects: [],
+      },
+      {
+        id: 'thunder-stone',
+        name: 'Pierre Foudre',
+        description: 'Fait évoluer Pikachu et Évoli.',
+        icon: null,
+        category: 'evolution',
+        rarity: 'rare',
+        effects: [],
+      },
+      {
+        id: 'fire-stone',
+        name: 'Pierre Feu',
+        description: 'Fait évoluer Goupix, Caninos et Évoli.',
+        icon: null,
+        category: 'evolution',
+        rarity: 'rare',
+        effects: [],
+      },
+      {
+        id: 'leaf-stone',
+        name: 'Pierre Plante',
+        description: 'Fait évoluer Ortide, Boustiflor et Noeunoeuf.',
+        icon: null,
+        category: 'evolution',
+        rarity: 'rare',
+        effects: [],
+      },
+      {
+        id: 'linking-cord',
+        name: 'Câble Link',
+        description:
+          'Remplace l’échange : fait évoluer Kadabra, Machopeur, Gravalanch et Spectrum.',
+        icon: null,
+        category: 'evolution',
+        rarity: 'epic',
+        effects: [],
+      },
+      {
+        id: 'everstone',
+        name: 'Pierre Stase',
+        description: 'Tenue par un parent en pension, elle transmet sa nature à l’œuf.',
+        icon: null,
+        category: 'breeding',
+        rarity: 'rare',
+        effects: [{ type: 'breedingNature', chance: 1 }],
+      },
+      {
+        id: 'destiny-knot',
+        name: 'Nœud Destin',
+        description:
+          'Tenu par un parent en pension : l’œuf hérite de 5 IV des parents au lieu de 3.',
+        icon: null,
+        category: 'breeding',
+        rarity: 'epic',
+        effects: [{ type: 'breedingIvs', count: 5 }],
+      },
+      {
+        id: 'shiny-charm',
+        name: 'Charme Chroma',
+        description:
+          'Il suffit de l’avoir dans son sac : les Pokémon chromatiques apparaissent 3 fois plus souvent.',
+        icon: null,
+        category: 'endgame',
+        rarity: 'legendary',
+        effects: [{ type: 'shinyCharm', multiplier: 3 }],
+        museum: false,
+      },
+      {
+        id: 'revive',
+        name: 'Rappel',
+        description: 'Ranime aussitôt un Pokémon K.O., sans passer par le Centre Pokémon.',
+        icon: null,
+        category: 'heal',
+        rarity: 'uncommon',
+        effects: [{ type: 'revive' }],
+      },
+      ...endgameItems(),
+      ...fossilItems(),
+      ...megaStoneItems(regions),
+      ...expansionItems,
+      ...heldBonusItems,
+      ...plateItems,
+    ]),
+  )
+    .concat(
+      guildChestItems,
+      questItems,
+      formItems,
+      formQuestItems,
+      sinnohQuestItems,
+      sinnohFormItems,
+      [oddKeystone],
+      artifactItems,
+      [
+        {
+          id: 'parcelle-ferme',
+          name: 'Parcelle de ferme',
+          description:
+            'Agrandit aussitôt la ferme à baies d’une parcelle. Son prix augmente à chaque achat.',
+          icon: '/api/sprites/items/growth-mulch.png',
+          category: 'misc',
+          rarity: 'rare',
+          // Jamais dans le sac : débloquée à l'achat.
+          sellPrice: null,
+          effects: [{ type: 'farmPlot', priceGrowth: 1.4 }],
+        },
       ],
-    },
-    {
-      id: 'sitrus-berry',
-      name: 'Baie Sitrus',
-      description: 'Donnée en combat au Pokémon actif : lui rend un quart de ses PV.',
-      icon: null,
-      category: 'berry',
-      rarity: 'uncommon',
-      effects: [
-        { type: 'battleHeal', fraction: 0.25, cooldownSeconds: 10 },
-        { type: 'berryPlant', minutes: 60, minYield: 1, maxYield: 3 },
-      ],
-    },
-    {
-      id: 'pomeg-berry',
-      name: 'Baie Grena',
-      description: 'Donnée à un Pokémon : son bonheur augmente un peu.',
-      icon: null,
-      category: 'berry',
-      rarity: 'uncommon',
-      effects: [
-        { type: 'happiness', amount: 1 },
-        { type: 'berryPlant', minutes: 60, minYield: 1, maxYield: 3 },
-      ],
-    },
-    {
-      id: 'nanab-berry',
-      name: 'Baie Nanana',
-      description: 'Emportée en expédition : plus de rencontres. Une baie par heure d’expédition.',
-      icon: null,
-      category: 'berry',
-      rarity: 'uncommon',
-      effects: [
-        { type: 'encounterBoost', multiplier: 2 },
-        { type: 'berryPlant', minutes: 60, minYield: 1, maxYield: 3 },
-      ],
-    },
-    {
-      id: 'moon-stone',
-      name: 'Pierre Lune',
-      description: 'Fait évoluer Nidorina, Nidorino, Mélofée et Rondoudou.',
-      icon: null,
-      category: 'evolution',
-      rarity: 'rare',
-      effects: [],
-    },
-    {
-      id: 'water-stone',
-      name: 'Pierre Eau',
-      description: 'Fait évoluer Têtarte, Kokiyas, Stari et Évoli.',
-      icon: null,
-      category: 'evolution',
-      rarity: 'rare',
-      effects: [],
-    },
-    {
-      id: 'thunder-stone',
-      name: 'Pierre Foudre',
-      description: 'Fait évoluer Pikachu et Évoli.',
-      icon: null,
-      category: 'evolution',
-      rarity: 'rare',
-      effects: [],
-    },
-    {
-      id: 'fire-stone',
-      name: 'Pierre Feu',
-      description: 'Fait évoluer Goupix, Caninos et Évoli.',
-      icon: null,
-      category: 'evolution',
-      rarity: 'rare',
-      effects: [],
-    },
-    {
-      id: 'leaf-stone',
-      name: 'Pierre Plante',
-      description: 'Fait évoluer Ortide, Boustiflor et Noeunoeuf.',
-      icon: null,
-      category: 'evolution',
-      rarity: 'rare',
-      effects: [],
-    },
-    {
-      id: 'linking-cord',
-      name: 'Câble Link',
-      description: 'Remplace l’échange : fait évoluer Kadabra, Machopeur, Gravalanch et Spectrum.',
-      icon: null,
-      category: 'evolution',
-      rarity: 'epic',
-      effects: [],
-    },
-    {
-      id: 'everstone',
-      name: 'Pierre Stase',
-      description: 'Tenue par un parent en pension, elle transmet sa nature à l’œuf.',
-      icon: null,
-      category: 'breeding',
-      rarity: 'rare',
-      effects: [{ type: 'breedingNature', chance: 1 }],
-    },
-    {
-      id: 'destiny-knot',
-      name: 'Nœud Destin',
-      description: 'Tenu par un parent en pension : l’œuf hérite de 5 IV des parents au lieu de 3.',
-      icon: null,
-      category: 'breeding',
-      rarity: 'epic',
-      effects: [{ type: 'breedingIvs', count: 5 }],
-    },
-    {
-      id: 'shiny-charm',
-      name: 'Charme Chroma',
-      description:
-        'Il suffit de l’avoir dans son sac : les Pokémon chromatiques apparaissent 3 fois plus souvent.',
-      icon: null,
-      category: 'endgame',
-      rarity: 'legendary',
-      effects: [{ type: 'shinyCharm', multiplier: 3 }],
-    },
-    {
-      id: 'revive',
-      name: 'Rappel',
-      description: 'Ranime aussitôt un Pokémon K.O., sans passer par le Centre Pokémon.',
-      icon: null,
-      category: 'heal',
-      rarity: 'uncommon',
-      effects: [{ type: 'revive' }],
-    },
-    ...endgameItems(),
-    ...fossilItems(),
-    ...megaStoneItems(regions),
-    ...expansionItems,
-  ]).concat(guildChestItems, questItems, formItems, formQuestItems, [
-    {
-      id: 'parcelle-ferme',
-      name: 'Parcelle de ferme',
-      description:
-        'Agrandit aussitôt la ferme à baies d’une parcelle. Son prix augmente à chaque achat.',
-      icon: '/api/sprites/items/growth-mulch.png',
-      category: 'misc',
-      rarity: 'rare',
-      // Jamais dans le sac : débloquée à l'achat.
-      sellPrice: null,
-      effects: [{ type: 'farmPlot', priceGrowth: 1.4 }],
-    },
-  ]),
+    )
+    .map(withItemDefaults),
   lootTables: [
     {
       id: 'butin-route',
@@ -861,7 +906,7 @@ export const seedContent: GameContentData = withOwnLootTables({
       ],
     },
     { id: 'butin-grotte', name: 'Butin de grotte', entries: caveLoot() },
-    // Fouilles : butin de grotte, plus des fossiles à restaurer au Musée.
+    // Fouilles : butin de grotte, plus des fossiles à restaurer au Laboratoire.
     {
       id: 'butin-fouilles',
       name: 'Butin de fouilles (Kanto)',
@@ -906,24 +951,41 @@ export const seedContent: GameContentData = withOwnLootTables({
         ...MINTS.map(([nature]) => loot(`${nature}-mint`, 0.01)),
       ],
     },
+    ...undergroundLootTables,
   ],
   zones: withQuestZoneSteps(
-    withSpecialEncounters([...kantoZones, ...johtoZones, ...hoennZones, ...expansionZones]),
+    withSpecialEncounters([
+      ...kantoZones,
+      ...johtoZones,
+      ...hoennZones,
+      ...sinnohZones,
+      ...expansionZones,
+    ]),
   ),
   trainers: [
     ...kantoTrainers,
     ...johtoTrainers,
     ...hoennTrainers,
+    ...sinnohTrainers,
     ...expansionTrainers,
     ...questTrainers,
     ...formQuestTrainers,
+    ...sinnohQuestTrainers,
+    ...sinnohFormQuestTrainers,
   ],
   dungeons: seedDungeons(regions),
   shopCategories,
   shopEntries: [...shopEntries, ...expansionShopEntries],
   evolutionOverrides,
   collections: [...naturalFormCollections(regions), ...specialFormCollections(regions)],
-  quests: [...kantoQuests, ...johtoQuests, ...hoennQuests, ...hoennFormQuests],
+  quests: [
+    ...kantoQuests,
+    ...johtoQuests,
+    ...hoennQuests,
+    ...hoennFormQuests,
+    ...sinnohQuests,
+    ...sinnohFormQuests,
+  ],
   guildQuests,
   chestEntries,
 });
@@ -938,7 +1000,7 @@ function caveLoot(): LootEntry[] {
 }
 
 /** Objet du seed : le prix de revente découle de la boutique (voir `withSellPrices`). */
-type SeedItem = Omit<Item, 'sellPrice'>;
+type SeedItem = Omit<ItemInput, 'sellPrice'>;
 
 /** Prix de revente : la moitié du prix boutique, sinon selon la rareté. */
 /** Zones de quête : ouvertes après l'étape de leur quête indiquée par `QUEST_ZONE_STEPS`. */
@@ -951,12 +1013,12 @@ function withQuestZoneSteps(zones: Zone[]): Zone[] {
   });
 }
 
-function withSellPrices(items: SeedItem[]): Item[] {
+function withSellPrices(items: SeedItem[]): ItemInput[] {
   const entries = [...shopEntries, ...expansionShopEntries];
   return items.map((item) => ({ ...item, sellPrice: suggestedSellPrice(item, entries) }));
 }
 
-/** Fossiles : trouvés en expédition, restaurés au Musée (un Pokémon après quelques heures). */
+/** Fossiles : trouvés en expédition, restaurés au Laboratoire (un Pokémon après quelques heures). */
 function fossilItems(): SeedItem[] {
   const fossil = (
     id: string,
@@ -968,7 +1030,7 @@ function fossilItems(): SeedItem[] {
   ): SeedItem => ({
     id,
     name,
-    description: `Un fossile ancien. Le Musée peut en faire renaître un ${pokemonName}.`,
+    description: `Un fossile ancien. Le Laboratoire peut en faire renaître un ${pokemonName}.`,
     icon: null,
     category: 'fossil',
     rarity,

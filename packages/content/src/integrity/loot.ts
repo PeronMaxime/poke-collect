@@ -1,4 +1,5 @@
 import type { IntegrityCheck } from './context';
+import { findUsages } from './usages';
 
 /** Tables de butin : objets connus, table utilisée quelque part. */
 export function checkLootTables(check: IntegrityCheck): void {
@@ -10,11 +11,8 @@ export function checkLootTables(check: IntegrityCheck): void {
       }
     }
     if (table.entries.length === 0) add('warning', 'lootTable', table.id, 'Table vide');
-    const used =
-      content.zones.some((z) => z.lootTableId === table.id) ||
-      content.trainers.some((t) => t.lootTableId === table.id) ||
-      content.dungeons.some((d) => d.lootTableId === table.id);
-    if (!used) {
+    // Même liste d'utilisations que celle montrée avant une suppression.
+    if (findUsages(content, 'lootTable', table.id).length === 0) {
       add('warning', 'lootTable', table.id, 'Table utilisée nulle part');
     }
   }

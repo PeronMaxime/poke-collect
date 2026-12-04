@@ -64,7 +64,7 @@ function CollectionsView() {
   return (
     <EntityPage<Collection>
       title="Progression : collections thématiques"
-      description="Espèces et formes à capturer (Zarbi, Prismillon…) et récompense, souvent un bonus permanent. Le joueur ne voit que les collections des régions qu’il a débloquées."
+      description="Espèces et formes à capturer (Zarbi, Prismillon…), ou objets à déposer (les artefacts, dans leur propre onglet du jeu), et récompense, souvent un bonus permanent. Le joueur ne voit que les collections des régions qu’il a débloquées."
       collection="collections"
       entityKind="collection"
       schema={collectionSchema}

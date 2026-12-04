@@ -1,69 +1,69 @@
-import type { ItemEffect } from '@poke/content';
-import { abilityFlat, abilityMultiplier, applyWildAbilities } from './abilities';
-import type { AbilityEnv, AbilityHolder } from './abilities';
+import { museumItemIdsByCategory, normalizeBag } from '@poke/content';
+import type { GameContent, ItemCategory } from '@poke/content';
 import type { GameContext } from './context';
-import { generatePokemon, withPerfectIvs } from './pokemon';
-import type { PokemonInstance } from './pokemon';
-import { createRng } from './rng';
-import { shinyProbability } from './shiny';
 
 /**
- * Musée : un fossile déposé redonne vie à un Pokémon après la durée de son effet. Le Pokémon
- * se calcule à la restauration, à partir du seed tiré au dépôt.
+ * Musée : une page par catégorie d'objets réglée dans l'admin (`balance.museum`). Le joueur y
+ * dépose un exemplaire de chaque objet obtenable de la catégorie (l'objet quitte le sac pour
+ * toujours) ; une page remplie donne un bonus permanent d'argent gagné en combat, acquis même si
+ * de nouveaux objets s'y ajoutent ensuite.
  */
 
-export type FossilEffect = Extract<ItemEffect, { type: 'fossil' }>;
-
-/** Effet « fossile » de l'objet ; absent si l'objet ne se dépose pas au Musée. */
-export function fossilEffect(ctx: GameContext, itemId: string): FossilEffect | undefined {
-  return ctx.itemEffect(itemId, 'fossil');
+/** Page du Musée prête à afficher : titre résolu et objets à déposer, dans l'ordre du contenu. */
+export interface MuseumPageView {
+  category: ItemCategory;
+  title: string;
+  /** Bonus d'argent gagné en combat quand la page est remplie, en pourcentage (2 = +2 %). */
+  moneyPercent: number;
+  itemIds: string[];
 }
 
-const museumEnv = (helper: AbilityHolder | null | undefined): AbilityEnv => ({
-  activity: 'museum',
-  team: helper ? [helper] : [],
-});
+const pagesCache = new WeakMap<GameContent, MuseumPageView[]>();
 
-/** Durée de restauration d'un fossile, modifiée par le talent de l'assistant du Musée. */
-export function restoreMinutes(
-  ctx: GameContext,
-  effect: Pick<FossilEffect, 'minutes'>,
-  helper?: AbilityHolder | null,
-): number {
-  return Math.max(
-    1,
-    Math.round(effect.minutes * abilityMultiplier(ctx, museumEnv(helper), 'restoreTime')),
-  );
+/**
+ * Pages du Musée dans l'ordre réglé. Une page ne compte que les objets exposables : obtenables en
+ * jeu, sans effet qui agit au sac comme le Charme Chroma (`museumItemIdsByCategory`) ; titre
+ * absent = titre de la rubrique du Sac. Calculé une fois par version du contenu.
+ */
+export function museumPages(ctx: GameContext): MuseumPageView[] {
+  const cached = pagesCache.get(ctx.content);
+  if (cached) return cached;
+  const exhibitable = museumItemIdsByCategory(ctx.content);
+  const { sectionTitles } = normalizeBag(ctx.balance.bag);
+  const pages = ctx.balance.museum.pages.map((page) => ({
+    category: page.category,
+    title: page.title ?? sectionTitles[page.category],
+    moneyPercent: page.moneyPercent,
+    itemIds: exhibitable.get(page.category) ?? [],
+  }));
+  pagesCache.set(ctx.content, pages);
+  return pages;
+}
+
+/** Page du Musée où se dépose un objet ; undefined si aucune page ne le demande. */
+export function museumPageOf(ctx: GameContext, itemId: string): MuseumPageView | undefined {
+  return museumPages(ctx).find((p) => p.itemIds.includes(itemId));
 }
 
 /**
- * Fossile restauré : généré comme un Pokémon sauvage (Charme Chroma compris), puis les talents
- * de l'assistant du Musée au dépôt (shiny, IV parfaits, talent caché, Synchro).
+ * Avancement d'une page : objets déposés parmi les siens. Une page sans objet n'est jamais
+ * remplie (elle ne donnerait pas son bonus pour rien).
  */
-export function reviveFossil(
-  ctx: GameContext,
-  input: {
-    seed: number;
-    speciesId: number;
-    formId: number | null;
-    level: number;
-    shinyCharm?: number;
-    helper?: AbilityHolder | null;
-  },
-): PokemonInstance {
-  const rng = createRng(input.seed);
-  const env = museumEnv(input.helper);
-  const pokemon = generatePokemon(ctx, rng, input.speciesId, input.level, {
-    shinyProbability: Math.min(
-      1,
-      shinyProbability(ctx, { charm: input.shinyCharm ?? 1 }) *
-        abilityMultiplier(ctx, env, 'shinyChance'),
-    ),
-    formId: input.formId,
-  });
-  // Tirages en plus seulement si un talent joue : les fossiles déjà déposés restent identiques.
-  const perfect = abilityFlat(ctx, env, 'perfectIvs', 0, 6);
-  if (perfect > 0) pokemon.ivs = withPerfectIvs(rng, pokemon.ivs, perfect);
-  applyWildAbilities(ctx, env, rng, pokemon);
-  return pokemon;
+export function museumPageProgress(
+  page: MuseumPageView,
+  deposited: ReadonlySet<string>,
+): { deposited: number; total: number; complete: boolean } {
+  const count = page.itemIds.filter((id) => deposited.has(id)).length;
+  const total = page.itemIds.length;
+  return { deposited: count, total, complete: total > 0 && count === total };
+}
+
+/**
+ * Bonus d'argent des pages acquises (`acquired` : catégories), en fraction (0,04 = +4 %). Une page
+ * retirée du Musée dans l'admin ne compte plus ; son bonus suit le réglage en vigueur.
+ */
+export function museumMoneyBonus(ctx: GameContext, acquired: ReadonlySet<string>): number {
+  return museumPages(ctx)
+    .filter((p) => acquired.has(p.category))
+    .reduce((sum, p) => sum + p.moneyPercent / 100, 0);
 }

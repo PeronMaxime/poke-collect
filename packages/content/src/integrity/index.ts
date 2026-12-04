@@ -11,6 +11,7 @@ import { checkGuilds } from './guilds';
 import { checkItemUses } from './item-uses';
 import { checkItems } from './items';
 import { checkLootTables } from './loot';
+import { checkMuseum } from './museum';
 import { checkQuests } from './quests';
 import { checkRegions } from './regions';
 import { checkShop } from './shop';
@@ -25,6 +26,7 @@ export { NON_POKEMON_TYPES } from './context';
 export type { ContentEntityKind, ContentIssue } from './types';
 export { findUsages } from './usages';
 export { obtainableItemIds } from './item-uses';
+export { museumItemIdsByCategory } from './museum';
 
 /**
  * Cohérence du contenu : références croisées (zone → région, butin → objet…) et alertes.
@@ -50,6 +52,7 @@ const CHECKS = [
   checkCollections,
   checkQuests,
   checkItemUses,
+  checkMuseum,
   checkUnlockCycles,
   checkExpeditionSlots,
 ];

@@ -22,6 +22,8 @@ export interface EvolveResponse {
   fromFormId: number | null;
   /** Objet consommé (pierre, Câble Link…). */
   consumedItemId: string | null;
+  /** Objet tenu rendu au joueur : la nouvelle espèce n'est pas de son type (Charbon…). */
+  returnedHeldItemId: string | null;
   /** Espèces obtenues pour la première fois. */
   newSpeciesIds: number[];
   /** Formes (régionales, Méga…) obtenues pour la première fois. */

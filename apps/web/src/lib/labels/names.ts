@@ -62,6 +62,12 @@ export function itemIcon(ctx: GameContext | undefined, itemId: string): string {
 export const itemName = (ctx: GameContext | undefined, itemId: string) =>
   ctx?.item(itemId)?.name ?? itemId;
 
+/** Piles d'objets en une ligne : « 2 × Pierre Feu, 1 × Peau Métal » (vide sans pile). */
+export const stacksText = (
+  ctx: GameContext | undefined,
+  stacks: readonly { itemId: string; quantity: number }[],
+) => stacks.map((s) => `${s.quantity} × ${itemName(ctx, s.itemId)}`).join(', ');
+
 /** Nom de l'espèce, ou de la forme (« Goupix d’Alola ») quand elle est indiquée. */
 export const speciesName = (
   ctx: GameContext | undefined,

@@ -13,6 +13,7 @@ import {
   GuildPage,
   InventoryPage,
   LeaderboardPage,
+  LaboratoryPage,
   MuseumPage,
   PcPage,
   PokedexPage,
@@ -20,6 +21,7 @@ import {
   ShopPage,
   TeamsPage,
   TrainerCardPage,
+  UndergroundPage,
   WikiPage,
 } from '../../features/pages';
 import { WIKI_HASH } from '../../features/wiki/wiki';
@@ -48,13 +50,15 @@ export function GameMain({ h }: { h: HomeModel }) {
                 {tab === 'dungeons' && <DungeonsPage ctx={ctx} />}
                 {tab === 'center' && <CenterPage ctx={ctx} />}
                 {tab === 'daycare' && <DaycarePage ctx={ctx} />}
-                {tab === 'museum' && <MuseumPage ctx={ctx} />}
+                {tab === 'laboratory' && <LaboratoryPage ctx={ctx} />}
                 {tab === 'farm' && <FarmPage ctx={ctx} />}
+                {tab === 'underground' && <UndergroundPage ctx={ctx} />}
                 {tab === 'quests' && <QuestsPage ctx={ctx} />}
                 {tab === 'shop' && <ShopPage ctx={ctx} />}
                 {tab === 'pc' && <PcPage ctx={ctx} />}
                 {tab === 'teams' && <TeamsPage ctx={ctx} />}
                 {tab === 'pokedex' && <PokedexPage ctx={ctx} />}
+                {tab === 'museum' && <MuseumPage ctx={ctx} />}
                 {tab === 'bag' && <InventoryPage ctx={ctx} />}
                 {tab === 'trainer' && <TrainerCardPage ctx={ctx} profile={profile} />}
                 {tab === 'guild' && <GuildPage ctx={ctx} />}

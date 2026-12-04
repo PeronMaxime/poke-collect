@@ -18,3 +18,5 @@ affichée).
 - `createGuild`, `updateGuild`, `joinGuild`, `leaveGuild`, `answerGuildRequest`,
   `cancelGuildRequest`, `kickGuildMember`, `setGuildMemberRole`, `postGuildMessage`,
   `deleteGuildMessage`, `searchGuilds` ; elles passent par `useGuildAction`.
+- `reportGuildMessage` : « Signaler », au survol d'un message d'un autre membre (toujours visible
+  sur un écran tactile), ouvre `ReportDialog` (`common/`) avec le message cité.

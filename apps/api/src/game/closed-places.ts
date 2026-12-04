@@ -14,7 +14,7 @@ import { addItems, playerFacilityPlaces } from './store';
  */
 
 /**
- * Places de pension et du Musée au-delà de celles ouvertes (réglage baissé) : tout y est rendu au
+ * Places de pension et du Laboratoire au-delà de celles ouvertes (réglage baissé) : tout y est rendu au
  * joueur. Le couple et son assistant reviennent au PC, les objets tenus et les fossiles (même
  * restaurés) au sac. Fait à la lecture : le nombre de places dépend de l'avancement de chacun.
  */
@@ -56,10 +56,10 @@ export async function settleClosedPlaces(
     }
   }
 
-  const museumTaken = [...fossils.map((f) => f.slotIndex), ...helperSlots('museum')];
-  if (museumTaken.length > 0) {
-    const places = await playerFacilityPlaces(db, ctx, userId, 'museum');
-    if (museumTaken.some((slot) => slot >= places)) {
+  const laboratoryTaken = [...fossils.map((f) => f.slotIndex), ...helperSlots('laboratory')];
+  if (laboratoryTaken.length > 0) {
+    const places = await playerFacilityPlaces(db, ctx, userId, 'laboratory');
+    if (laboratoryTaken.some((slot) => slot >= places)) {
       await playerTransaction(db, userId, async (tx) => {
         // Verrou : seule la première requête rend un fossile donné.
         const returned = await tx
@@ -78,7 +78,7 @@ export async function settleClosedPlaces(
           returned.map((f) => ({ itemId: f.itemId, quantity: 1 })),
         );
       });
-      await releaseAssistants(db, userId, 'museum', places);
+      await releaseAssistants(db, userId, 'laboratory', places);
     }
   }
 }
