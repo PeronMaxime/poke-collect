@@ -106,6 +106,14 @@ export const expeditions = pgTable(
     /** Notification push « expédition terminée » envoyée. */
     notifiedAt: timestamp('notified_at', { withTimezone: true }),
     result: jsonb('result'),
+    /**
+     * Décompte du résultat, écrit à la réclamation (et rempli par 0200 pour les plus anciennes) :
+     * Fiche Dresseur et télémétrie additionnent ces colonnes au lieu de relire chaque résultat.
+     * Rencontres, captures (transférées comprises) et chromatiques croisés mais pas capturés.
+     */
+    encounterCount: integer('encounter_count').notNull().default(0),
+    capturedCount: integer('captured_count').notNull().default(0),
+    missedShinyCount: integer('missed_shiny_count').notNull().default(0),
   },
   (t) => [
     // Balls et baies réservées au départ, consommées en route : jamais sous zéro.

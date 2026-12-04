@@ -130,6 +130,10 @@ describe('Fiches Dresseur des autres joueurs', () => {
     });
     expect(featured.status).toBe(200);
     expect(featured.body.map((p) => p.speciesId)).toEqual([16, 1]);
+    // Relue seule (fond d'ombres du jeu) : la sienne, dans l'ordre choisi.
+    const mine = await sacha.call<FeaturedPokemonDto[]>('GET', '/api/trainer-card/featured');
+    expect(mine.body).toEqual(featured.body);
+    expect((await ondine.call('GET', '/api/trainer-card/featured')).body).toEqual([]);
     // Pas le Pokémon d'un autre joueur.
     expect(
       (await ondine.call('PUT', '/api/trainer-card/featured', { pokemonIds: [starter!.id] }))

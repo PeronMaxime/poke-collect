@@ -889,3 +889,36 @@ Tortil une fouille sur 24 environ), à surveiller (tâche « Zones des souterrai
 s'ouvrent avec Sinnoh, donc les fossiles de Kanto, Hoenn et Sinnoh sont toujours débloqués quand
 on y creuse : pas de condition par fossile. Les fossiles d'une région à venir s'ajouteront aux
 tables, ou à une zone ouverte par cette région (`tier.unlock`) s'il faut les réserver.
+
+## Supervision : les requêtes SQL de chaque requête lente, sans outil externe
+
+**Choix.** Chaque requête HTTP compte ses requêtes SQL (nombre, temps cumulé en base, texte de la
+plus lente sans les valeurs des paramètres) : moyenne par route et détail des 50 dernières
+requêtes lentes dans « Santé de l'API », et dans la ligne « Requête lente » des journaux. Les
+requêtes SQL sont rattachées à la requête HTTP par `AsyncLocalStorage` (`query-profile.ts`) ;
+leur durée est mesurée en enveloppant `execute` et `all` des requêtes préparées des deux pilotes
+de Drizzle (`observeQueries`, `packages/db/src/query-observer.ts`).
+
+**Pourquoi.** Les réclamations d'expédition mettaient en production jusqu'à 5 s, sans que rien ne
+dise si le temps passait en base, à attendre un verrou ou à calculer : en local, elles prennent
+moins de 200 ms. Drizzle n'a pas de crochet qui donne la durée d'une requête (son `logger` est
+appelé avant l'envoi) et un outil de traçage (OpenTelemetry) serait un service de plus à
+héberger. L'enveloppe touche des classes internes de Drizzle : une mise à jour qui les renomme
+casse le comptage (les tests de `monitoring.test.ts` avec PGlite, et de `concurrency.test.ts` avec
+Postgres dans la CI, le signalent), jamais les requêtes elles-mêmes.
+
+## Décompte des expéditions enregistré à la réclamation
+
+**Choix.** Une expédition réclamée enregistre, avec son résultat, son nombre de rencontres, de
+captures et de chromatiques croisés mais pas capturés (`encounter_count`, `captured_count`,
+`missed_shiny_count`, `expeditionTally` de `game-core`). Fiche Dresseur et télémétrie additionnent
+ces colonnes ; la migration 0200 les a remplies pour les expéditions déjà réclamées. Le fond
+d'ombres du jeu lit la vitrine seule (`GET /api/trainer-card/featured`), retouchée sur place après
+une évolution ou un transfert (`patchPokemon`, `applyTransfer`).
+
+**Pourquoi.** La Fiche Dresseur relisait le résultat JSON de toutes les expéditions du joueur
+(jusqu'à 200 rencontres chacune) pour compter ses captures : un coût qui grandit avec chaque
+expédition (307 ms en moyenne en production le 4 décembre). Et le fond d'ombres, présent sur
+toutes les pages, la gardait chargée pour sa seule vitrine : chaque action qui fait avancer le
+joueur la relançait. Une statistique cumulée se compte quand l'événement a lieu, pas en relisant
+l'historique.

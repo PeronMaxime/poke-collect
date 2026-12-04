@@ -8,7 +8,7 @@
 import { useEffect } from 'react';
 import { pokemonSprite, pokemonSpriteUrl } from '@poke/data';
 import { FEATURED_POKEMON_MAX } from '@poke/shared';
-import { useTrainerCard } from './queries';
+import { useFeaturedPokemon } from './queries';
 
 /** Premières formes des starters de toutes les générations. */
 const STARTERS = [
@@ -145,8 +145,8 @@ const decode = (signature: string): ShadowEntry[] =>
  * sinon (connexion, choix du starter) le fond n'a que des starters.
  */
 export function usePokemonShadows(withShowcase: boolean) {
-  const card = useTrainerCard(withShowcase);
-  const featured = withShowcase ? (card.data?.featured ?? []) : [];
+  const showcase = useFeaturedPokemon(withShowcase);
+  const featured = withShowcase ? (showcase.data ?? []) : [];
   const entries: ShadowEntry[] = [
     ...featured
       .slice(0, FEATURED_POKEMON_MAX)
@@ -154,7 +154,7 @@ export function usePokemonShadows(withShowcase: boolean) {
     ...randomStarters.map((sprite) => ({ sprite, shiny: false })),
   ].slice(0, FEATURED_POKEMON_MAX);
   // Vitrine pas encore reçue : on attend, pour ne pas afficher d'abord des starters à la place.
-  const signature = withShowcase && card.isPending ? null : encode(entries);
+  const signature = withShowcase && showcase.isPending ? null : encode(entries);
 
   useEffect(() => {
     if (signature === null) return;

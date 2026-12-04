@@ -8,6 +8,7 @@ import {
   encounterProbabilities,
   berriesConsumed,
   expectedExpeditionXp,
+  expeditionTally,
   expeditionEnv,
   expeditionMinMinutes,
   encounterIntervalAt,
@@ -578,5 +579,24 @@ describe('Balls par catégorie', () => {
       'ignored',
     ]);
     expect(result.ballsUsed).toBe(1);
+  });
+});
+
+describe('décompte d’une expédition', () => {
+  it('compte rencontres, captures et chromatiques repartis', () => {
+    const e = (outcome: 'captured' | 'escaped' | 'noBall' | 'ignored', isShiny = false) => ({
+      outcome,
+      isShiny,
+    });
+    expect(
+      expeditionTally([
+        e('captured'),
+        e('captured', true),
+        e('escaped', true),
+        e('noBall', true),
+        e('ignored'),
+      ]),
+    ).toEqual({ encounters: 5, captured: 2, missedShinies: 2 });
+    expect(expeditionTally([])).toEqual({ encounters: 0, captured: 0, missedShinies: 0 });
   });
 });

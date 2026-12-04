@@ -1,25 +1,57 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { CandyDto, InventoryEntryDto, PokemonDto } from '@poke/shared';
+import type {
+  CandyDto,
+  FeaturedPokemonDto,
+  InventoryEntryDto,
+  PokemonDto,
+  TrainerCardResponse,
+} from '@poke/shared';
 import { keys, refresh } from './keys';
 
 /**
- * Retouches du cache après une action dont la réponse suffit : la liste des Pokémon, les Bonbons
- * et le Sac sont corrigés sur place au lieu d'être relus (la collection peut être longue).
+ * Retouches du cache après une action dont la réponse suffit : la liste des Pokémon, la vitrine,
+ * les Bonbons et le Sac sont corrigés sur place au lieu d'être relus (la collection peut être
+ * longue, la Fiche Dresseur coûteuse).
  */
 
-/** Remplace un Pokémon dans la liste en cache (la réponse de l'action le renvoie à jour). */
+/**
+ * Applique `change` à la vitrine en cache : seule (fond d'ombres) et dans la Fiche Dresseur.
+ * Rien n'est relu.
+ */
+function patchFeatured(
+  queryClient: QueryClient,
+  change: (list: FeaturedPokemonDto[]) => FeaturedPokemonDto[],
+) {
+  queryClient.setQueryData<FeaturedPokemonDto[]>(keys.featured, (list) => list && change(list));
+  queryClient.setQueryData<TrainerCardResponse>(
+    keys.trainerCard,
+    (card) => card && { ...card, featured: change(card.featured) },
+  );
+}
+
+/**
+ * Remplace un Pokémon dans la liste en cache (la réponse de l'action le renvoie à jour), et dans
+ * la vitrine s'il y figure (évolution, changement de forme…).
+ */
 export function patchPokemon(queryClient: QueryClient, updated: PokemonDto) {
   queryClient.setQueryData<PokemonDto[]>(keys.pokemon, (list) =>
     list?.map((p) => (p.id === updated.id ? updated : p)),
   );
+  const { id, speciesId, formId, level, isShiny, gender, nature, ability, ivs } = updated;
+  patchFeatured(queryClient, (list) =>
+    list.map((p) =>
+      p.id === id ? { ...p, speciesId, formId, level, isShiny, gender, nature, ability, ivs } : p,
+    ),
+  );
 }
 
-/** Retire des Pokémon de la liste en cache (transférés). */
+/** Retire des Pokémon de la liste en cache et de la vitrine (transférés). */
 function removePokemon(queryClient: QueryClient, ids: Iterable<string>) {
   const gone = new Set(ids);
   queryClient.setQueryData<PokemonDto[]>(keys.pokemon, (list) =>
     list?.filter((p) => !gone.has(p.id)),
   );
+  patchFeatured(queryClient, (list) => list.filter((p) => !gone.has(p.id)));
 }
 
 /** Ajoute des Bonbons gagnés aux totaux en cache. */

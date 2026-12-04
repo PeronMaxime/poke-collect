@@ -3,6 +3,7 @@ import { expeditions, pityCounters, pokemon, questProgress } from '@poke/db';
 import type { Db } from '@poke/db';
 import {
   autoTransferIndexes,
+  expeditionTally,
   hiddenEscapeIndexes,
   playerBonuses,
   resolveExpedition,
@@ -48,7 +49,7 @@ import { EMPTY_RESULT, expeditionRoamers, expeditionTeam } from './common';
  *  5. `returnReserves` : butin, Balls et baies non utilisées.
  *  6. `applyTeamResults` : XP, niveaux et bonheur de l'équipe.
  *  7. `syncQuests`, `recordGuildActivity` : quêtes du joueur et de sa guilde.
- *  8. `storeResult` : transfert automatique, puis résultat enregistré avec l'expédition.
+ *  8. `storeResult` : transfert automatique, puis résultat et décompte enregistrés.
  */
 
 /** Une expédition en cours de réclamation : ses lignes et le contenu de sa version de départ. */
@@ -244,7 +245,7 @@ async function applyTeamResults(tx: Db, result: ExpeditionResult) {
 
 /**
  * Transfert automatique des captures (une fois comptées au Pokédex, aux quêtes et à la guilde),
- * puis enregistrement du résultat avec l'expédition. `dexBefore` est le Pokédex d'avant ces
+ * puis enregistrement du résultat avec l'expédition et son décompte (statistiques). `dexBefore` est le Pokédex d'avant ces
  * captures : seules les espèces déjà connues partent au transfert. Retourne l'expédition réclamée
  * et les Pokémon gardés.
  */
@@ -292,10 +293,14 @@ async function storeResult(
     }),
     ...(questItems.length > 0 && { questItems }),
   };
+  const tally = expeditionTally(stored.encounters);
   const [claimed] = await tx
     .update(expeditions)
     .set({
       result: stored,
+      encounterCount: tally.encounters,
+      capturedCount: tally.captured,
+      missedShinyCount: tally.missedShinies,
       ...(zone && { durationMinutes: Math.round(elapsedMinutes) }),
     })
     .where(eq(expeditions.id, found.id))

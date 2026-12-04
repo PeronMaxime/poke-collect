@@ -50,6 +50,7 @@ export {
   expeditionMinMinutes,
   expeditionPace,
   expeditionPlan,
+  expeditionTally,
   isNewToDex,
   IV_BALL_CATEGORIES,
   maxExpeditionBerries,

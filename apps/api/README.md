@@ -18,6 +18,7 @@ src/
   content-cache.ts   Contenu publié gardé en mémoire (ContentCache)
   content-snapshot.ts  Lecture et écriture de content/game-content.json
   monitoring.ts      Requêtes lentes, erreurs, durées par route (admin « Santé de l'API »)
+  query-profile.ts   Requêtes SQL de chaque requête HTTP (nombre, temps en base, la plus lente)
   rate-limit.ts      Limite de requêtes par joueur et par IP
   beta-profiles.ts   Profils secondaires de la bêta (provisoire)
   plugins/           Session (requireUser, requireAdmin, rattrapage) et routes d'authentification
@@ -94,32 +95,32 @@ processus écrivant les siens.
 
 Toutes sous `/api`. Sauf mention, elles exigent une session (`requireUser`).
 
-| Fichier (`src/routes/`)                                  | Chemins                                                                                 |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `player.ts`                                              | `/content` (public), `/me`, `/presence`, `/profile`, `/starter`                         |
-| `game.ts`                                                | `/pokemon`, `/pokedex`, `/inventory`, `/expeditions`                                    |
-| `battles.ts`                                             | `/battles`                                                                              |
-| `dungeons.ts`                                            | `/dungeons`                                                                             |
-| `legendary.ts`                                           | `/legendary-battles`, `/quests/:id/battle`, `/items/:id/summon`, `/pokemon/:id/release` |
-| `breeding.ts`                                            | `/daycare`, `/eggs`, `/pokemon/transfer`, `/candies`                                    |
-| `laboratory.ts`, `center.ts`, `farm.ts`, `assistants.ts` | `/laboratory`, `/center`, `/farm`, `/assistants`                                        |
-| `museum.ts`                                              | `/museum`, `/museum/deposit`                                                            |
-| `underground.ts`                                         | `/underground`                                                                          |
-| `held-items.ts`                                          | `/held-items`, `/pokemon/:id/held-item`                                                 |
-| `progression.ts`                                         | `/pokemon/:id/evolve`, `/mega`, `/use-item`, `/progression`, `/trainer-card`, `/quests` |
-| `shop.ts`                                                | `/shop`                                                                                 |
-| `guilds.ts`                                              | `/guild` (dont `/guild/messages/:id/report`), `/guilds`, `/items/open-chest`            |
-| `tags.ts`, `teams.ts`                                    | `/tags`, `/teams`                                                                       |
-| `trainers.ts`, `leaderboard.ts`                          | `/trainers` (fiches des autres dresseurs, signalement), `/trainer-card`, `/leaderboard` |
-| `push.ts`                                                | `/push`                                                                                 |
-| `sprites.ts`                                             | `/sprites` (public, fichiers de `apps/api/sprites`)                                     |
-| `admin/content.ts`                                       | `/admin/*` : brouillon, publication et versions du contenu                              |
-| `admin/players.ts`                                       | `/admin/*` : joueurs, fiche d'un joueur, outils de test                                 |
-| `admin/moderation.ts`                                    | `/admin/moderation/*` : suspension, renommage, guildes, discussion, signalements        |
-| `admin/supervision.ts`                                   | `/admin/*` : télémétrie, statistiques d'espèces, santé de l'API, journal                |
-| `admin/tasks.ts`                                         | `/admin/tasks` : tâches de suivi (à faire, à surveiller), journalisées                  |
-| `plugins/auth-routes.ts`                                 | `/auth/*` (Better Auth)                                                                 |
-| `beta-profiles.ts`                                       | `/beta/profiles`                                                                        |
+| Fichier (`src/routes/`)                                  | Chemins                                                                                                     |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `player.ts`                                              | `/content` (public), `/me`, `/presence`, `/profile`, `/starter`                                             |
+| `game.ts`                                                | `/pokemon`, `/pokedex`, `/inventory`, `/expeditions`                                                        |
+| `battles.ts`                                             | `/battles`                                                                                                  |
+| `dungeons.ts`                                            | `/dungeons`                                                                                                 |
+| `legendary.ts`                                           | `/legendary-battles`, `/quests/:id/battle`, `/items/:id/summon`, `/pokemon/:id/release`                     |
+| `breeding.ts`                                            | `/daycare`, `/eggs`, `/pokemon/transfer`, `/candies`                                                        |
+| `laboratory.ts`, `center.ts`, `farm.ts`, `assistants.ts` | `/laboratory`, `/center`, `/farm`, `/assistants`                                                            |
+| `museum.ts`                                              | `/museum`, `/museum/deposit`                                                                                |
+| `underground.ts`                                         | `/underground`                                                                                              |
+| `held-items.ts`                                          | `/held-items`, `/pokemon/:id/held-item`                                                                     |
+| `progression.ts`                                         | `/pokemon/:id/evolve`, `/mega`, `/use-item`, `/progression`, `/trainer-card`, `/quests`                     |
+| `shop.ts`                                                | `/shop`                                                                                                     |
+| `guilds.ts`                                              | `/guild` (dont `/guild/messages/:id/report`), `/guilds`, `/items/open-chest`                                |
+| `tags.ts`, `teams.ts`                                    | `/tags`, `/teams`                                                                                           |
+| `trainers.ts`, `leaderboard.ts`                          | `/trainers` (fiches des autres dresseurs, signalement), `/trainer-card/…` (vitrine, favori), `/leaderboard` |
+| `push.ts`                                                | `/push`                                                                                                     |
+| `sprites.ts`                                             | `/sprites` (public, fichiers de `apps/api/sprites`)                                                         |
+| `admin/content.ts`                                       | `/admin/*` : brouillon, publication et versions du contenu                                                  |
+| `admin/players.ts`                                       | `/admin/*` : joueurs, fiche d'un joueur, outils de test                                                     |
+| `admin/moderation.ts`                                    | `/admin/moderation/*` : suspension, renommage, guildes, discussion, signalements                            |
+| `admin/supervision.ts`                                   | `/admin/*` : télémétrie, statistiques d'espèces, santé de l'API, journal                                    |
+| `admin/tasks.ts`                                         | `/admin/tasks` : tâches de suivi (à faire, à surveiller), journalisées                                      |
+| `plugins/auth-routes.ts`                                 | `/auth/*` (Better Auth)                                                                                     |
+| `beta-profiles.ts`                                       | `/beta/profiles`                                                                                            |
 
 Un compte suspendu par la modération (ou le profil secondaire actif, s'il l'est seul) reçoit
 `403 ACCOUNT_SUSPENDED` sur toute route qui exige une session, avec la fin et le motif ; un compte

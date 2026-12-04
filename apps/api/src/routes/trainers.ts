@@ -15,6 +15,7 @@ import type {
 } from '@poke/shared';
 import { setFavorite } from '../game/favorite';
 import { reportPlayer } from '../game/reports';
+import { featuredPokemon } from '../game/stats';
 import {
   searchTrainers,
   setFeaturedPokemon,
@@ -26,7 +27,7 @@ import type { RouteDeps } from './deps';
 
 /**
  * Routes des autres dresseurs : recherche, fiche, Pokédex, signalement (/api/trainers), et choix de son favori
- * et de sa vitrine (/api/trainer-card). Chaque route valide sa requête, appelle le module de jeu et
+ * et de sa vitrine (/api/trainer-card/…). Chaque route valide sa requête, appelle le module de jeu et
  * répond.
  */
 
@@ -64,6 +65,14 @@ export async function trainerRoutes(app: FastifyInstance, { db, content, hooks, 
     const { favorite } = favoritePokemonInputSchema.parse(request.body);
     return setFavorite(db, currentUserId(request), favorite);
   });
+
+  /**
+   * Pokémon mis en avant sur sa Fiche Dresseur, sans les statistiques : le fond d'ombres du jeu
+   * n'a besoin que d'eux (deux lectures, contre une douzaine pour la fiche entière).
+   */
+  app.get('/api/trainer-card/featured', async (request): Promise<FeaturedPokemonDto[]> =>
+    featuredPokemon(db, currentUserId(request)),
+  );
 
   /** Pokémon du PC mis en avant sur sa Fiche Dresseur (remplace la sélection). */
   app.put('/api/trainer-card/featured', async (request): Promise<FeaturedPokemonDto[]> => {
