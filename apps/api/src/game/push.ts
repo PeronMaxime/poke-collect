@@ -1,5 +1,5 @@
 import { and, count, desc, eq, gt, inArray, isNull, lte, notInArray, sql } from 'drizzle-orm';
-import webpush from 'web-push';
+import { sendNotification } from 'web-push';
 import { eggs, expeditions, fossilRevivals, playerProfiles, pushSubscriptions } from '@poke/db';
 import type { Db } from '@poke/db';
 import type { GameContext } from '@poke/game-core';
@@ -97,7 +97,7 @@ export function webPushSender(vapid: VapidKeys, timeoutMs = SEND_TIMEOUT_MS): Pu
     });
     try {
       await Promise.race([
-        webpush.sendNotification(
+        sendNotification(
           {
             endpoint: new URL(target.endpoint).href,
             keys: { p256dh: target.p256dh, auth: target.auth },
