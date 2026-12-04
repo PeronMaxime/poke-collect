@@ -20,6 +20,10 @@ updates:
       # TypeScript reste en ~6.0 tant que typescript-eslint ne prend pas en charge la version 7.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
+      # PGlite 0.x : une version « mineure » peut changer de PostgreSQL (0.6 = PostgreSQL 19) et
+      # rendre illisible la base locale (.data/pglite). Passage à préparer à la main.
+      - dependency-name: '@electric-sql/pglite'
+        update-types: [version-update:semver-minor, version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /

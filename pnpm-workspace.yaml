@@ -5,3 +5,9 @@ packages:
 
 onlyBuiltDependencies:
   - esbuild
+
+# PGlite 0.6 passe à PostgreSQL 19 : une base locale (.data/pglite) créée en 0.5 (PostgreSQL 18) ne
+# s'ouvre plus. Gardée en 0.5 partout tant qu'on n'a pas prévu le passage (sauvegarde, puis
+# rechargement dans une base neuve) ; voir docs/DECISIONS.md.
+overrides:
+  '@electric-sql/pglite': ^0.5.8

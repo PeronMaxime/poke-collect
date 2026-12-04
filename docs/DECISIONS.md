@@ -60,6 +60,12 @@ mémoire en quelques secondes.
 **Prix.** PGlite n'accepte qu'un processus et qu'une connexion : jamais deux programmes sur
 `.data/pglite`, et les tests d'actions simultanées exigent un vrai Postgres (en CI).
 
+**Version de PGlite** (4 déc. 2026). PGlite reste en 0.5 (PostgreSQL 18), par une surcharge dans
+`pnpm-workspace.yaml`, et Dependabot ne propose plus ses versions mineures : la 0.6 embarque
+PostgreSQL 19 et n'ouvre pas une base créée en 0.5 (essayé sur une copie de `.data/pglite`). Pour
+passer en 0.6 un jour : exporter la base locale avec la 0.5 (`pg_dump` ou `dumpDataDir`), monter la
+version, recharger dans un dossier neuf.
+
 ## Un seul processus d'API
 
 **Choix.** La production fait tourner une API, une base, un serveur web, sur une seule machine.
