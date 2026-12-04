@@ -27,7 +27,8 @@ src/
   pages/
     HomePage.tsx      Coquille du jeu : en-tête, menu, onglet affiché (ancre de l'adresse)
     AuthPage, CreateProfilePage, StarterPage, SettingsDialog, ChangelogPage, LegalPages…
-    releases.ts       Le journal des nouveautés (`RELEASES`), lu par `ChangelogPage`
+    releases.ts       Le journal des nouveautés (`RELEASES`), lu par `ChangelogPage` ; téléchargé à part,
+                      juste après l'ouverture (hors du poids plafonné)
   features/           Les écrans du jeu, un dossier par domaine
     pages.ts          La liste des pages (une par onglet), chargées à la demande
     expeditions/ pc/ battles/ dungeons/ daycare/ farm/ laboratory/ center/ underground/ quests/ shop/ bag/

@@ -127,7 +127,9 @@ dans le jeu).
 
 **Prix.** La première visite d'une page attend son téléchargement (dans le jeu, les pages sont
 préchargées dès que le navigateur est libre) ; la CI plafonne le poids à l'ouverture
-(`scripts/bundle-size.mjs`).
+(`scripts/bundle-size.mjs`). Le journal des nouveautés (`releases.ts`, une trentaine de Ko
+compressés et qui ne fait que grandir) est lui aussi téléchargé à part, juste après l'ouverture :
+la pastille « nouveau » s'allume à son arrivée (décembre 2026, quand le jeu a dépassé le plafond).
 
 ## PWA écrite à la main
 

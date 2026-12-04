@@ -5,7 +5,7 @@
  */
 
 /** Une mise en production et ce qu'elle change, rubrique par rubrique. */
-interface Release {
+export interface Release {
   /** Date de mise en production, en toutes lettres. */
   date: string;
   title: string;
