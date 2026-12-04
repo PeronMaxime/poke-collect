@@ -6,12 +6,13 @@
  * aussi profond que dure la fouille (glisser dans la cage, flèches du clavier ou boutons). En face
  * de chaque étape (en dessous sur téléphone), ses trouvailles possibles.
  */
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode, RefObject } from 'react';
 import type { UndergroundTier } from '@poke/content';
 import { undergroundZones } from '@poke/game-core';
 import type { GameContext, UndergroundZone } from '@poke/game-core';
 import { formatDuration, unlockConditionText } from '../../lib/labels';
+import { useNarrow } from '../../lib/narrow';
 import { plural } from '../buildings/tileParts';
 import { ItemChip } from './ItemChip';
 import type { TrackCell } from './TierBar';
@@ -36,16 +37,6 @@ const ROW_X = 9;
 const BOTTOM_GAP = 44;
 /** Place laissée à droite de l'arbre pour l'ascenseur (classes, largeur du tunnel). */
 const SHAFT_SPACE = 'right-10 sm:right-24';
-
-/** Écran étroit (téléphone, sous `sm`) : zones empilées, ascenseur aminci. */
-const NARROW = '(max-width: 639px)';
-const subscribeNarrow = (onChange: () => void) => {
-  const query = window.matchMedia(NARROW);
-  query.addEventListener('change', onChange);
-  return () => query.removeEventListener('change', onChange);
-};
-const useNarrow = () =>
-  useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches);
 
 /** Un point du tunnel : x en % de l'arbre, y en px. */
 interface Point {

@@ -15,9 +15,8 @@ interface Release {
 /** Les entrées, de la plus récente à la plus ancienne. */
 export const RELEASES: Release[] = [
   {
-    date: '25 novembre 2026',
-    title:
-      'La région de Sinnoh, les souterrains, les objets tenus et un menu qui tient dans la fenêtre',
+    date: '3 décembre 2026',
+    title: 'La région de Sinnoh, les souterrains, les objets tenus et le Musée',
     changes: [
       {
         section: 'Sinnoh',
@@ -81,10 +80,13 @@ export const RELEASES: Release[] = [
         section: 'Musée',
         items: [
           'Nouvel onglet dans la section Collection du menu : le Musée, où tu exposes un exemplaire de chaque objet du jeu.',
-          'Une page par sorte d’objets : Balls, Baies, objets d’évolution, objets rares, fossiles, Méga-Gemmes, objets tenus et artefacts. Chaque page a sa salle : passe d’une page à l’autre avec les flèches, ou ouvre le plan du Musée depuis la pancarte plantée en bas à gauche de la salle, avec l’avancée de chaque page. Les plus grandes pages ont plusieurs alcôves de 12 objets au plus : passe de l’une à l’autre avec les flèches plantées en bas à droite.',
+          'Une page par sorte d’objets : Balls, Baies, objets d’évolution, objets rares, fossiles, Méga-Gemmes, objets tenus et artefacts. Chaque page a sa salle : passe d’une page à l’autre avec les flèches, ou ouvre le plan du Musée, avec l’avancée de chaque page, depuis la pancarte plantée en bas à gauche de la salle. Les plus grandes pages ont plusieurs alcôves de 12 objets au plus : passe de l’une à l’autre avec les flèches plantées en bas à droite.',
           'Dans chaque salle, les objets sont posés sur des piédestaux de pierre, en cercle sur une estrade. Fais tourner le cercle avec les boutons, en faisant glisser la salle ou en touchant un piédestal : l’objet de devant affiche sa plaque, avec le nombre d’exemplaires dans ton Sac et un bouton « Déposer » si tu en as au moins un.',
+          'Sur téléphone, plus rien ne cache la salle, recadrée sur l’estrade : le panneau de la page passe au-dessus, avec un bouton « Plan » et les flèches des alcôves (1 / 6), et la plaque de l’objet de devant passe au-dessous, avec les boutons pour faire tourner le cercle.',
+          'L’onglet « Vitrine » montre tous les objets de la page en grille, avec ton stock et le bouton « Déposer » : plus rapide pour exposer beaucoup d’objets d’un coup. Le jeu retient la vue que tu as choisie.',
           'Un objet exposé quitte ton Sac pour toujours : il ne peut plus être repris. Pour ton dernier exemplaire, le jeu te demande de confirmer.',
-          'Chaque page remplie argent augmente’argent gagné en combat. Le bonus reste acquis même si de nouveaux objets arrivent plus tard sur la page.',
+          'Chaque page remplie augmente de 5 % l’argent gagné en combat. Le bonus reste acquis même si de nouveaux objets arrivent plus tard sur la page.',
+          'Le Charme Chroma et les objets de forme (Orbe Rouge, Météorite…) ne s’exposent pas : ils n’existent qu’en un exemplaire, et les déposer t’en priverait pour toujours.',
         ],
       },
       {
@@ -111,7 +113,7 @@ export const RELEASES: Release[] = [
       {
         section: 'Guildes',
         items: [
-          'Les quêtes de guilde suivent l’avancée des membres : une quête de donjons n’est tirée que si au moins deux membres de la guilde, venus jouer ces 7 derniers jours, ont débloqué les Donjons. Les membres absents depuis plus longtemps ne comptent pas : si un seul membre est actif, il suffit qu’il les ait débloqués. Les quêtes déjà tirées restent jusqu’à la fin de leur journée ou de leur semaine.',
+          'Les quêtes de guilde suivent l’avancée des membres : une quête n’est tirée que si au moins deux membres de la guilde, venus jouer ces 7 derniers jours, ont débloqué ce qu’elle demande : les Donjons pour une quête de donjons, la Pension pour une quête d’œufs à faire éclore. Les membres absents depuis plus longtemps ne comptent pas : si un seul membre est actif, il suffit qu’il l’ait débloqué. Les quêtes déjà tirées restent jusqu’à la fin de leur journée ou de leur semaine.',
         ],
       },
       {

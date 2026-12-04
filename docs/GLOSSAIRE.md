@@ -99,6 +99,7 @@ veut dire, puis où la chercher. Les chemins partent de `packages/` ou de `apps/
 | Collection             | Ensemble de formes à capturer dans une région, avec récompense (formes naturelles, Méga, Gigamax, Primo, combat) | `game-core/progression.ts`, `collections`                          |
 | Artefact               | Trésor des souterrains (Pépite, Vieux Sou…) à vendre, ou à exposer au Musée                                      | catégorie `artifact`                                               |
 | Musée                  | Onglet où l'on expose un exemplaire de chaque objet obtenable et exposable, une page par catégorie d'objets      | `balance.museum`, `item.museum`, `game-core/museum.ts`             |
+| Salle, Vitrine (Musée) | Les deux vues d'une page du Musée : la salle dessinée (cercle de piédestaux), ou la grille de tous ses objets    | `MuseumRoomView`, `MuseumShowcase` (`useMuseumView`)               |
 | Dépôt (Musée)          | Un exemplaire d'un objet exposé au Musée, retiré du sac pour toujours                                            | table `item_deposits`, `POST /api/museum/deposit`                  |
 | Page remplie (Musée)   | Tous les objets d'une page exposés : bonus d'argent en combat acquis pour toujours                               | `reward_claims` (`kind = 'museum'`), `museumMoneyBonus`            |
 | Bonus permanent        | Multiplicateurs acquis (capture, XP, argent, chromatique) par les récompenses réclamées et les pages du Musée    | `PlayerBonuses`, `playerBonuses`, `ClaimedRewards`                 |

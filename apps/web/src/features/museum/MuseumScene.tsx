@@ -4,7 +4,9 @@
  * toute la largeur de la colonne, dont la hauteur suit la place restante dans la fenêtre : le sol
  * remonte et le mur du fond rétrécit pour que la salle tienne sans défiler. Des boutons posés
  * par-dessus amènent un piédestal devant ; `floor` se dessine au sol devant eux et `children`
- * s'accroche à la salle (conteneur `@container` : tailles en `cqw`).
+ * s'accroche à la salle (conteneur `@container` : tailles en `cqw`). Sur téléphone (`compact`), la
+ * salle a sa hauteur la plus basse (le panneau n'est plus au mur) et les bords du décor sont coupés
+ * pour agrandir l'estrade.
  */
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
@@ -45,6 +47,11 @@ const HIT = { width: 64, height: 120 };
 
 const pct = (value: number, of: number) => `${(value / of) * 100}%`;
 
+/** Partie de la scène montrée, en unités : toute la largeur, ou recadrée sur l'estrade (×1,15). */
+const FULL_VIEW = { x: 0, width: SCENE_WIDTH };
+/** Le piédestal le plus à gauche (cercle tourné d'un quart) a son ombre vers x = 76. */
+const COMPACT_VIEW = { x: 64, width: SCENE_WIDTH - 128 };
+
 /** Marge laissée sous la salle, en pixels : le bas du cadre de l’onglet et un peu d’air. */
 const BOTTOM_GAP = 36;
 
@@ -76,12 +83,16 @@ function useFitHeight(ref: RefObject<HTMLDivElement | null>) {
   return height;
 }
 
-/** Salle et cercle d'objets ; `carousel` : rotation du cercle (`useMuseumCarousel`). */
+/**
+ * Salle et cercle d'objets ; `carousel` : rotation du cercle (`useMuseumCarousel`). `floor` et
+ * `children` sont placés sur toute la largeur de la scène : ils ne vont pas avec `compact`.
+ */
 export function MuseumScene({
   ctx,
   itemIds,
   deposited,
   carousel,
+  compact = false,
   floor,
   children,
 }: {
@@ -89,6 +100,8 @@ export function MuseumScene({
   itemIds: readonly string[];
   deposited: ReadonlySet<string>;
   carousel: ReturnType<typeof useMuseumCarousel>;
+  /** Téléphone : salle basse et recadrée, sans rien par-dessus. */
+  compact?: boolean;
   /** Ce qui se dessine au sol devant les piédestaux (dans le SVG), selon la disposition. */
   floor?: (layout: RoomLayout) => ReactNode;
   /** Ce qui s'accroche par-dessus la salle (au-dessus des boutons des piédestaux). */
@@ -97,7 +110,9 @@ export function MuseumScene({
   // useId donne « :r1: », que url(#…) ne lit pas : on ne garde que lettres et chiffres.
   const ids = `museum${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const box = useRef<HTMLDivElement>(null);
-  const layout = roomLayout(useFitHeight(box));
+  const fitHeight = useFitHeight(box);
+  const layout = roomLayout(compact ? SCENE_HEIGHTS.min : fitHeight);
+  const view = compact ? COMPACT_VIEW : FULL_VIEW;
   const spots = ringSpots(layout.ring, itemIds.length, carousel.angle);
   const defs = { gray: `${ids}-gray`, glow: `${ids}-glow` };
   return (
@@ -107,7 +122,7 @@ export function MuseumScene({
       {...carousel.dragHandlers}
     >
       <svg
-        viewBox={`0 0 ${SCENE_WIDTH} ${layout.height}`}
+        viewBox={`${view.x} 0 ${view.width} ${layout.height}`}
         className="block h-auto w-full"
         aria-hidden="true"
       >
@@ -138,9 +153,9 @@ export function MuseumScene({
             type="button"
             className="absolute rounded focus-visible:outline-3 focus-visible:outline-[#f0d58a]"
             style={{
-              left: pct(spot.x - (HIT.width / 2) * spot.scale, SCENE_WIDTH),
+              left: pct(spot.x - (HIT.width / 2) * spot.scale - view.x, view.width),
               top: pct(spot.y - (HIT.height - 2) * spot.scale, layout.height),
-              width: pct(HIT.width * spot.scale, SCENE_WIDTH),
+              width: pct(HIT.width * spot.scale, view.width),
               height: pct(HIT.height * spot.scale, layout.height),
             }}
             aria-label={`${name}${deposited.has(id) ? ' (exposé)' : ''}`}

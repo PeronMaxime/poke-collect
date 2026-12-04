@@ -29,7 +29,7 @@ départ) ; le jeu n'en montre qu'un aperçu.
 - `DigShaft.tsx` : le choix de la fenêtre, à la verticale. Une bande par étape (`trackCells` de
   `TierBar.tsx`) sur son décor, placée par `bandBoxes` : de même hauteur sur grand écran (ajustée
   pour que la fenêtre tienne dans l'écran sans défiler, `useFittedBand`), les zones d'un palier
-  côte à côte ; sur téléphone (`useNarrow`, sous `sm`), les zones empilées, une par ligne, et la
+  côte à côte ; sur téléphone (`useNarrow` de `lib/narrow.ts`, sous `sm`), les zones empilées, une par ligne, et la
   bande à leur hauteur. Une zone fermée est désactivée avec sa condition. Un tunnel SVG
   (`tunnelPaths`) relie la zone choisie de chaque palier depuis l'entrée, en S côte à côte, le long
   du bord gauche sur téléphone (plein jusqu'à la fin de la fouille, en pointillés au-delà). À

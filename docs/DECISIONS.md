@@ -846,6 +846,17 @@ bout : les alcôves ne bouclent pas). Découper en salles enchaînées par les
 flèches perdait le joueur dans les grandes catégories. La géométrie est un calcul pur (`roomGeometry.ts`, testé). Choix de l'utilisateur, d'après une
 maquette.
 
+**Téléphone et vitrine** (4 déc.). Sur un téléphone, la salle réduite à ~35 % rendait les objets
+minuscules, tandis que panneau et plaque, qui gardent une taille lisible, en cachaient la moitié, et
+que la pancarte et les flèches plantées étaient trop petites à toucher (le plan, ouvert dans la
+salle, y était même coupé). Sous `sm` (`useNarrow`), la salle garde son dessin mais rien par-dessus :
+panneau, bouton « Plan » et flèches des alcôves (« 1 / 6 », sans le mot) au-dessus, plaque et
+rotation au-dessous ; elle prend sa hauteur la plus basse et se recadre sur l'estrade (`compact`).
+Sur ordinateur, rien ne change. S'y ajoute une seconde vue, la **vitrine** : tous les objets de
+la page en grille, chacun avec son stock et « Déposer », plus rapide pour déposer beaucoup d'objets
+et lisible partout ; la salle reste la vue par défaut, le choix est retenu dans le navigateur
+(`museum-view`). Choix de l'utilisateur.
+
 ## Souterrains : deux zones par palier, artefacts et fossiles mêlés aux autres objets
 
 **Choix.** Chaque palier a deux zones ouvertes à tous, la première par défaut : Galeries (pierres
