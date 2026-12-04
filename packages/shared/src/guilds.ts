@@ -201,6 +201,13 @@ export interface ApiRouteMetricsDto {
   /** Requêtes plus longues que le seuil de lenteur. */
   slow: number;
   avgMs: number;
+  /** Requêtes SQL par requête, en moyenne (au dixième). */
+  avgQueries: number;
+  /**
+   * Temps passé en base par requête, en moyenne (attente d'une connexion ou d'un verrou comprise ;
+   * des requêtes SQL en parallèle s'additionnent).
+   */
+  avgDbMs: number;
   /** Durée approchée (borne haute du palier) sous laquelle répondent 95 % des requêtes. */
   p95Ms: number;
   maxMs: number;
@@ -234,6 +241,26 @@ export interface ApiErrorDto {
   stack: string | null;
 }
 
+/**
+ * Une requête lente gardée en mémoire (section « Santé de l'API » de l'admin), avec ses requêtes
+ * SQL : ce qui manque à `ms` une fois `dbMs` retiré est du calcul, ou une attente du processus.
+ */
+export interface ApiSlowRequestDto {
+  /** Fin de la requête (ISO). */
+  at: string;
+  /** Méthode et motif de la route (jamais l'adresse réelle). */
+  route: string;
+  status: number;
+  ms: number;
+  /** Requêtes SQL lancées. */
+  queries: number;
+  /** Temps passé en base (attente d'un verrou comprise ; les requêtes parallèles s'additionnent). */
+  dbMs: number;
+  /** Texte de la requête SQL la plus lente, sans les valeurs des paramètres. */
+  slowestSql: string | null;
+  slowestSqlMs: number;
+}
+
 export interface ApiMetricsResponse {
   generatedAt: string;
   /** Démarrage du processus : les compteurs repartent de zéro à chaque redémarrage. */
@@ -246,4 +273,6 @@ export interface ApiMetricsResponse {
   minutes: ApiMinuteMetricsDto[];
   /** Dernières erreurs 5xx, de la plus récente à la plus ancienne (vidées au redémarrage). */
   recentErrors: ApiErrorDto[];
+  /** Dernières requêtes lentes, de la plus récente à la plus ancienne (vidées au redémarrage). */
+  recentSlow: ApiSlowRequestDto[];
 }

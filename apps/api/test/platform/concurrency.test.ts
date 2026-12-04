@@ -33,6 +33,7 @@ let admin: DbHandle;
 let handle: DbHandle;
 let app: Awaited<ReturnType<typeof buildApp>>['app'];
 let content: Awaited<ReturnType<typeof buildApp>>['content'];
+let monitoring: Awaited<ReturnType<typeof buildApp>>['monitoring'];
 let clock = new Date('2026-10-07T10:00:00Z');
 const env = loadEnv({ NODE_ENV: 'test' });
 
@@ -120,13 +121,20 @@ describe.skipIf(!baseUrl)('actions simultanées (Postgres)', () => {
     handle = createDb({ databaseUrl: databaseUrl(dbName) });
     await handle.migrate();
     await ensureSeedContent(handle.db, seedContent);
-    ({ app, content } = await buildApp({ db: handle.db, env, now: () => clock }));
+    ({ app, content, monitoring } = await buildApp({ db: handle.db, env, now: () => clock }));
   });
   afterAll(async () => {
     await app?.close();
     await handle?.close();
     await admin?.db.execute(sql.raw(`drop database if exists ${dbName} with (force)`));
     await admin?.close();
+  });
+
+  it('compte les requêtes SQL de chaque requête avec le pilote de la production', async () => {
+    await player('mesure');
+    const route = monitoring.snapshot().routes.find((r) => r.route === 'POST /api/starter');
+    expect(route!.avgQueries).toBeGreaterThan(0);
+    expect(route!.avgDbMs).toBeGreaterThanOrEqual(0);
   });
 
   it('double transfert des mêmes Pokémon : Bonbons crédités une seule fois', async () => {

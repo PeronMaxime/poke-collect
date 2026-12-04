@@ -10,6 +10,7 @@ dans [docs/RECETTES.md](../../docs/RECETTES.md).
 | Fichier                 | Rôle                                                                                                                                                               |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `src/client.ts`         | `createDb` : Postgres si `databaseUrl` est donné, sinon PGlite ; délais maximaux                                                                                   |
+| `src/query-observer.ts` | `observeQueries` : durée de chaque requête SQL (les deux pilotes), pour la supervision de l'API                                                                    |
 | `src/schema/auth.ts`    | Comptes et sessions (tables de Better Auth, plus le rôle)                                                                                                          |
 | `src/schema/content.ts` | Le contenu versionné : `content_versions` et une table par entité                                                                                                  |
 | `src/schema/game.ts`    | L'état des joueurs, réexporté depuis un fichier par domaine : `players`, `pokemon`, `buildings`, `expeditions`, `combats`, `shop`, `progression`, `push`, `guilds` |

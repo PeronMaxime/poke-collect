@@ -4,7 +4,10 @@ import type {
   ApiMetricsResponse,
   ApiMinuteMetricsDto,
   ApiRouteMetricsDto,
+  ApiSlowRequestDto,
 } from '@poke/shared';
+import { queryProfile, registerQueryProfiling } from './query-profile';
+import type { QueryProfile } from './query-profile';
 
 /**
  * Supervision en mémoire : requêtes, erreurs et lenteurs par route, pour la page Supervision de
@@ -16,6 +19,10 @@ const SLOW_REQUEST_MS = 500;
 
 /** Erreurs 5xx gardées en mémoire (les plus récentes). */
 const KEPT_ERRORS = 50;
+/** Requêtes lentes gardées en mémoire avec leur détail (les plus récentes). */
+const KEPT_SLOW = 50;
+/** Texte gardé de la requête SQL la plus lente. */
+const MAX_SQL_CHARS = 1000;
 const MAX_MESSAGE_CHARS = 600;
 const MAX_STACK_CHARS = 2000;
 
@@ -35,6 +42,9 @@ interface RouteStats {
   slow: number;
   totalMs: number;
   maxMs: number;
+  /** Requêtes SQL et temps en base, cumulés (voir `QueryProfile`). */
+  queries: number;
+  dbMs: number;
   /** Une case par borne de `BOUNDS`, plus une pour « au-delà ». */
   buckets: number[];
 }
@@ -77,6 +87,8 @@ export class Monitoring {
   private pending: MonitoringSummary = { requests: 0, errors: 0, limited: 0, slow: 0 };
   /** De la plus ancienne à la plus récente. */
   private readonly errorLog: ApiErrorDto[] = [];
+  /** De la plus ancienne à la plus récente. */
+  private readonly slowLog: ApiSlowRequestDto[] = [];
 
   constructor(
     private readonly clock: () => number = Date.now,
@@ -85,8 +97,16 @@ export class Monitoring {
     this.startedAt = clock();
   }
 
-  /** Enregistre une réponse ; renvoie `true` si la requête est lente. */
-  record(route: string, status: number, ms: number): boolean {
+  /**
+   * Enregistre une réponse, avec ses requêtes SQL (`profile`) si elles ont été comptées. Une
+   * requête lente est gardée avec ce détail pour l'admin ; renvoie son détail, ou `null`.
+   */
+  record(
+    route: string,
+    status: number,
+    ms: number,
+    profile?: QueryProfile,
+  ): ApiSlowRequestDto | null {
     const slow = ms >= this.slowMs;
     const error = status >= 500;
     const limited = status === 429;
@@ -100,6 +120,8 @@ export class Monitoring {
         slow: 0,
         totalMs: 0,
         maxMs: 0,
+        queries: 0,
+        dbMs: 0,
         buckets: new Array<number>(BOUNDS.length + 1).fill(0),
       };
       this.routes.set(route, stats);
@@ -107,6 +129,8 @@ export class Monitoring {
     stats.count += 1;
     stats.totalMs += ms;
     stats.maxMs = Math.max(stats.maxMs, ms);
+    stats.queries += profile?.queries ?? 0;
+    stats.dbMs += profile?.dbMs ?? 0;
     if (error) stats.errors += 1;
     if (limited) stats.limited += 1;
     if (slow) stats.slow += 1;
@@ -126,7 +150,28 @@ export class Monitoring {
     if (error) this.pending.errors += 1;
     if (limited) this.pending.limited += 1;
     if (slow) this.pending.slow += 1;
-    return slow;
+    return slow ? this.keepSlow(route, status, ms, profile) : null;
+  }
+
+  private keepSlow(
+    route: string,
+    status: number,
+    ms: number,
+    profile: QueryProfile | undefined,
+  ): ApiSlowRequestDto {
+    const entry: ApiSlowRequestDto = {
+      at: new Date(this.clock()).toISOString(),
+      route,
+      status,
+      ms: Math.round(ms),
+      queries: profile?.queries ?? 0,
+      dbMs: Math.round(profile?.dbMs ?? 0),
+      slowestSql: profile?.slowestSql ? truncate(profile.slowestSql, MAX_SQL_CHARS) : null,
+      slowestSqlMs: Math.round(profile?.slowestMs ?? 0),
+    };
+    this.slowLog.push(entry);
+    if (this.slowLog.length > KEPT_SLOW) this.slowLog.splice(0, this.slowLog.length - KEPT_SLOW);
+    return entry;
   }
 
   /**
@@ -176,6 +221,8 @@ export class Monitoring {
       limited: s.limited,
       slow: s.slow,
       avgMs: Math.round(s.totalMs / s.count),
+      avgQueries: Math.round((s.queries / s.count) * 10) / 10,
+      avgDbMs: Math.round(s.dbMs / s.count),
       p95Ms: percentile95(s),
       maxMs: Math.round(s.maxMs),
     }));
@@ -212,6 +259,7 @@ export class Monitoring {
       routes,
       minutes,
       recentErrors: [...this.errorLog].reverse(),
+      recentSlow: [...this.slowLog].reverse(),
     };
   }
 }
@@ -235,21 +283,26 @@ function percentile95(stats: RouteStats): number {
 }
 
 /**
- * Branche les mesures sur les réponses de l'API : requêtes lentes journalisées (route et durée), et,
- * chaque minute, un résumé s'il y a eu des refus 429, des erreurs 5xx ou des lenteurs. Les requêtes
- * réussies et rapides ne sont plus journalisées (voir `disableRequestLogging` dans `buildApp`).
+ * Branche les mesures sur les réponses de l'API : requêtes SQL comptées par requête HTTP (à
+ * brancher avant les autres crochets, pour compter aussi les leurs), requêtes lentes journalisées
+ * (route, durée, requêtes SQL), et, chaque minute, un résumé s'il y a eu des refus 429, des
+ * erreurs 5xx ou des lenteurs. Les requêtes réussies et rapides ne sont plus journalisées (voir
+ * `disableRequestLogging` dans `buildApp`).
  */
 export function registerMonitoring(
   app: FastifyInstance,
   monitoring: Monitoring,
   summaryEveryMs = 60_000,
 ) {
+  registerQueryProfiling(app);
   app.addHook('onResponse', async (request, reply) => {
     // Adresses inconnues (404) regroupées : pas de route inventée par un robot.
     const route = routeLabel(request.method, request.routeOptions.url);
     const ms = reply.elapsedTime;
-    if (monitoring.record(route, reply.statusCode, ms)) {
-      request.log.warn({ route, status: reply.statusCode, ms: Math.round(ms) }, 'Requête lente');
+    const slow = monitoring.record(route, reply.statusCode, ms, queryProfile(request));
+    if (slow) {
+      const { at: _at, ...detail } = slow;
+      request.log.warn(detail, 'Requête lente');
     }
   });
 
