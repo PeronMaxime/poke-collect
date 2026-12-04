@@ -1,0 +1,6 @@
+-- Page « À faire » : les suites de la mise en production du 4 décembre (Musée sur téléphone et
+-- vitrine, mises à jour de dépendances).
+INSERT INTO "admin_tasks" ("kind", "title", "details", "due_on") VALUES
+('watch', 'Pilote Postgres 4 (postgres.js)', 'Le pilote de la base passe de la version 3 à la 4. Les jours qui suivent, surveiller Suivi → Santé de l’API : erreurs 500, requêtes lentes, connexions refusées. En cas de souci, revenir à postgres ^3.4.9 dans packages/db/package.json.', NULL),
+('watch', 'Poids de l’admin à l’ouverture', 'L’admin pèse 129,6 Ko à l’ouverture pour un plafond de 130 dans la CI : la prochaine mise à jour de React, du routeur ou de React Query peut le faire dépasser. Chercher alors ce qui peut se charger à la demande (comme l’activation du second facteur) avant de toucher au plafond.', NULL),
+('todo', 'PGlite 0.6 (PostgreSQL 19) en développement', 'PGlite reste en 0.5 : la 0.6 n’ouvre pas une base locale créée en 0.5. Pour passer : exporter .data/pglite avec la 0.5, monter la version (retirer la surcharge de pnpm-workspace.yaml et la règle de .github/dependabot.yml), recharger dans un dossier neuf. Voir docs/DECISIONS.md, « PGlite en développement ».', NULL);
