@@ -90,6 +90,17 @@ export const eggs = pgTable(
   },
   (t) => [
     index('eggs_owner_hatched').on(t.ownerId, t.hatched),
+    // Index des clés étrangères vers `pokemon` : sans eux, chaque Pokémon supprimé (transfert)
+    // parcourt toute la table, qui garde les œufs éclos de tous les joueurs.
+    index('eggs_parent_a')
+      .on(t.parentAId)
+      .where(sql`${t.parentAId} is not null`),
+    index('eggs_parent_b')
+      .on(t.parentBId)
+      .where(sql`${t.parentBId} is not null`),
+    index('eggs_hatched_pokemon')
+      .on(t.hatchedPokemonId)
+      .where(sql`${t.hatchedPokemonId} is not null`),
     index('eggs_to_notify')
       .on(t.hatchAt)
       .where(sql`${t.hatched} = false and ${t.notifiedAt} is null`),
@@ -132,6 +143,10 @@ export const fossilRevivals = pgTable(
     index('fossil_revivals_to_notify')
       .on(t.readyAt)
       .where(sql`${t.revivedAt} is null and ${t.notifiedAt} is null`),
+    // Clé étrangère vers `pokemon` : évite un parcours de la table à chaque Pokémon transféré.
+    index('fossil_revivals_pokemon')
+      .on(t.pokemonId)
+      .where(sql`${t.pokemonId} is not null`),
   ],
 );
 
@@ -177,7 +192,16 @@ export const daycareSlots = pgTable(
     parentADepositedAt: timestamp('parent_a_deposited_at', { withTimezone: true }),
     parentBDepositedAt: timestamp('parent_b_deposited_at', { withTimezone: true }),
   },
-  (t) => [uniqueIndex('daycare_slots_owner_slot').on(t.ownerId, t.slotIndex)],
+  (t) => [
+    uniqueIndex('daycare_slots_owner_slot').on(t.ownerId, t.slotIndex),
+    // Clés étrangères vers `pokemon` : évitent un parcours de la table à chaque Pokémon transféré.
+    index('daycare_slots_parent_a')
+      .on(t.parentAId)
+      .where(sql`${t.parentAId} is not null`),
+    index('daycare_slots_parent_b')
+      .on(t.parentBId)
+      .where(sql`${t.parentBId} is not null`),
+  ],
 );
 
 /**

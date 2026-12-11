@@ -5,6 +5,7 @@ import { CHEST_RARITY_LABELS } from '@poke/content';
 import type { LootEntry, PurchaseLimit, ShopEntry } from '@poke/content';
 import type { GameContext, ItemSource } from '@poke/game-core';
 import {
+  formatCoins,
   formatMoney,
   formatPercent,
   itemName,
@@ -117,6 +118,8 @@ export function itemSourceText(ctx: GameContext, source: ItemSource): string {
     }
     case 'farm':
       return 'Récolte de la ferme : une baie plantée en donne d’autres de la même espèce';
+    case 'casino':
+      return `Boutique du casino : ${source.quantity > 1 ? `${source.quantity} pour ` : ''}${formatCoins(source.prize.coins)}`;
     case 'start':
       return `Donné à chaque nouveau dresseur : ${source.quantity}`;
   }

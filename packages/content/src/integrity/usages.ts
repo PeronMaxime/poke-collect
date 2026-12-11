@@ -38,6 +38,9 @@ const unlockables = (content: GameContentData): { unlock: QuestCondition; name: 
         name: `${label} (+${step.amount})`,
       })),
     ),
+    ...content.balance.casino.prizes.flatMap((p) =>
+      p.unlock ? [{ unlock: p.unlock, name: `Casino : lot « ${p.id} »` }] : [],
+    ),
     ...content.balance.underground.tiers.flatMap((t) =>
       t.unlock ? [{ unlock: t.unlock, name: `Souterrains : palier ${t.name}` }] : [],
     ),
@@ -61,6 +64,11 @@ export function findUsages(
       for (const e of content.shopEntries) {
         if (e.itemId === id) usages.push(`Article de boutique « ${e.id} »`);
         if (e.gift?.itemId === id) usages.push(`Cadeau de l’article « ${e.id} »`);
+      }
+      for (const p of content.balance.casino.prizes) {
+        if (p.reward.type === 'item' && p.reward.itemId === id) {
+          usages.push(`Casino : lot « ${p.id} »`);
+        }
       }
       if (content.balance.evolution.tradeItemId === id) {
         usages.push('Équilibrage : objet qui remplace l’échange');

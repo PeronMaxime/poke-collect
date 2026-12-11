@@ -27,6 +27,14 @@ export const useTrainerCard = (enabled = true) =>
     queryFn: () => api<TrainerCardResponse>('/api/trainer-card'),
   });
 
+/** Pokémon mis en avant sur sa Fiche Dresseur, sans les statistiques (fond d'ombres). */
+export const useFeaturedPokemon = (enabled = true) =>
+  useQuery({
+    queryKey: keys.featured,
+    enabled,
+    queryFn: () => api<FeaturedPokemonDto[]>('/api/trainer-card/featured'),
+  });
+
 /** Classement entre joueurs (rafraîchi au plus toutes les minutes). */
 export const useLeaderboard = (kind: LeaderboardKind, enabled = true) =>
   useQuery({

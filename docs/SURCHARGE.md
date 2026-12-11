@@ -68,7 +68,12 @@ avec un redémarrage de quelques minutes. Pour en profiter pleinement, enchaîne
 
 ### 1.4 Trouver les requêtes lentes
 
-C'est déjà activé dans `docker-compose.prod.yml` (service `postgres`) : les requêtes de plus de
+D'abord dans l'admin : Suivi → Santé de l'API, « Dernières requêtes lentes ». Chacune y figure
+avec ses requêtes SQL (nombre, temps en base, texte de la plus lente) : un temps surtout passé en
+base désigne la requête à corriger ; un temps surtout hors base, du calcul ou un processus occupé
+par une autre requête au même moment.
+
+Ensuite côté Postgres. C'est déjà activé dans `docker-compose.prod.yml` (service `postgres`) : les requêtes de plus de
 500 ms sont écrites dans les journaux (`docker compose ... logs postgres`) et `pg_stat_statements`
 cumule le temps passé par requête. Une fois, après le premier redémarrage de Postgres avec ces
 réglages :

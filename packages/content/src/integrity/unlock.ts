@@ -77,8 +77,10 @@ export function unlockChecker(input: UnlockCheckInput) {
     );
     const where = regionId ? ` dans cette région` : '';
     if (unlock.count > inRegion.length) {
+      // Région à venir (désactivée) : ses arènes ne sont pas toutes écrites, la condition attend
+      // leur ajout ; une alerte suffit, la condition ne peut pas encore servir.
       add(
-        'error',
+        regionId !== undefined && !inActiveRegion(regionId) ? 'warning' : 'error',
         entity,
         id,
         `Condition de déblocage : ${unlock.count} badge(s) requis, ${inRegion.length} existent${where}`,

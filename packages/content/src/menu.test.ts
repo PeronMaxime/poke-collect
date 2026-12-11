@@ -9,9 +9,9 @@ describe('menu du jeu', () => {
       ['pc', 'teams', 'pokedex', 'shop', 'bag'],
       ['trainer', 'leaderboard'],
     ]);
-    // Le Centre Pokémon, premier de son groupe, se place avant la Pension ; la ferme et les
-    // souterrains après le Laboratoire.
-    expect(groups[1]).toEqual(['center', 'daycare', 'laboratory', 'farm', 'underground']);
+    // Le Centre Pokémon, premier de son groupe, se place avant la Pension ; la ferme, les
+    // souterrains et le casino après le Laboratoire.
+    expect(groups[1]).toEqual(['center', 'daycare', 'laboratory', 'farm', 'underground', 'casino']);
   });
 
   it('titre chaque section, même sans titre réglé', () => {

@@ -145,6 +145,7 @@ export const SOURCE_GROUPS = {
   reward: 'Récompenses',
   guild: 'Guilde',
   farm: 'Ferme',
+  casino: 'Casino',
   start: 'Départ',
 } as const;
 
@@ -176,6 +177,8 @@ export function sourceGroup(source: ItemSource): SourceGroup {
       return 'guild';
     case 'farm':
       return 'farm';
+    case 'casino':
+      return 'casino';
     case 'start':
       return 'start';
   }

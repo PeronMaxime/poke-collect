@@ -37,6 +37,7 @@ const PAGES: Record<string, () => Promise<ComponentType>> = {
   menu: async () => (await import('./pages/content/MenuPage')).MenuPage,
   bag: async () => (await import('./pages/content/BagPage')).BagPage,
   museum: async () => (await import('./pages/content/MuseumPage')).MuseumSettingsPage,
+  casino: async () => (await import('./pages/content/CasinoPage')).CasinoSettingsPage,
   underground: async () => (await import('./pages/content/UndergroundPage')).UndergroundPage,
   docs: async () => (await import('./pages/DocsPage')).DocsPage,
 };

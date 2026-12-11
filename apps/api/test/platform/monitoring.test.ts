@@ -4,13 +4,14 @@ import { createDb, ensureSeedContent } from '@poke/db';
 import { buildApp } from '../../src/app';
 import { loadEnv } from '../../src/env';
 import { Monitoring } from '../../src/monitoring';
+import { testApi } from '../support/api';
 
 describe('Monitoring', () => {
   it('compte requêtes, erreurs, refus 429 et lenteurs par route', () => {
     let at = Date.parse('2026-11-04T10:00:30Z');
     const monitoring = new Monitoring(() => at, 500);
-    expect(monitoring.record('GET /api/pokemon', 200, 20)).toBe(false);
-    expect(monitoring.record('GET /api/pokemon', 200, 700)).toBe(true);
+    expect(monitoring.record('GET /api/pokemon', 200, 20)).toBeNull();
+    expect(monitoring.record('GET /api/pokemon', 200, 700)).not.toBeNull();
     monitoring.record('GET /api/pokemon', 429, 1);
     monitoring.record('POST /api/pokemon/transfer', 503, 30);
     at += 60_000;
@@ -26,6 +27,39 @@ describe('Monitoring', () => {
 
     expect(snap.minutes.map((m) => m.requests)).toEqual([4, 1]);
     expect(snap.minutes[0]).toMatchObject({ errors: 1, limited: 1, slow: 1, maxMs: 700 });
+  });
+
+  it('garde le détail SQL des requêtes lentes et la moyenne par route', () => {
+    let at = Date.parse('2026-11-04T10:00:00Z');
+    const monitoring = new Monitoring(() => at, 500);
+    const profile = (queries: number, dbMs: number, slowestSql: string, slowestMs: number) => ({
+      queries,
+      dbMs,
+      slowestSql,
+      slowestMs,
+    });
+    monitoring.record('POST /api/x', 200, 100, profile(10, 40, 'select 1', 8));
+    for (let i = 0; i < 55; i++) {
+      at += 1000;
+      monitoring.record('POST /api/x', 200, 900 + i, profile(30, 800.4, `update "t${i}"`, 700));
+    }
+    monitoring.record('GET /api/y', 200, 600);
+
+    const snap = monitoring.snapshot();
+    const x = snap.routes.find((r) => r.route === 'POST /api/x')!;
+    expect(x.avgQueries).toBe(29.6);
+    expect(x.avgDbMs).toBe(787);
+    expect(snap.recentSlow).toHaveLength(50);
+    // Sans profil (échec avant les crochets) : rien en base.
+    expect(snap.recentSlow[0]).toMatchObject({ route: 'GET /api/y', queries: 0, slowestSql: null });
+    expect(snap.recentSlow[1]).toMatchObject({
+      route: 'POST /api/x',
+      ms: 954,
+      queries: 30,
+      dbMs: 800,
+      slowestSql: 'update "t54"',
+      slowestSqlMs: 700,
+    });
   });
 
   it('garde les 50 dernières erreurs 5xx, tronquées, la plus récente en tête', () => {
@@ -107,5 +141,22 @@ describe('supervision de l’API', () => {
     } finally {
       await open.app.close();
     }
+  });
+});
+
+describe('requêtes SQL par requête', () => {
+  const api = testApi();
+
+  it('compte celles de chaque requête, corps lu avant le gestionnaire compris', async () => {
+    // Profil créé par une route POST (corps JSON), starter compris.
+    await api.newPlayer('mesure@example.com', 'Mesure');
+    const { routes } = api.monitoring.snapshot();
+    for (const route of ['POST /api/profile', 'POST /api/starter']) {
+      expect(routes.find((r) => r.route === route)!.avgQueries, route).toBeGreaterThan(0);
+    }
+    // Sans base : rien de compté.
+    await api.app.inject({ method: 'GET', url: '/api/config' });
+    const config = api.monitoring.snapshot().routes.find((r) => r.route === 'GET /api/config');
+    expect(config).toMatchObject({ avgQueries: 0, avgDbMs: 0 });
   });
 });

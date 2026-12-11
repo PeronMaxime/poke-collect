@@ -131,14 +131,9 @@ async function loadExpeditions(db: Db, since: Date) {
         expeditions: count(),
         players: countDistinct(expeditions.ownerId),
         avgDuration: sql<number>`avg(${expeditions.durationMinutes})`.mapWith(Number),
-        encounters:
-          sql<number>`coalesce(sum(jsonb_array_length(${expeditions.result} -> 'encounters')), 0)`.mapWith(
-            Number,
-          ),
-        captures:
-          sql<number>`coalesce(sum((select count(*) from jsonb_array_elements(${expeditions.result} -> 'encounters') e where e ->> 'outcome' = 'captured')), 0)`.mapWith(
-            Number,
-          ),
+        // Décompte enregistré à la réclamation : les résultats ne sont pas relus.
+        encounters: sql<number>`coalesce(sum(${expeditions.encounterCount}), 0)`.mapWith(Number),
+        captures: sql<number>`coalesce(sum(${expeditions.capturedCount}), 0)`.mapWith(Number),
       })
       .from(expeditions)
       .where(

@@ -1,12 +1,14 @@
 /**
  * Fenêtre réduite des souterrains : la galerie (fouille en cours, avec la zone où creusent les
- * Pokémon, terminée ou galerie libre), le départ d'une fouille et la réclamation.
+ * Pokémon, terminée ou galerie libre), le départ d'une fouille et la réclamation (même fenêtre de
+ * retour que l'onglet, `DigReveal`).
  */
 import type { GameContext } from '@poke/game-core';
-import type { ClaimDigsResponse, PokemonDto, UndergroundDigDto } from '@poke/shared';
+import type { PokemonDto, UndergroundDigDto } from '@poke/shared';
 import { ProgressBar } from '../../components/ui';
-import { errorText, stacksText } from '../../lib/labels';
+import { errorText } from '../../lib/labels';
 import { DigDialog } from '../underground/DigDialog';
+import { DigReveal } from '../underground/DigReveal';
 import { Diggers } from '../underground/Diggers';
 import { digStatus, useUndergroundState } from '../underground/useUndergroundState';
 import { PickaxeIcon } from './tileIcons';
@@ -19,13 +21,6 @@ import {
   TileFooter,
   shortCountdown,
 } from './tileParts';
-
-/** Résumé du pied de la fenêtre : dernière trouvaille, ou fouille terminée. */
-function footerText(ctx: GameContext, found: ClaimDigsResponse | null, ready: number) {
-  if (found) return found.loot.length > 0 ? stacksText(ctx, found.loot) : 'Rien trouvé cette fois';
-  if (ready > 0) return 'Fouille terminée';
-  return undefined;
-}
 
 /** Fenêtre des souterrains dans la colonne des bâtiments. */
 export function UndergroundTile({ ctx }: { ctx: GameContext }) {
@@ -47,12 +42,12 @@ export function UndergroundTile({ ctx }: { ctx: GameContext }) {
             onLaunch={() => t.setLaunching(true)}
           />
         )}
-        <TileFooter text={footerText(ctx, t.found, t.ready)}>
+        <TileFooter text={t.ready > 0 ? 'Fouille terminée' : undefined}>
           {t.ready > 0 && (
             <button
               className={`btn-primary ${SMALL_BTN} ${HOVER_PRIMARY}`}
               disabled={t.claim.isPending}
-              onClick={() => t.claim.mutate()}
+              onClick={t.claimNow}
             >
               {t.claim.isPending ? 'Remontée…' : 'Récupérer'}
             </button>
@@ -60,6 +55,7 @@ export function UndergroundTile({ ctx }: { ctx: GameContext }) {
         </TileFooter>
         {t.claim.error && <p className="text-xs text-red-600">{errorText(t.claim.error)}</p>}
       </Tile>
+      <DigReveal ctx={ctx} data={t.found} onClose={() => t.setFound(null)} />
       {t.launching && <DigDialog ctx={ctx} openTierIds={t.openTierIds} onClose={t.closeLaunch} />}
     </>
   );

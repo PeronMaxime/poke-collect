@@ -21,7 +21,6 @@ export function TabLinks({ h }: { h: HomeModel }) {
     sectionOpen,
     toggleSection,
     tabLabel,
-    widgetTabs,
     hint,
     setHint,
   } = h;
@@ -31,19 +30,10 @@ export function TabLinks({ h }: { h: HomeModel }) {
     const open = sectionOpen(title);
     // Section repliée : un point signale qu'un de ses onglets attend le joueur.
     const waiting = !open && tabs.some((id) => !lockedTabs.has(id) && tabPending(id, counts));
-    // Grand écran : section masquée quand tous ses onglets sont des widgets de la colonne.
-    // Le menu mobile n'existe pas à cette largeur, la règle ne concerne que la barre latérale.
-    const allWidgets = tabs.every((id) => widgetTabs.has(id));
-    // Première section affichée en grand écran : pas de séparateur au-dessus.
-    const firstOnXl = menuSections
-      .slice(0, i)
-      .every((s) => s.tabs.every((id) => widgetTabs.has(id)));
     return (
       <div
         key={`${i}:${title}`}
-        className={`flex flex-col gap-0.5 ${i > 0 ? 'mt-1 border-t-2 border-dashed border-slate-300 pt-1 dark:border-slate-700' : ''} ${
-          allWidgets ? 'xl:hidden' : ''
-        } ${i > 0 && firstOnXl ? 'xl:mt-0 xl:border-t-0 xl:pt-0' : ''}`}
+        className={`flex flex-col gap-0.5 ${i > 0 ? 'mt-1 border-t-2 border-dashed border-slate-300 pt-1 dark:border-slate-700' : ''}`}
       >
         <button
           type="button"
@@ -85,8 +75,6 @@ export function TabLinks({ h }: { h: HomeModel }) {
                   onClick={() => setMenuOpen(false)}
                   aria-current={tab === id ? 'page' : undefined}
                   className={`flex items-center rounded-md px-2.5 py-2.5 transition md:py-2 ${
-                    widgetTabs.has(id) ? 'xl:hidden' : ''
-                  } ${
                     tab === id
                       ? 'bg-selected font-bold text-slate-900 dark:text-slate-100'
                       : 'font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100'

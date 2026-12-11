@@ -65,6 +65,8 @@ export const pokemonOrigin = pgEnum('pokemon_origin', [
   'summon',
   /** Lot de test donné depuis l'administration. */
   'admin',
+  /** Lot de la boutique du casino, échangé contre des jetons. */
+  'casino',
 ]);
 
 export const pokemon = pgTable(

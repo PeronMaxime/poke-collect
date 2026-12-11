@@ -1,5 +1,3 @@
-import { DEX_FORM_SECTIONS, forms, speciesForms } from '@poke/data';
-import type { FormKind, PokemonForm } from '@poke/data';
 import type { Collection, PermanentBonusType, ProgressReward } from '@poke/content';
 import {
   claimableCompletionCount,
@@ -52,18 +50,6 @@ export const NO_CLAIMS: ClaimedRewards = { collectionIds: new Set() };
 export function dexSpeciesIds(ctx: GameContext, regionId: string | null): number[] {
   if (regionId !== null) return ctx.region(regionId)?.speciesIds ?? [];
   return [...new Set(ctx.regions.flatMap((r) => r.speciesIds))];
-}
-
-const DEX_FORM_KINDS: ReadonlySet<FormKind> = new Set(DEX_FORM_SECTIONS.map((s) => s.kind));
-
-/**
- * Formes qui ont leur case au Pokédex (les formes régionales), parmi celles de `speciesIds`
- * (toutes sans liste). Comptées dans le total du Pokédex et dans les classements, pas dans
- * `dexProgress`. Les Méga, Gigamax, Primo et formes de combat se complètent dans les collections.
- */
-export function dexForms(speciesIds?: readonly number[]): PokemonForm[] {
-  const list = speciesIds ? speciesIds.flatMap((id) => speciesForms(id)) : forms;
-  return list.filter((f) => DEX_FORM_KINDS.has(f.kind));
 }
 
 /** Avancement d'un Pokédex (d'une région, ou national avec `null`), normal ou chromatique. */

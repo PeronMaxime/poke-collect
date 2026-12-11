@@ -611,8 +611,13 @@ function useFeaturedEditor({
   const byId = new Map((pokemon.data ?? []).map((p) => [p.id, p]));
   const save = useMutation({
     mutationFn: (pokemonIds: string[]) => setFeaturedPokemon(pokemonIds),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: keys.trainerCard });
+    onSuccess: (featured) => {
+      // La réponse est la nouvelle vitrine : rien à relire.
+      queryClient.setQueryData(keys.featured, featured);
+      queryClient.setQueryData<TrainerCardResponse>(
+        keys.trainerCard,
+        (card) => card && { ...card, featured },
+      );
       onClose();
     },
   });

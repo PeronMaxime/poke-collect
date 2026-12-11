@@ -1,4 +1,5 @@
 import type {
+  CasinoPrize,
   ChestEntry,
   ChestRarity,
   Collection,
@@ -55,6 +56,8 @@ export type ItemSource =
     }
   /** Baie récoltée à la ferme après l'avoir plantée. */
   | { kind: 'farm' }
+  /** Lot de la boutique du casino, payé en jetons. */
+  | { kind: 'casino'; prize: CasinoPrize; quantity: number }
   /** Donné à chaque nouveau joueur. */
   | { kind: 'start'; quantity: number };
 
@@ -168,6 +171,11 @@ export function itemSources(ctx: GameContext, itemId: string, now: number): Item
   sources.push(...lootSources(ctx, itemId), ...rewardSources(ctx, itemId));
   sources.push(...guildSources(ctx, itemId));
   if (ctx.itemEffect(itemId, 'berryPlant')) sources.push({ kind: 'farm' });
+  for (const prize of ctx.balance.casino.prizes) {
+    if (prize.reward.type === 'item' && prize.reward.itemId === itemId) {
+      sources.push({ kind: 'casino', prize, quantity: prize.reward.quantity });
+    }
+  }
   const start = quantityOf(ctx.balance.newPlayer.startingInventory, itemId);
   if (start > 0) sources.push({ kind: 'start', quantity: start });
   return sources;

@@ -33,6 +33,11 @@ export function formatMoney(amount: number): string {
   return `${amount.toLocaleString('fr-FR')} ₽`;
 }
 
+/** Jetons du casino : « 1 jeton », « 10 000 jetons ». */
+export function formatCoins(amount: number): string {
+  return `${amount.toLocaleString('fr-FR')} jeton${Math.abs(amount) > 1 ? 's' : ''}`;
+}
+
 /** Probabilité (0-1) en pourcentage français : une décimale, deux sous 1 % (« 0,25 % »). */
 export const formatPercent = (p: number) =>
   `${(p * 100).toLocaleString('fr-FR', { maximumFractionDigits: p < 0.01 ? 2 : 1 })} %`;

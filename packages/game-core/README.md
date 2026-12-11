@@ -34,6 +34,7 @@ Vue d'ensemble : [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md). Les mots du
 | `endgame.ts`                                       | Objets utilisés sur un Pokémon : Capsules, Aromates, Pilule et Patch Talent                                                           |
 | `laboratory.ts`, `center.ts`, `farm.ts`            | Fossiles, soins, baies                                                                                                                |
 | `museum.ts`                                        | Pages du Musée (objets obtenables d'une catégorie), page remplie, bonus d'argent                                                      |
+| `casino.ts`                                        | Machine à sous (grille, lignes gagnantes, taux de retour exact), prix des jetons, Pokémon d'un lot                                    |
 | `underground.ts`                                   | Souterrains : creuseurs, durées, paliers et parcours, étapes traversées, butin et aperçu                                              |
 | `progress.ts`                                      | Conditions de déblocage et avancement du joueur                                                                                       |
 | `progression.ts`, `completion.ts`, `facilities.ts` | Collections (espèces, formes), complétions, bâtiments débloqués, bonus                                                                |

@@ -123,12 +123,12 @@ export async function progressionRoutes(
     return { pokemon: toPokemonDto(row), itemId: input.itemId, remaining };
   });
 
-  /** Quêtes visibles (débloquées ou commencées), avancement à jour. */
   /** Fiche Dresseur : statistiques cumulées. */
   app.get('/api/trainer-card', async (request): Promise<TrainerCardResponse> =>
     trainerCard(db, await content.get(), currentUserId(request)),
   );
 
+  /** Quêtes visibles (débloquées ou commencées), avancement à jour. */
   app.get('/api/quests', async (request): Promise<QuestsResponse> => ({
     quests: await questsState(db, content, currentUserId(request), now()),
   }));

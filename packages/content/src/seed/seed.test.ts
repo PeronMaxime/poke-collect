@@ -108,6 +108,23 @@ describe('seedContent', () => {
     );
   });
 
+  it('alerte seulement pour les badges d’une région à venir, dont les arènes manquent', () => {
+    const unys = seedContent.regions.find((r) => r.id === 'unys')!;
+    const zone = seedContent.zones.find((z) => z.id === 'route-32')!;
+    const withUnlock = (enabled: boolean) =>
+      contentIssues({
+        ...seedContent,
+        regions: seedContent.regions.map((r) => (r.id === 'unys' ? { ...r, enabled } : r)),
+        zones: seedContent.zones.map((z) =>
+          z.id === zone.id
+            ? { ...z, unlock: { type: 'badgeCount', count: 99, regionId: unys.id } }
+            : z,
+        ),
+      }).filter((i) => i.entityId === zone.id && i.message.includes('badge(s) requis'));
+    expect(withUnlock(false).map((i) => i.severity)).toEqual(['warning']);
+    expect(withUnlock(true).map((i) => i.severity)).toEqual(['error']);
+  });
+
   it('vérifie chaque brique d’une condition combinée', () => {
     const bad = structuredClone(seedContent);
     bad.zones.find((z) => z.id === 'dojo-karate')!.unlock = {

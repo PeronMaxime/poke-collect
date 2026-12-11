@@ -2,6 +2,7 @@ import { obtainableItemIds } from '@poke/content';
 import type { ContentIssue } from '@poke/content';
 import { getForm, getSpecies, speciesForms } from '@poke/data';
 import type { GameContext } from './context';
+import { slotReturnRate } from './casino';
 import { evolutionOptions } from './evolution';
 
 /**
@@ -75,7 +76,25 @@ function itemEvolutionEncounterIssues(ctx: GameContext): ContentIssue[] {
   return issues;
 }
 
-/** Alertes de cohérence issues des règles du jeu, dans l'ordre des zones. */
+/**
+ * Machine à sous qui rend en moyenne autant ou plus que les mises : les joueurs y gagneraient des
+ * jetons à coup sûr en jouant longtemps.
+ */
+function casinoIssues(ctx: GameContext): ContentIssue[] {
+  const rate = slotReturnRate(ctx.balance.casino);
+  if (rate < 1) return [];
+  const percent = (rate * 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+  return [
+    {
+      severity: 'warning',
+      entity: 'balance',
+      entityId: null,
+      message: `Casino : la machine à sous rend ${percent} % des mises en moyenne (le joueur y gagne à coup sûr sur la durée)`,
+    },
+  ];
+}
+
+/** Alertes de cohérence issues des règles du jeu : zones dans leur ordre, puis casino. */
 export function ruleIssues(ctx: GameContext): ContentIssue[] {
-  return itemEvolutionEncounterIssues(ctx);
+  return [...itemEvolutionEncounterIssues(ctx), ...casinoIssues(ctx)];
 }

@@ -27,6 +27,7 @@ export const ORIGIN_LABELS: Record<PokemonDto['origin'], string> = {
   fossil: 'Fossile restauré',
   summon: 'Invoqué',
   admin: 'Lot de test',
+  casino: 'Lot du casino',
 };
 
 /** Taille fixe : l'en-tête et ses ‹ › restent au même endroit d'une fiche à l'autre. */

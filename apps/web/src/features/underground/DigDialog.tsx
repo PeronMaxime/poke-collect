@@ -12,15 +12,28 @@ import {
   digCount,
   digPreview,
   digRoute,
-  isValidDigDuration,
+  digStops,
   isValidDigRoute,
+  strokeMinutes,
   teamPower,
   zoneDigCounts,
 } from '@poke/game-core';
-import type { AbilityEnv, DigBonuses, ExpeditionSite, GameContext } from '@poke/game-core';
+import type {
+  AbilityEnv,
+  AbilityHolder,
+  DigBonuses,
+  ExpeditionSite,
+  GameContext,
+} from '@poke/game-core';
 import { Modal } from '../../components/ui';
-import { keys, refresh, startDig } from '../../lib/queries';
-import { errorText, formatDuration, typeLabel, unlockConditionText } from '../../lib/labels';
+import { refreshAfterDigStart, startDig } from '../../lib/queries';
+import {
+  errorText,
+  formatDuration,
+  speciesName,
+  typeLabel,
+  unlockConditionText,
+} from '../../lib/labels';
 import { readStoredJson, writeStoredJson } from '../../lib/storage';
 import { TeamPicker } from '../common/TeamPicker';
 import { TeamSection } from '../common/TeamSection';
@@ -28,6 +41,7 @@ import { useTeamPicker } from '../common/teamPicker/useTeamPicker';
 import { plural } from '../buildings/tileParts';
 import { formatChance } from '../expeditions/launch/preview';
 import { DigShaft } from './DigShaft';
+import { nearestStop } from './durationScale';
 
 /** Dernière durée choisie, reprise à la prochaine fouille (propre à l'appareil). */
 const DURATION_KEY = 'dexpedition.digMinutes';
@@ -60,12 +74,42 @@ function routeError(
   return `${closed.name} : zone encore fermée${condition ? ` (${condition})` : ''}.`;
 }
 
-/** Durée proposée à l'ouverture : la dernière choisie si elle est encore permise, sinon la plus courte. */
+/**
+ * Durée voulue à l'ouverture : la dernière choisie, sinon la plus courte ; ramenée ensuite à un
+ * arrêt de l'ascenseur selon l'équipe choisie.
+ */
 function initialMinutes(ctx: GameContext): number {
   const saved = readStoredJson(DURATION_KEY);
-  return typeof saved === 'number' && isValidDigDuration(ctx, saved)
+  return typeof saved === 'number' && Number.isFinite(saved)
     ? saved
     : ctx.balance.underground.minMinutes;
+}
+
+/**
+ * Cadence de l'équipe, pour l'en-tête de la fenêtre : « un coup de pioche toutes les 1 h chacun »,
+ * ou, si les talents la changent, la cadence de chaque groupe de Pokémon qui creusent au même
+ * rythme (« toutes les 45 min 7 s pour Taupiqueur, toutes les 1 h pour Rhinocorne et Phanpy »).
+ */
+function cadenceText(
+  ctx: GameContext,
+  members: readonly AbilityHolder[],
+  rates: readonly number[],
+): string {
+  const every = (rate: number) => {
+    const step = strokeMinutes(ctx, rate);
+    return Number.isFinite(step) ? `toutes les ${formatDuration(step)}` : 'jamais';
+  };
+  const distinct = [...new Set(rates)];
+  if (distinct.length <= 1) return `un coup de pioche ${every(distinct[0] ?? 0)} chacun`;
+  const groups = distinct.map((rate) => {
+    const names = members
+      .filter((_, i) => rates[i] === rate)
+      .map((p) => speciesName(ctx, p.speciesId, p.formId));
+    const list =
+      names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names.at(-1)}` : names[0];
+    return `${every(rate)} pour ${list}`;
+  });
+  return `un coup de pioche ${groups.join(', ')}`;
 }
 
 /** État de la fenêtre : équipe, parcours, durée, aperçu du butin et départ. */
@@ -80,12 +124,16 @@ function useDigDialog(ctx: GameContext, openTierIds: readonly string[], onClose:
     affinityTypes: [type],
   };
   const picker = useTeamPicker(ctx, site, undefined, { onlyTypes: [type] });
-  const [minutes, setMinutes] = useState(() => initialMinutes(ctx));
+  // Durée voulue ; la durée retenue est l'arrêt de l'ascenseur le plus proche, qui change avec
+  // la cadence de l'équipe choisie.
+  const [wanted, setMinutes] = useState(() => initialMinutes(ctx));
   const [route, setRoute] = useState(() => initialRoute(ctx, openTierIds));
   const members = picker.members;
   const env: AbilityEnv = { activity: 'underground', team: members };
   // Aperçu des bonus que le serveur figera au départ (cadence, descente, fouille gardée).
   const bonuses = digBonuses(ctx, members);
+  const stops = digStops(ctx, bonuses.rates);
+  const minutes = nearestStop(stops, wanted);
   const power = teamPower(ctx, members);
   const errors = members.some((p) => !canDig(ctx, p))
     ? [`Seuls les Pokémon de type ${typeLabel(type)} creusent.`]
@@ -98,7 +146,7 @@ function useDigDialog(ctx: GameContext, openTierIds: readonly string[], onClose:
       writeStoredJson(ROUTE_KEY, route);
       // Fermer avant le rechargement : les Pokémon envoyés deviennent « occupés ».
       onClose();
-      return refresh(queryClient, keys.underground, keys.pokemon);
+      return refreshAfterDigStart(queryClient);
     },
   });
   return {
@@ -107,6 +155,7 @@ function useDigDialog(ctx: GameContext, openTierIds: readonly string[], onClose:
     picker,
     minutes,
     setMinutes,
+    stops,
     route,
     setRoute,
     closedZone,
@@ -141,10 +190,13 @@ export const DigDialog = memo(function DigDialog({
       <div className="pr-9">
         <h2 className="pixel-label text-xs text-title uppercase">Envoyer creuser</h2>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Jusqu’à {settings.maxTeamSize} Pokémon de type {typeLabel(type)}, un coup de pioche toutes
-          les {formatDuration(settings.digMinutes)} chacun, dans la zone où ils se trouvent. Choisis
-          une zone par palier, puis fais descendre l’ascenseur : plus la fouille est longue, plus
-          ils vont profond.{' '}
+          Jusqu’à {settings.maxTeamSize} Pokémon de type {typeLabel(type)},{' '}
+          <b className="font-semibold text-slate-700 dark:text-slate-200">
+            {cadenceText(ctx, members, bonuses.rates)}
+          </b>
+          , dans la zone où ils se trouvent. Choisis une zone par palier, puis fais descendre
+          l’ascenseur : il s’arrête à chaque coup de pioche, et plus la fouille est longue, plus ils
+          vont profond.{' '}
           {bonuses.keepOnRecall
             ? 'Grâce au talent de l’un d’eux, rappelés avant la fin, ils rapportent ce qu’ils ont déjà trouvé.'
             : 'Rappelés avant la fin, ils rentrent sans rien.'}
@@ -193,6 +245,7 @@ export const DigDialog = memo(function DigDialog({
         minutes={minutes}
         onChange={setMinutes}
         bonuses={bonuses}
+        stops={d.stops}
         team={members.length}
         openTierIds={openTierIds}
         route={d.route}
@@ -213,6 +266,7 @@ function DurationAndLoot({
   minutes,
   onChange,
   bonuses,
+  stops,
   team,
   openTierIds,
   route,
@@ -223,6 +277,8 @@ function DurationAndLoot({
   onChange: (minutes: number) => void;
   /** Bonus des talents des Pokémon choisis. */
   bonuses: DigBonuses;
+  /** Arrêts de l'ascenseur (`digStops`). */
+  stops: readonly number[];
   /** Pokémon choisis. */
   team: number;
   openTierIds: readonly string[];
@@ -245,6 +301,7 @@ function DurationAndLoot({
         minutes={minutes}
         onChange={onChange}
         descent={bonuses.descent}
+        stops={stops}
         route={route}
         onRouteChange={onRouteChange}
         digs={team > 0 ? perZone : null}

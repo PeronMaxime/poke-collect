@@ -13,7 +13,9 @@ export type PokemonOrigin =
   | 'fossil'
   /** Invoqué par un objet (Clé de Voûte), puis capturé. */
   | 'summon'
-  | 'admin';
+  | 'admin'
+  /** Lot de la boutique du casino, échangé contre des jetons. */
+  | 'casino';
 
 export interface PokemonDto {
   id: string;

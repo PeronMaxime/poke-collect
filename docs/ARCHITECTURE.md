@@ -128,6 +128,11 @@ graine), **attendre** (rien ne tourne), **réclamer** (calculer, appliquer).
   signalée dans « Santé de l'API » comme une erreur 5xx.
 - Une erreur 500 ne renvoie jamais de détail interne : il est dans les journaux et dans
   l'admin (« Santé de l'API »).
+- Une requête de plus de 500 ms est journalisée et gardée dans l'admin (« Santé de l'API »,
+  « Dernières requêtes lentes ») avec ses requêtes SQL : leur nombre, le temps passé en base
+  (attente d'un verrou comprise) et le texte de la plus lente, sans les valeurs des paramètres
+  (`query-profile.ts`, `observeQueries` de `@poke/db`). Le tableau des routes en donne la moyenne
+  par route.
 - Un compte suspendu par la modération reçoit 403 `ACCOUNT_SUSPENDED` (fin et motif) à toute
   requête de jeu : le jeu affiche alors l'écran de suspension (`SuspendedPage`). L'état des
   comptes est relu en base au plus toutes les 30 s (`AccountStatusCache`, `game/moderation.ts`) :
@@ -273,7 +278,7 @@ avec ce qu'il faudrait changer pour en lancer plusieurs (voir aussi [SURCHARGE.m
 | Limites de l'authentification (Better Auth)                   | `auth.ts`                      | `rateLimit.storage: 'database'` ou Redis           |
 | Délai entre deux notifications d'essai                        | `game/push.ts`                 | Rien de grave : un essai de plus par processus     |
 | Échéances de rattrapage (`PlayerSettler`)                     | `game/settle.ts`               | Rien : un doublon de rattrapage est sans effet     |
-| Supervision (requêtes, erreurs, durées)                       | `monitoring.ts`                | Chiffres par processus, à agréger                  |
+| Supervision (requêtes, erreurs, durées, requêtes SQL)         | `monitoring.ts`                | Chiffres par processus, à agréger                  |
 | Compteurs d'espèces, écrits toutes les 30 s                   | `game/capture-stats.ts`        | Rien : chaque processus écrit ses incréments       |
 | Présence (`last_seen_at`, une fois par min.)                  | `plugins/session.ts`           | Rien : au pire une écriture de plus                |
 | Tournée des notifications push                                | `jobs/push-notifier.ts`        | **Un seul** processus doit la lancer               |

@@ -32,7 +32,7 @@ src/
   features/           Les écrans du jeu, un dossier par domaine
     pages.ts          La liste des pages (une par onglet), chargées à la demande
     expeditions/ pc/ battles/ dungeons/ daycare/ farm/ laboratory/ center/ underground/ quests/ shop/ bag/
-    pokedex/ teams/ trainer/ guild/ wiki/
+    pokedex/ teams/ trainer/ guild/ wiki/ museum/ casino/
                       Un domaine : sa page `…Page.tsx`, ses dialogues et ses morceaux
     buildings/        Colonne des bâtiments (grand écran), assistants, pièces communes
     common/           Ce que plusieurs domaines partagent : choix d'équipe (`TeamPicker`), combat
@@ -56,6 +56,7 @@ Tout passe par `lib/queries/` : un écran n'écrit aucune adresse de l'API.
 | `expeditions.ts`, `combat.ts` | Expéditions ; dresseurs, donjons, légendaires                           |
 | `buildings.ts`                | Pension, couveuses, Laboratoire, Ferme, Souterrains, Centre, assistants |
 | `guild.ts`, `quests.ts`       | Guildes ; quêtes                                                        |
+| `museum.ts`, `casino.ts`      | Musée ; casino (jetons, machine à sous, lots)                           |
 | `trainers.ts`, `settings.ts`  | Fiche Dresseur, classements, autres joueurs ; notifications, bêta       |
 
 1. Une lecture est un hook (`useExpeditions()`, `usePokemon()`…), qui appelle `api()` sous une clé

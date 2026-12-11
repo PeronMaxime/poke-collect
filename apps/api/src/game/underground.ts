@@ -96,7 +96,7 @@ export async function openUndergroundTiers(
 /**
  * Envoie des Pokémon creuser dans la galerie, si l'onglet est ouvert et la galerie libre : tous du type exigé, possédés et
  * disponibles (ni occupés, ni K.O., ni en soins), sans dépasser le nombre réglé, pour une durée
- * entre les bornes réglées, sur un parcours d'une zone par palier (zones ouvertes au joueur, ou
+ * entre les bornes réglées (la plus courte avancée au premier coup de pioche du plus rapide), sur un parcours d'une zone par palier (zones ouvertes au joueur, ou
  * par défaut), enregistré complet. Les bonus de leurs talents sont figés avec la fouille.
  */
 export async function startDig(
@@ -113,7 +113,6 @@ export async function startDig(
     throw new GameError(403, 'TAB_LOCKED', { tab: 'underground' });
   }
   const settings = ctx.balance.underground;
-  if (!isValidDigDuration(ctx, input.minutes)) throw new GameError(400, 'INVALID_DURATION');
   const ids = input.pokemonIds;
   if (new Set(ids).size !== ids.length || ids.length > settings.maxTeamSize) {
     throw new GameError(400, 'DIG_TEAM_SIZE', { max: settings.maxTeamSize });
@@ -137,6 +136,14 @@ export async function startDig(
     }
     await assertAvailable(tx, userId, rows, now);
     const byId = new Map(rows.map((r) => [r.id, r]));
+    const bonuses = digBonuses(
+      ctx,
+      ids.map((id) => byId.get(id)!),
+    );
+    // La durée la plus courte dépend de la cadence de l'équipe (Piège Sable l'avance).
+    if (!isValidDigDuration(ctx, input.minutes, bonuses.rates)) {
+      throw new GameError(400, 'INVALID_DURATION');
+    }
     const [row] = await tx
       .insert(undergroundDigs)
       .values({
@@ -147,10 +154,7 @@ export async function startDig(
         route,
         contentVersionId: ctx.content.versionId,
         seed: newSeed(),
-        bonuses: digBonuses(
-          ctx,
-          ids.map((id) => byId.get(id)!),
-        ),
+        bonuses,
         startedAt: now,
         endsAt: new Date(now.getTime() + input.minutes * 60_000),
       })

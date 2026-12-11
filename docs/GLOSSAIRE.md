@@ -88,29 +88,33 @@ veut dire, puis où la chercher. Les chemins partent de `packages/` ou de `apps/
 
 ## Progression
 
-| En jeu                 | Ce que c'est                                                                                                     | Dans le code                                                       |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Condition de déblocage | Règle réutilisée partout : % du Pokédex, badges, dresseur battu, quête, espèces capturées, `allOf`…              | `unlockConditionSchema`, `game-core/progress.ts`                   |
-| Avancement du joueur   | Ce que les conditions regardent : Pokédex, dresseurs battus, œufs éclos, quêtes                                  | `PlayerProgress`, `playerProgress` (`api/game/store/progress.ts`)  |
-| Région débloquée       | Une région s'ouvre selon sa condition ; un accès acquis est gardé même si la condition durcit                    | `isRegionUnlocked`, table `opened_regions`                         |
-| Pokémon de la région   | Seuls à servir dans une région : espèce de son Pokédex, ou forme régionale de cette région                       | `isRegionalPokemon`, `regionalFormRegionId`                        |
-| Onglet verrouillé      | Onglet du jeu caché (« ??? ») tant que sa condition n'est pas remplie                                            | `balance.tabUnlocks`, `isTabUnlocked`                              |
-| Bâtiment à débloquer   | Emplacements d'expédition, pensions, couveuses, places… gagnés par paliers                                       | `balance.facilityUnlocks`, `game-core/facilities.ts`               |
-| Collection             | Ensemble de formes à capturer dans une région, avec récompense (formes naturelles, Méga, Gigamax, Primo, combat) | `game-core/progression.ts`, `collections`                          |
-| Artefact               | Trésor des souterrains (Pépite, Vieux Sou…) à vendre, ou à exposer au Musée                                      | catégorie `artifact`                                               |
-| Musée                  | Onglet où l'on expose un exemplaire de chaque objet obtenable et exposable, une page par catégorie d'objets      | `balance.museum`, `item.museum`, `game-core/museum.ts`             |
-| Salle, Vitrine (Musée) | Les deux vues d'une page du Musée : la salle dessinée (cercle de piédestaux), ou la grille de tous ses objets    | `MuseumRoomView`, `MuseumShowcase` (`useMuseumView`)               |
-| Dépôt (Musée)          | Un exemplaire d'un objet exposé au Musée, retiré du sac pour toujours                                            | table `item_deposits`, `POST /api/museum/deposit`                  |
-| Page remplie (Musée)   | Tous les objets d'une page exposés : bonus d'argent en combat acquis pour toujours                               | `reward_claims` (`kind = 'museum'`), `museumMoneyBonus`            |
-| Bonus permanent        | Multiplicateurs acquis (capture, XP, argent, chromatique) par les récompenses réclamées et les pages du Musée    | `PlayerBonuses`, `playerBonuses`, `ClaimedRewards`                 |
-| Quête                  | Suite d'étapes (conditions ou actions comptées) ; récompense, parfois un légendaire à affronter                  | `game-core/quest.ts`, `api/game/quests.ts`                         |
-| Quête de forme         | Quête rangée à part (`kind: 'form'`) : une histoire, un dresseur de quête, puis un objet de forme en récompense  | `quest.kind`, `seed/form-quests.ts`, `seed/sinnoh-quests.ts`       |
-| Objet de quête         | Trouvé en expédition pendant son étape ; rendu (retiré du Sac) quand on réclame la quête                         | condition `questItem`, `questItemsHandedIn`                        |
-| Badge                  | Gagné à la première victoire sur un Champion ; compté par région                                                 | `badgeCount`, `content/badge-sprites.ts`                           |
-| Guilde                 | Groupe de joueurs : quêtes du jour et de la semaine, coffres Bronze, Argent, Or, messages                        | `game-core/guilds.ts`, `api/game/guilds/`                          |
-| Quête de guilde        | Tirée chaque jour et chaque semaine ; celle qui a une condition attend que 2 membres actifs la remplissent       | `drawGuildQuests`, `isGuildQuestAvailable`, `questUnlockedMembers` |
-| Discussion de guilde   | Fil de messages des membres : un message toutes les 3 s, 20 par 10 min ; effacés après 90 jours                  | `balance.guilds.chat`, `guildMessageWaitSeconds`, `guild_messages` |
-| Classement             | Par espèces capturées, argent, badges, chromatiques ; et par guilde                                              | `api/game/leaderboard.ts`                                          |
+| En jeu                 | Ce que c'est                                                                                                     | Dans le code                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Condition de déblocage | Règle réutilisée partout : % du Pokédex, badges, dresseur battu, quête, espèces capturées, `allOf`…              | `unlockConditionSchema`, `game-core/progress.ts`                     |
+| Avancement du joueur   | Ce que les conditions regardent : Pokédex, dresseurs battus, œufs éclos, quêtes                                  | `PlayerProgress`, `playerProgress` (`api/game/store/progress.ts`)    |
+| Région débloquée       | Une région s'ouvre selon sa condition ; un accès acquis est gardé même si la condition durcit                    | `isRegionUnlocked`, table `opened_regions`                           |
+| Pokémon de la région   | Seuls à servir dans une région : espèce de son Pokédex, ou forme régionale de cette région                       | `isRegionalPokemon`, `regionalFormRegionId`                          |
+| Onglet verrouillé      | Onglet du jeu caché (« ??? ») tant que sa condition n'est pas remplie                                            | `balance.tabUnlocks`, `isTabUnlocked`                                |
+| Bâtiment à débloquer   | Emplacements d'expédition, pensions, couveuses, places… gagnés par paliers                                       | `balance.facilityUnlocks`, `game-core/facilities.ts`                 |
+| Collection             | Ensemble de formes à capturer dans une région, avec récompense (formes naturelles, Méga, Gigamax, Primo, combat) | `game-core/progression.ts`, `collections`                            |
+| Artefact               | Trésor des souterrains (Pépite, Vieux Sou…) à vendre, ou à exposer au Musée                                      | catégorie `artifact`                                                 |
+| Musée                  | Onglet où l'on expose un exemplaire de chaque objet obtenable et exposable, une page par catégorie d'objets      | `balance.museum`, `item.museum`, `game-core/museum.ts`               |
+| Salle, Vitrine (Musée) | Les deux vues d'une page du Musée : la salle dessinée (cercle de piédestaux), ou la grille de tous ses objets    | `MuseumRoomView`, `MuseumShowcase` (`useMuseumView`)                 |
+| Dépôt (Musée)          | Un exemplaire d'un objet exposé au Musée, retiré du sac pour toujours                                            | table `item_deposits`, `POST /api/museum/deposit`                    |
+| Page remplie (Musée)   | Tous les objets d'une page exposés : bonus d'argent en combat acquis pour toujours                               | `reward_claims` (`kind = 'museum'`), `museumMoneyBonus`              |
+| Casino                 | Onglet des Bâtiments ouvert par la victoire contre Blanche : machine à sous et lots payés en jetons              | onglet `casino`, `balance.casino`, `game-core/casino.ts`             |
+| Jeton                  | Monnaie du casino : offerts une fois (bienvenue), achetés en Poké Dollars, misés et gagnés à la machine à sous   | `player_profiles.casino_coins`, `casino_opened_at`                   |
+| Lot (casino)           | Objets ou Pokémon échangés contre des jetons, sans limite ; proposé seulement une fois sa condition remplie      | `balance.casino.prizes`, `POST /api/casino/prizes`, origine `casino` |
+| Taux de retour         | Part des mises que la machine à sous rend en moyenne sur un grand nombre de parties (97 % par défaut)            | `slotReturnRate`                                                     |
+| Bonus permanent        | Multiplicateurs acquis (capture, XP, argent, chromatique) par les récompenses réclamées et les pages du Musée    | `PlayerBonuses`, `playerBonuses`, `ClaimedRewards`                   |
+| Quête                  | Suite d'étapes (conditions ou actions comptées) ; récompense, parfois un légendaire à affronter                  | `game-core/quest.ts`, `api/game/quests.ts`                           |
+| Quête de forme         | Quête rangée à part (`kind: 'form'`) : une histoire, un dresseur de quête, puis un objet de forme en récompense  | `quest.kind`, `seed/form-quests.ts`, `seed/sinnoh-quests.ts`         |
+| Objet de quête         | Trouvé en expédition pendant son étape ; rendu (retiré du Sac) quand on réclame la quête                         | condition `questItem`, `questItemsHandedIn`                          |
+| Badge                  | Gagné à la première victoire sur un Champion ; compté par région                                                 | `badgeCount`, `content/badge-sprites.ts`                             |
+| Guilde                 | Groupe de joueurs : quêtes du jour et de la semaine, coffres Bronze, Argent, Or, messages                        | `game-core/guilds.ts`, `api/game/guilds/`                            |
+| Quête de guilde        | Tirée chaque jour et chaque semaine ; celle qui a une condition attend que 2 membres actifs la remplissent       | `drawGuildQuests`, `isGuildQuestAvailable`, `questUnlockedMembers`   |
+| Discussion de guilde   | Fil de messages des membres : un message toutes les 3 s, 20 par 10 min ; effacés après 90 jours                  | `balance.guilds.chat`, `guildMessageWaitSeconds`, `guild_messages`   |
+| Classement             | Par espèces capturées, argent, badges, chromatiques ; et par guilde                                              | `api/game/leaderboard.ts`                                            |
 
 ## Contenu et technique
 

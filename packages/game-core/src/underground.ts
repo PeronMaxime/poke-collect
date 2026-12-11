@@ -128,10 +128,33 @@ export function canDig(ctx: GameContext, pokemon: { speciesId: number; formId?: 
   return types.includes(ctx.balance.underground.requiredType);
 }
 
-/** Durée acceptée au départ : un nombre entier de minutes entre les bornes réglées. */
-export function isValidDigDuration(ctx: GameContext, minutes: number): boolean {
-  const { minMinutes, maxMinutes } = ctx.balance.underground;
-  return Number.isInteger(minutes) && minutes >= minMinutes && minutes <= maxMinutes;
+/**
+ * Durée acceptée au départ : un nombre entier de minutes, de la durée la plus courte permise à
+ * l'équipe (`minDigMinutes`, selon la cadence de chacun, `rates`) à la durée maximale réglée.
+ */
+export function isValidDigDuration(
+  ctx: GameContext,
+  minutes: number,
+  rates: readonly number[],
+): boolean {
+  return (
+    Number.isInteger(minutes) &&
+    minutes >= minDigMinutes(ctx, rates) &&
+    minutes <= ctx.balance.underground.maxMinutes
+  );
+}
+
+/**
+ * Durée la plus courte permise : la durée minimale réglée, ou plus tôt le premier coup de pioche du
+ * Pokémon le plus rapide de l'équipe (Piège Sable : 46 min au lieu de 1 h). Sans Pokémon, la
+ * cadence de base.
+ */
+export function minDigMinutes(ctx: GameContext, rates: readonly number[]): number {
+  const { minMinutes } = ctx.balance.underground;
+  const fastest = Math.min(...teamRates(rates).map((r) => strokeMinutes(ctx, r)));
+  return Number.isFinite(fastest)
+    ? Math.min(minMinutes, Math.ceil((1 - EPS) * fastest))
+    : minMinutes;
 }
 
 /**
@@ -144,13 +167,36 @@ export function openTierIds(ctx: GameContext, progress: PlayerProgress): string[
     .map((t) => t.id);
 }
 
+/** Cadences de l'équipe ; sans Pokémon, la cadence de base (0 %). */
+const teamRates = (rates: readonly number[]) => (rates.length > 0 ? rates : [0]);
+
 /**
- * Minutes entre deux coups de pioche d'un Pokémon de cadence `rate` (%) ; Infinity s'il ne
- * creuse plus (cadence de −100 % ou moins).
+ * Minutes entre deux coups de pioche d'un Pokémon de cadence `rate` (%), pas forcément entières
+ * (+33 % : 45,1 min) ; Infinity s'il ne creuse plus (cadence de −100 % ou moins).
  */
-function strokeMinutes(ctx: GameContext, rate: number): number {
+export function strokeMinutes(ctx: GameContext, rate: number): number {
   const f = factor(rate);
   return f > 0 ? ctx.balance.underground.digMinutes / f : Infinity;
+}
+
+/**
+ * Durées où s'arrête l'ascenseur de la fenêtre de départ, croissantes : chaque minute entière où
+ * tombe un coup de pioche d'un Pokémon de l'équipe (la plus courte durée qui le compte), de la
+ * durée la plus courte permise (`minDigMinutes`, toujours un arrêt) à la durée maximale. Sans
+ * Pokémon, la cadence de base. La descente n'y entre pas.
+ */
+export function digStops(ctx: GameContext, rates: readonly number[]): number[] {
+  const { maxMinutes } = ctx.balance.underground;
+  const lowest = minDigMinutes(ctx, rates);
+  const stops = new Set([lowest]);
+  for (const rate of teamRates(rates)) {
+    const step = strokeMinutes(ctx, rate);
+    for (let k = 1; (k - EPS) * step <= maxMinutes; k++) {
+      const at = Math.ceil((k - EPS) * step);
+      if (at > lowest && at <= maxMinutes) stops.add(at);
+    }
+  }
+  return [...stops].sort((a, b) => a - b);
 }
 
 /** Coups de pioche d'une fouille : un par Pokémon à chaque intervalle entier de sa cadence. */
@@ -208,9 +254,11 @@ export function zoneIndexAt(zones: readonly UndergroundZone[], minute: number): 
 
 /**
  * Coups de pioche de toute l'équipe dans chaque étape (même ordre que `undergroundZones` avec la
- * même descente et le même parcours). Le k-ième coup de pioche d'un Pokémon (k = 0, 1…) se
- * donne là où est l'équipe à la minute k × sa cadence ; il compte si la fouille dure jusqu'au bout
- * de son intervalle.
+ * même descente et le même parcours). Le k-ième coup de pioche d'un Pokémon (k = 1, 2…) tombe à
+ * la minute k × sa cadence, au bout de son intervalle, et compte dans l'étape où était l'équipe
+ * juste avant : un coup qui tombe pile à l'entrée d'une étape compte dans la précédente. Ainsi une
+ * zone avancée par la descente reçoit les coups de pioche qui y tombent, même si leur intervalle a
+ * commencé plus haut (Ruée Sable, 2 h : un coup dans les Galeries, un dans les Profondeurs).
  */
 export function zoneDigCounts(
   ctx: GameContext,
@@ -224,9 +272,10 @@ export function zoneDigCounts(
     const step = strokeMinutes(ctx, rate);
     const strokes = Math.floor(minutes / step + EPS);
     zones.forEach((zone, i) => {
-      const first = Math.ceil(zone.from / step - EPS);
-      const end = Math.min(strokes, Math.ceil(zone.to / step - EPS));
-      counts[i]! += Math.max(0, end - first);
+      // Coups tombés au plus tard à l'entrée de l'étape, puis au plus tard à sa sortie.
+      const before = Math.floor(zone.from / step + EPS);
+      const until = Math.min(strokes, Math.floor(zone.to / step + EPS));
+      counts[i]! += Math.max(0, until - before);
     });
   }
   return counts;

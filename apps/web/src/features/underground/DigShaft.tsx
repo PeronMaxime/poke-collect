@@ -168,6 +168,7 @@ export function DigShaft({
   minutes,
   onChange,
   descent,
+  stops,
   route,
   onRouteChange,
   digs,
@@ -180,6 +181,8 @@ export function DigShaft({
   onChange: (minutes: number) => void;
   /** Vitesse de descente de l'équipe (%, talents) : chaque palier est atteint plus tôt. */
   descent: number;
+  /** Arrêts de l'ascenseur : durées où tombe un coup de pioche de l'équipe (`digStops`). */
+  stops: readonly number[];
   /** Parcours choisi : une zone par palier. */
   route: readonly string[];
   onRouteChange: (route: string[]) => void;
@@ -235,7 +238,7 @@ export function DigShaft({
             Entrée
           </span>
         </div>
-        <Elevator ctx={ctx} zones={zones} boxes={boxes} minutes={minutes} onChange={onChange} />
+        <Elevator zones={zones} stops={stops} boxes={boxes} minutes={minutes} onChange={onChange} />
       </div>
       <div className="flex flex-col sm:pt-0.5">
         <div className="flex flex-col justify-center gap-1 pb-2 sm:h-16 sm:min-h-0 sm:shrink-0 sm:overflow-hidden sm:pb-0">
@@ -467,41 +470,40 @@ function Tunnel({
 
 /**
  * Ascenseur : la cabine descend dans la cage jusqu'à la durée choisie. Glisser dans la cage ou la
- * toucher règle la durée (au pas d'un coup de pioche ou à l'entrée d'une étape) ; la cage est un
- * curseur vertical au clavier, et deux boutons montent ou descendent d'un pas. Aminci sur
+ * toucher règle la durée, arrêtée sur l'un des coups de pioche de l'équipe (`stops`) ; la cage est
+ * un curseur vertical au clavier, et deux boutons montent ou descendent d'un coup de pioche. Aminci sur
  * téléphone : les boutons dans la tête de l'ascenseur, sans graduations (la cabine dit la durée,
  * chaque palier sa période).
  */
 function Elevator({
-  ctx,
   zones,
+  stops,
   boxes,
   minutes,
   onChange,
 }: {
-  ctx: GameContext;
   zones: readonly UndergroundZone[];
+  stops: readonly number[];
   boxes: readonly BandBox[];
   minutes: number;
   onChange: (minutes: number) => void;
 }) {
-  const settings = ctx.balance.underground;
-  const step = Math.max(1, Math.round(settings.digMinutes));
-  const bounds = { min: settings.minMinutes, max: settings.maxMinutes };
+  const bounds = { min: stops[0]!, max: stops[stops.length - 1]! };
   const dragging = useRef(false);
   const last = boxes[boxes.length - 1]!;
   const depth = last.top + last.height - HEAD;
   const fromPointer = (e: PointerEvent<HTMLDivElement>) => {
     const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
-    onChange(positionToMinutes(zones, scaleAt(boxes, y), step, bounds));
+    onChange(positionToMinutes(zones, scaleAt(boxes, y), stops));
+  };
+  const move = (key: string) => {
+    const next = keyedMinutes(key, minutes, zones, stops);
+    if (next !== null) onChange(next);
+    return next !== null;
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const next = keyedMinutes(e.key, minutes, zones, step, bounds);
-    if (next === null) return;
-    e.preventDefault();
-    onChange(next);
+    if (move(e.key)) e.preventDefault();
   };
-  const stepLabel = formatDuration(step);
   return (
     <>
       <div className="absolute top-1 right-0.5 flex h-[60px] w-9 items-center justify-center rounded-t-md border-[3px] border-b-0 border-ink bg-track sm:right-10 sm:w-14">
@@ -510,15 +512,8 @@ function Elevator({
         </div>
       </div>
       <div className="absolute top-1.5 right-1 flex flex-col gap-1">
-        <ShaftButton
-          up
-          label={`Remonter de ${stepLabel}`}
-          onClick={() => onChange(Math.max(bounds.min, minutes - step))}
-        />
-        <ShaftButton
-          label={`Descendre de ${stepLabel}`}
-          onClick={() => onChange(Math.min(bounds.max, minutes + step))}
-        />
+        <ShaftButton up label="Remonter d’un coup de pioche" onClick={() => move('ArrowUp')} />
+        <ShaftButton label="Descendre d’un coup de pioche" onClick={() => move('ArrowDown')} />
       </div>
       <div
         role="slider"
@@ -548,7 +543,7 @@ function Elevator({
         className="pointer-events-none absolute right-0 bottom-0 w-10 max-sm:hidden"
         style={{ top: HEAD }}
       >
-        {shaftTicks(zones, bounds).map((t) => {
+        {shaftTicks(zones, stops).map((t) => {
           const at = depthOf(zones, boxes, t.minutes) / depth;
           return (
             <div

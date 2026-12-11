@@ -28,9 +28,8 @@ export async function trainerCard(
 ): Promise<TrainerCardResponse> {
   const gemIds = ctx.content.items.filter((i) => i.category === 'megaStone').map((i) => i.id);
   const [
-    captures,
+    claimed,
     owned,
-    claimedExpeditions,
     battles,
     hatched,
     revived,
@@ -42,21 +41,18 @@ export async function trainerCard(
     featured,
     guild,
   ] = await Promise.all([
-    // Rencontres capturées de chaque expédition réclamée (les Pokémon transférés comptent).
+    // Expéditions réclamées et leur décompte, enregistré à la réclamation (`expeditionTally`) :
+    // les résultats ne sont pas relus. Les captures transférées au retour comptent.
     db
       .select({
-        n: sql<number>`coalesce(sum((
-            select count(*) from jsonb_array_elements(${expeditions.result}->'encounters') as e
-            where e->>'outcome' = 'captured'
-          )), 0)`.mapWith(Number),
-        // Shiny croisés mais repartis (fuite, ignorés, plus de Ball…).
-        missedShinies: sql<number>`coalesce(sum((
-            select count(*) from jsonb_array_elements(${expeditions.result}->'encounters') as e
-            where (e->>'isShiny')::boolean and e->>'outcome' <> 'captured'
-          )), 0)`.mapWith(Number),
+        n: count(),
+        captured: sql<number>`coalesce(sum(${expeditions.capturedCount}), 0)`.mapWith(Number),
+        missedShinies: sql<number>`coalesce(sum(${expeditions.missedShinyCount}), 0)`.mapWith(
+          Number,
+        ),
       })
       .from(expeditions)
-      .where(and(eq(expeditions.ownerId, ownerId), isNotNull(expeditions.result))),
+      .where(and(eq(expeditions.ownerId, ownerId), isNotNull(expeditions.claimedAt))),
     db
       .select({
         n: count(),
@@ -64,10 +60,6 @@ export async function trainerCard(
       })
       .from(pokemon)
       .where(eq(pokemon.ownerId, ownerId)),
-    db
-      .select({ n: count() })
-      .from(expeditions)
-      .where(and(eq(expeditions.ownerId, ownerId), isNotNull(expeditions.claimedAt))),
     db
       .select({
         wins: sum(trainerProgress.wins).mapWith(Number),
@@ -121,11 +113,11 @@ export async function trainerCard(
       .where(eq(guildMembers.userId, ownerId)),
   ]);
   return {
-    captures: captures[0]?.n ?? 0,
+    captures: claimed[0]?.captured ?? 0,
     pokemonOwned: owned[0]?.n ?? 0,
     shiniesOwned: owned[0]?.shiny ?? 0,
-    shiniesMissed: captures[0]?.missedShinies ?? 0,
-    expeditionsCompleted: claimedExpeditions[0]?.n ?? 0,
+    shiniesMissed: claimed[0]?.missedShinies ?? 0,
+    expeditionsCompleted: claimed[0]?.n ?? 0,
     battlesWon: battles[0]?.wins ?? 0,
     battlesLost: battles[0]?.losses ?? 0,
     trainersDefeated: battles[0]?.defeated ?? 0,

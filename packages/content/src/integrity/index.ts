@@ -2,6 +2,7 @@ import { gameContentStructureSchema } from '../schemas';
 import type { GameContentData } from '../schemas';
 import { checkAbilities } from './abilities';
 import { checkBalance } from './balance';
+import { checkCasino } from './casino';
 import { checkCollections } from './collections';
 import { createIntegrityCheck } from './context';
 import { checkUnlockCycles } from './cycles';
@@ -53,6 +54,7 @@ const CHECKS = [
   checkQuests,
   checkItemUses,
   checkMuseum,
+  checkCasino,
   checkUnlockCycles,
   checkExpeditionSlots,
 ];

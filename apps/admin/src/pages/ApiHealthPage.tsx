@@ -1,6 +1,6 @@
 /**
- * Page « Santé de l'API » : requêtes, erreurs et durées par route et par minute, gardées en mémoire
- * par le processus de l'API.
+ * Page « Santé de l'API » : requêtes, erreurs et durées par route et par minute, requêtes lentes
+ * avec leurs requêtes SQL, gardées en mémoire par le processus de l'API.
  */
 import { useQuery } from '@tanstack/react-query';
 import type { ApiMetricsResponse } from '@poke/shared';
@@ -53,6 +53,108 @@ function MinutesChart({ minutes }: { minutes: ApiMetricsResponse['minutes'] }) {
         );
       })}
     </div>
+  );
+}
+
+/** Dernières requêtes lentes, avec leurs requêtes SQL : base, calcul ou attente du processus. */
+function SlowRequests({ m }: { m: ApiMetricsResponse }) {
+  return (
+    <section className="card p-4">
+      <h2 className="font-semibold">Dernières requêtes lentes</h2>
+      <p className="mb-2 text-xs text-slate-500">
+        Les {m.recentSlow.length > 0 ? m.recentSlow.length : 50} plus récentes depuis le démarrage,
+        de la plus récente à la plus ancienne. « En base » additionne les requêtes SQL (attente d’un
+        verrou comprise) ; le reste de la durée est du calcul, ou le processus occupé par une autre
+        requête.
+      </p>
+      {m.recentSlow.length === 0 ? (
+        <p className="text-sm text-slate-500">Aucune requête lente depuis le démarrage.</p>
+      ) : (
+        <ul className="space-y-2">
+          {m.recentSlow.map((r, i) => (
+            <li
+              key={`${r.at}-${i}`}
+              className="rounded-md border border-slate-200 p-2 text-sm dark:border-slate-700"
+            >
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="text-xs text-slate-500">{formatDate(r.at)}</span>
+                <span className="font-mono text-xs">{r.route}</span>
+                <span className="font-mono text-xs">{r.status}</span>
+                <span className="font-mono text-xs text-amber-600">{ms(r.ms)}</span>
+                <span className="text-xs text-slate-500">
+                  {fmt(r.queries)} requête(s) SQL · {ms(r.dbMs)} en base ·{' '}
+                  {ms(Math.max(0, r.ms - r.dbMs))} hors base
+                </span>
+              </div>
+              {r.slowestSql && (
+                <details className="mt-1">
+                  <summary className="cursor-pointer text-xs text-slate-500">
+                    Requête SQL la plus lente : {ms(r.slowestSqlMs)}
+                  </summary>
+                  <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-words text-xs text-slate-600 dark:text-slate-400">
+                    {r.slowestSql}
+                  </pre>
+                </details>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Mesures par route, de la plus lente à la plus rapide. */
+function RoutesTable({ m }: { m: ApiMetricsResponse }) {
+  return (
+    <section className="card overflow-x-auto p-0">
+      <h2 className="px-4 pt-4 font-semibold">Routes</h2>
+      <p className="px-4 text-xs text-slate-500">
+        De la plus lente à la plus rapide (95 % des requêtes répondent en moins du « p95 », à un
+        palier près). « SQL » et « En base » : requêtes SQL et temps passé en base par requête, en
+        moyenne.
+      </p>
+      <table className="mt-2 w-full min-w-[860px] text-sm">
+        <thead className="text-left text-xs text-slate-500">
+          <tr>
+            <th className="px-4 py-2 font-normal">Route</th>
+            <th className="px-4 py-2 text-right font-normal">Requêtes</th>
+            <th className="px-4 py-2 text-right font-normal">Moyenne</th>
+            <th className="px-4 py-2 text-right font-normal">p95</th>
+            <th className="px-4 py-2 text-right font-normal">Max</th>
+            <th className="px-4 py-2 text-right font-normal">SQL</th>
+            <th className="px-4 py-2 text-right font-normal">En base</th>
+            <th className="px-4 py-2 text-right font-normal">Lentes</th>
+            <th className="px-4 py-2 text-right font-normal">429</th>
+            <th className="px-4 py-2 text-right font-normal">5xx</th>
+          </tr>
+        </thead>
+        <tbody>
+          {m.routes.map((r) => (
+            <tr key={r.route} className="border-t border-slate-100 dark:border-slate-800">
+              <td className="px-4 py-1.5 font-mono text-xs">{r.route}</td>
+              <td className="px-4 py-1.5 text-right font-mono">{fmt(r.count)}</td>
+              <td className="px-4 py-1.5 text-right font-mono">{ms(r.avgMs)}</td>
+              <td
+                className={`px-4 py-1.5 text-right font-mono ${r.p95Ms >= m.slowThresholdMs ? 'text-amber-600' : ''}`}
+              >
+                {ms(r.p95Ms)}
+              </td>
+              <td className="px-4 py-1.5 text-right font-mono">{ms(r.maxMs)}</td>
+              <td className="px-4 py-1.5 text-right font-mono">{fmt(r.avgQueries)}</td>
+              <td className="px-4 py-1.5 text-right font-mono">{ms(r.avgDbMs)}</td>
+              <td className="px-4 py-1.5 text-right font-mono">{fmt(r.slow)}</td>
+              <td className="px-4 py-1.5 text-right font-mono">{fmt(r.limited)}</td>
+              <td
+                className={`px-4 py-1.5 text-right font-mono ${r.errors > 0 ? 'text-red-600' : ''}`}
+              >
+                {fmt(r.errors)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 
@@ -174,49 +276,8 @@ export function ApiHealthPage() {
             )}
           </section>
 
-          <section className="card overflow-x-auto p-0">
-            <h2 className="px-4 pt-4 font-semibold">Routes</h2>
-            <p className="px-4 text-xs text-slate-500">
-              De la plus lente à la plus rapide (95 % des requêtes répondent en moins du « p95 », à
-              un palier près).
-            </p>
-            <table className="mt-2 w-full min-w-[720px] text-sm">
-              <thead className="text-left text-xs text-slate-500">
-                <tr>
-                  <th className="px-4 py-2 font-normal">Route</th>
-                  <th className="px-4 py-2 text-right font-normal">Requêtes</th>
-                  <th className="px-4 py-2 text-right font-normal">Moyenne</th>
-                  <th className="px-4 py-2 text-right font-normal">p95</th>
-                  <th className="px-4 py-2 text-right font-normal">Max</th>
-                  <th className="px-4 py-2 text-right font-normal">Lentes</th>
-                  <th className="px-4 py-2 text-right font-normal">429</th>
-                  <th className="px-4 py-2 text-right font-normal">5xx</th>
-                </tr>
-              </thead>
-              <tbody>
-                {m.routes.map((r) => (
-                  <tr key={r.route} className="border-t border-slate-100 dark:border-slate-800">
-                    <td className="px-4 py-1.5 font-mono text-xs">{r.route}</td>
-                    <td className="px-4 py-1.5 text-right font-mono">{fmt(r.count)}</td>
-                    <td className="px-4 py-1.5 text-right font-mono">{ms(r.avgMs)}</td>
-                    <td
-                      className={`px-4 py-1.5 text-right font-mono ${r.p95Ms >= m.slowThresholdMs ? 'text-amber-600' : ''}`}
-                    >
-                      {ms(r.p95Ms)}
-                    </td>
-                    <td className="px-4 py-1.5 text-right font-mono">{ms(r.maxMs)}</td>
-                    <td className="px-4 py-1.5 text-right font-mono">{fmt(r.slow)}</td>
-                    <td className="px-4 py-1.5 text-right font-mono">{fmt(r.limited)}</td>
-                    <td
-                      className={`px-4 py-1.5 text-right font-mono ${r.errors > 0 ? 'text-red-600' : ''}`}
-                    >
-                      {fmt(r.errors)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
+          <SlowRequests m={m} />
+          <RoutesTable m={m} />
         </>
       )}
     </div>

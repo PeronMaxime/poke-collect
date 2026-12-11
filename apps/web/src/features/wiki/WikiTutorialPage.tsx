@@ -174,6 +174,10 @@ function NextSteps() {
             remplie augmente pour toujours l’argent gagné en combat.
           </li>
           <li>
+            <Go href="#casino">Casino</Go> : tente ta chance à la machine à sous, puis échange tes
+            jetons contre des lots, dont un Porygon.
+          </li>
+          <li>
             <Go href="#teams">Équipe Pkmn</Go> : enregistre tes équipes pour les relancer en un
             clic.
           </li>

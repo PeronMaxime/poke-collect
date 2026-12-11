@@ -24,7 +24,10 @@ départ) ; le jeu n'en montre qu'un aperçu.
   (`DigShaft`, le dernier parcours retenu sur l'appareil pour ses zones encore ouvertes, la
   dernière durée aussi), coups de pioche par étape (`zoneDigCounts`) et chance par objet
   (`digPreview`, 0 % tant qu'aucun Pokémon n'est choisi), avec les bonus des talents de l'équipe
-  choisie (`digBonuses`) : zones avancées par la descente, cadence de chacun.
+  choisie (`digBonuses`) : zones avancées par la descente, cadence de chacun, dite en tête de la
+  fenêtre (`cadenceText` : « un coup de pioche toutes les 45 min 7 s pour… »). La durée retenue est
+  l'arrêt de l'ascenseur le plus proche de celle voulue (`digStops`, `nearestStop`) : elle suit la
+  cadence de l'équipe choisie.
   Mémorisée (`memo`) : l'onglet qui l'ouvre se redessine à chaque seconde.
 - `DigShaft.tsx` : le choix de la fenêtre, à la verticale. Une bande par étape (`trackCells` de
   `TierBar.tsx`) sur son décor, placée par `bandBoxes` : de même hauteur sur grand écran (ajustée
@@ -34,7 +37,10 @@ départ) ; le jeu n'en montre qu'un aperçu.
   (`tunnelPaths`) relie la zone choisie de chaque palier depuis l'entrée, en S côte à côte, le long
   du bord gauche sur téléphone (plein jusqu'à la fin de la fouille, en pointillés au-delà). À
   droite, l'ascenseur : la cage est le curseur vertical de la durée (glisser, toucher, ↓/↑ = un
-  coup de pioche, Page ↓/↑ = étape suivante ou précédente, Début/Fin), avec deux boutons d'un pas
+  coup de pioche, Page ↓/↑ = premier coup de pioche de l'étape suivante ou précédente, Début/Fin),
+  arrêtée seulement là où tombe un coup de pioche de l'équipe (`stops`, de `digStops` : la descente
+  place les étapes, la cadence les arrêts ; le premier arrêt est le premier coup de pioche du plus
+  rapide, avant 1 h s'il le faut, `minDigMinutes`), avec deux boutons d'un coup de pioche
   et ses graduations (`shaftTicks`) ; aminci sur téléphone (boutons dans sa tête, sans
   graduations). Profondeur ↔ durée par étape (`depthOf`, `scaleAt`), les bandes pouvant différer.
   En face de chaque bande, la carte de ses trouvailles (sous l'arbre sur téléphone).
@@ -47,10 +53,17 @@ départ) ; le jeu n'en montre qu'un aperçu.
 - `zoneScenes.ts` : décors en pixel art des zones (galerie de mine, caverne à cristaux, lave),
   SVG en ligne choisis par profondeur ; le dernier sert aussi aux zones au-delà.
 - `durationScale.ts` : échelle de la barre et de la cage de l'ascenseur (zones de
-  `undergroundZones` de même taille, durée en ligne droite dans chacune, arrondi au pas ou à
-  l'entrée d'une zone), touches de la cage et graduations, avec son test.
+  `undergroundZones` de même taille, durée en ligne droite dans chacune, ramenée à l'arrêt
+  le plus proche), touches de la cage et graduations (entrées d'étape, puis arrêts qui ont la
+  place), avec son test.
 - `useUndergroundState.ts` : état commun à l'onglet et au widget (la fouille, ses Pokémon,
-  réclamation, fenêtre de départ).
+  réclamation et son résultat `found`, fenêtre de départ). `claimNow` lit les Pokémon de la
+  fouille avant de la réclamer, pour les montrer au retour.
+- `DigReveal.tsx` : fenêtre du retour d'une fouille (`ResultFrame`), la même à la réclamation
+  depuis l'onglet ou le widget et au rappel d'une fouille gardée : les Pokémon qui remontent, les
+  trouvailles une à une, « Renvoyer creuser » et « Continuer ». « Renvoyer creuser » relance
+  aussitôt la fouille à l'identique (mêmes Pokémon, même durée, même parcours : `relaunch`, lu
+  avec la fouille avant sa réclamation par `returnOf`), sans repasser par la fenêtre de départ.
 - `ItemChip.tsx` : pastille d'un objet (icône, nom, chance ou quantité possédée).
 
 ## Données
@@ -61,5 +74,5 @@ départ) ; le jeu n'en montre qu'un aperçu.
 ## Actions
 
 - `startDig` → `POST /api/underground` ; `recallDig` → `DELETE /api/underground/:id` (avec
-  ce que la fouille a trouvé si elle est gardée, affiché comme une réclamation) ;
+  ce que la fouille a trouvé si elle est gardée, montré dans la même fenêtre qu'une réclamation) ;
   `claimDigs` → `POST /api/underground/claim` (la fouille terminée).

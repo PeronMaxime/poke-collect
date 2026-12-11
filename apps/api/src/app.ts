@@ -34,6 +34,7 @@ import { trainerRoutes } from './routes/trainers';
 import { farmRoutes } from './routes/farm';
 import { laboratoryRoutes } from './routes/laboratory';
 import { museumRoutes } from './routes/museum';
+import { casinoRoutes } from './routes/casino';
 import { undergroundRoutes } from './routes/underground';
 import { assistantRoutes } from './routes/assistants';
 import { playerRoutes } from './routes/player';
@@ -207,6 +208,7 @@ export async function buildApp({
   await app.register(breedingRoutes, deps);
   await app.register(laboratoryRoutes, deps);
   await app.register(museumRoutes, deps);
+  await app.register(casinoRoutes, deps);
   await app.register(centerRoutes, deps);
   await app.register(farmRoutes, deps);
   await app.register(undergroundRoutes, deps);

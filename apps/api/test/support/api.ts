@@ -8,6 +8,7 @@ import { buildApp } from '../../src/app';
 import type { AppOptions } from '../../src/app';
 import type { ContentCache } from '../../src/content-cache';
 import { loadEnv } from '../../src/env';
+import type { Monitoring } from '../../src/monitoring';
 import { totpCode } from '../../src/testing/totp';
 
 /**
@@ -61,12 +62,13 @@ export function testApi(options: TestApiOptions = {}) {
   let app: App | undefined;
   let content: ContentCache | undefined;
   let routes: { method: string; url: string }[] | undefined;
+  let monitoring: Monitoring | undefined;
 
   beforeAll(async () => {
     await handle.migrate();
     const data = typeof options.content === 'function' ? options.content() : options.content;
     await ensureSeedContent(handle.db, data ?? seedContent);
-    ({ app, content, routes } = await buildApp({
+    ({ app, content, routes, monitoring } = await buildApp({
       db: handle.db,
       env,
       ...(options.start !== undefined && { now: () => clock }),
@@ -181,6 +183,10 @@ export function testApi(options: TestApiOptions = {}) {
     /** Le contenu publié, tel que l'application le garde en mémoire. */
     get content(): ContentCache {
       return ready(content);
+    },
+    /** Les mesures de la page « Santé de l'API », telles que l'application les tient. */
+    get monitoring(): Monitoring {
+      return ready(monitoring);
     },
     /** Les routes déclarées par l'application (méthode, motif d'URL), sans les HEAD automatiques. */
     get routes(): { method: string; url: string }[] {
