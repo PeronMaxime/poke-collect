@@ -15,7 +15,7 @@ export interface Release {
 /** Les entrées, de la plus récente à la plus ancienne. */
 export const RELEASES: Release[] = [
   {
-    date: '8 décembre 2026',
+    date: '11 décembre 2026',
     title: 'Le casino, et des chromatiques mieux mis en valeur et mieux protégés',
     changes: [
       {
