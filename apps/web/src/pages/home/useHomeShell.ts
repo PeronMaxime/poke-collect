@@ -12,7 +12,6 @@ import type { MenuTabId as TabId } from '@poke/content';
 import { useGameContext } from '../../lib/queries';
 import { PRELOADED_PAGES } from '../../features/pages';
 import { preloadWhenIdle } from '../../lib/lazy';
-import { WIDGETS, useWidgetSettings, widgetTab } from '../../lib/widgets';
 import { WIKI_HASH } from '../../features/wiki/wiki';
 import { useUnseenChangelog } from '../ChangelogPage';
 import { TAB_LABELS, anyPending, tabFromHash } from './menu';
@@ -100,17 +99,6 @@ export function useHomeShell({ me, profile }: { me: MeResponse; profile: PlayerP
       ? '???'
       : TAB_LABELS[id];
 
-  // Grand écran : les bâtiments affichés en widget dans la colonne de droite (débloqués et non
-  // masqués depuis « Widgets ») quittent le menu ; le clic sur le widget ouvre leur page.
-  const widgetSettings = useWidgetSettings();
-  const widgetTabs = new Set<TabId>(
-    progressLoaded
-      ? WIDGETS.filter((id) => !widgetSettings.hidden.has(id))
-          .map(widgetTab)
-          .filter((id) => !lockedTabs.has(id))
-      : [],
-  );
-
   // Condition d'un onglet verrouillé affichée au toucher ; un toucher ailleurs la referme.
   const [hint, setHint] = useState<TabId | null>(null);
   useEffect(() => {
@@ -158,7 +146,6 @@ export function useHomeShell({ me, profile }: { me: MeResponse; profile: PlayerP
     hudRef,
     pending,
     tabLabel,
-    widgetTabs,
     hint,
     setHint,
     gated,

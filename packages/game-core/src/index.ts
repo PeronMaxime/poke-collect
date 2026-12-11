@@ -159,7 +159,6 @@ export {
   claimableRewardCount,
   collectionProgress,
   collectionState,
-  dexForms,
   dexProgress,
   dexSpeciesIds,
   NO_BONUSES,
@@ -233,6 +232,18 @@ export { counterpartFormId, isEventForm } from './forms';
 export { fossilEffect, restoreMinutes, reviveFossil } from './laboratory';
 export { museumMoneyBonus, museumPageOf, museumPageProgress, museumPages } from './museum';
 export type { MuseumPageView } from './museum';
+export {
+  casinoPokemon,
+  isPrizeUnlocked,
+  coinsPrice,
+  SLOT_LINES,
+  slotLineChance,
+  slotSymbolShare,
+  slotReturnRate,
+  slotWins,
+  spinSlots,
+} from './casino';
+export type { SlotGrid, SlotLineId, SlotSpin, SlotWin } from './casino';
 export { healMinutes, isHealing } from './center';
 export {
   berryGrowthSpeed,
@@ -248,11 +259,13 @@ export {
   digCount,
   digPreview,
   digRoute,
+  digStops,
   isValidDigDuration,
   isValidDigRoute,
   noDigBonuses,
   openTierIds,
   resolveDig,
+  strokeMinutes,
   undergroundLevels,
   undergroundZones,
   zoneDigCounts,

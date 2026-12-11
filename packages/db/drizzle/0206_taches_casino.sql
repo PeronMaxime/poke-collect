@@ -1,0 +1,3 @@
+-- Page « À faire » : la suite de la mise en production du casino (0204-0205).
+INSERT INTO "admin_tasks" ("kind", "title", "details", "due_on") VALUES
+('watch', 'Casino : surveiller l’économie des jetons', 'Le casino ouvre après la victoire contre Blanche (Johto) : 20 jetons offerts à la première visite, puis 1 000 ₽ le jeton ; machine à sous à 97 % de retour (réglages : Réglages du jeu → Casino). Regarder dans les premiers jours si les joueurs achètent des jetons et échangent des lots : Porygon à 10 000 jetons revient à 10 millions de ₽ ; si personne ne l’atteint, baisser son prix ou celui du jeton.', NULL);

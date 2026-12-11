@@ -148,6 +148,12 @@ export const SECTION_GROUPS: AdminSectionGroup[] = [
           'Pages du Musée (une catégorie d’objets chacune), leur ordre et leur bonus d’argent.',
       },
       {
+        path: '/casino',
+        label: 'Casino',
+        description:
+          'Prix du jeton, jetons offerts, mises, gains de la machine à sous (taux de retour) et lots.',
+      },
+      {
         path: '/underground',
         label: 'Souterrains',
         description:

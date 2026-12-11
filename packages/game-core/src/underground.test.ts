@@ -6,8 +6,10 @@ import {
   digCount,
   digPreview,
   digRoute,
+  digStops,
   isValidDigDuration,
   isValidDigRoute,
+  minDigMinutes,
   noDigBonuses,
   openTierIds,
   resolveDig,
@@ -45,11 +47,11 @@ describe('Souterrains', () => {
   });
 
   it('borne la durée choisie', () => {
-    expect(isValidDigDuration(ctx, 60)).toBe(true);
-    expect(isValidDigDuration(ctx, 1440)).toBe(true);
-    expect(isValidDigDuration(ctx, 59)).toBe(false);
-    expect(isValidDigDuration(ctx, 1441)).toBe(false);
-    expect(isValidDigDuration(ctx, 90.5)).toBe(false);
+    expect(isValidDigDuration(ctx, 60, [])).toBe(true);
+    expect(isValidDigDuration(ctx, 1440, [])).toBe(true);
+    expect(isValidDigDuration(ctx, 59, [])).toBe(false);
+    expect(isValidDigDuration(ctx, 1441, [])).toBe(false);
+    expect(isValidDigDuration(ctx, 90.5, [])).toBe(false);
   });
 
   it('compte un coup de pioche par Pokémon et par heure entière', () => {
@@ -232,7 +234,7 @@ describe('Souterrains : talents', () => {
   });
 
   it('donne plus de coups de pioche au Pokémon plus rapide', () => {
-    // +50 % : un coup de pioche toutes les 40 min (0, 40, 80 dans les Galeries).
+    // +50 % : un coup de pioche toutes les 40 min (40, 80, 120 dans les Galeries).
     const fast = { ...team(2), rates: [50, 0] };
     expect(digCount(ctx, 120, fast)).toBe(3 + 2);
     expect(zoneDigCounts(ctx, 240, fast)).toEqual([3 + 2, 3 + 2, 0]);
@@ -267,10 +269,53 @@ describe('Souterrains : talents', () => {
     expect(undergroundZones(late, 100)).toHaveLength(2);
   });
 
+  it('arrête l’ascenseur à chaque coup de pioche de l’équipe, sans tenir compte de la descente', () => {
+    const hours = Array.from({ length: 24 }, (_, i) => (i + 1) * 60);
+    expect(digStops(ctx, [])).toEqual(hours);
+    expect(digStops(ctx, [0, 0])).toEqual(hours);
+    // +50 % : toutes les 40 min, dès 40 min (avant la durée minimale d'une heure).
+    const fast = digStops(ctx, [50]);
+    expect(fast.slice(0, 4)).toEqual([40, 80, 120, 160]);
+    expect(fast.at(-1)).toBe(1440);
+    // Piège Sable (+33 %, 45,1 min) : la plus courte durée entière qui compte chaque coup, sans
+    // arrêt à 1 h ni à 24 h, où aucun coup ne tombe.
+    const trap = digStops(ctx, [33]);
+    expect(trap.slice(0, 4)).toEqual([46, 91, 136, 181]);
+    expect(trap).not.toContain(60);
+    expect(trap.at(-1)).toBe(1399);
+    for (const m of trap) {
+      expect(digCount(ctx, m, { ...team(1), rates: [33] })).toBe(
+        digCount(ctx, m - 1, { ...team(1), rates: [33] }) + 1,
+      );
+    }
+    // Deux cadences : les arrêts des deux, une seule fois chacun.
+    expect(digStops(ctx, [0, 50]).slice(0, 5)).toEqual([40, 60, 80, 120, 160]);
+  });
+
+  it('avance la durée la plus courte au premier coup de pioche du plus rapide', () => {
+    expect(minDigMinutes(ctx, [])).toBe(60);
+    expect(minDigMinutes(ctx, [0, 33])).toBe(46);
+    expect(isValidDigDuration(ctx, 46, [0, 33])).toBe(true);
+    expect(isValidDigDuration(ctx, 45, [0, 33])).toBe(false);
+    expect(isValidDigDuration(ctx, 46, [])).toBe(false);
+    expect(isValidDigDuration(ctx, 1441, [33])).toBe(false);
+  });
+
+  it('compte un coup de pioche dans la zone atteinte avant qu’il tombe', () => {
+    // Ruée Sable (+50 %) : Profondeurs à 80 min, Cœur de la Terre à 400.
+    const rush = { ...team(1), descent: 50 };
+    expect(zoneDigCounts(ctx, 120, rush)).toEqual([1, 1, 0]);
+    expect(zoneDigCounts(ctx, 180, rush)).toEqual([1, 2, 0]);
+    expect(zoneDigCounts(ctx, 420, rush)).toEqual([1, 5, 1]);
+    // Sans descente, un coup qui tombe pile à l'entrée d'une zone compte dans la précédente.
+    expect(zoneDigCounts(ctx, 180, team(1))).toEqual([2, 1, 0]);
+  });
+
   it('tire dans le Cœur de la Terre plus tôt avec la descente', () => {
     const core = new Set(ctx.lootTable('butin-souterrains-coeur')!.entries.map((e) => e.itemId));
+    // Zones à 48 et 240 min : aucun coup ne tombe dans les Galeries, traversées en 48 min.
     const deep = { ...team(3), descent: 150 };
-    expect(zoneDigCounts(ctx, 600, deep)).toEqual([3 * 1, 3 * 3, 3 * 6]);
+    expect(zoneDigCounts(ctx, 600, deep)).toEqual([0, 3 * 4, 3 * 6]);
     let coreFound = 0;
     for (let seed = 0; seed < 100; seed++) {
       for (const s of resolveDig(ctx, { seed, minutes: 600, bonuses: deep, tierIds: ALL_TIERS })) {

@@ -81,6 +81,10 @@ Pièges :
 - **Nouveau compteur de valeur** (argent, stock, réserve) : lui donner sa contrainte
   ``check('<table>_<colonne>_nonnegative', sql`${t.colonne} >= 0`)`` dans le schéma, comme
   `inventory.quantity`. Une violation répond 409 `INVALID_STATE`, signalée dans « Santé de l'API ».
+- **Nouvelle clé étrangère** (`.references(...)`) : lui donner son index dans le schéma, partiel
+  si la colonne peut être nulle (``index('eggs_parent_a').on(t.parentAId).where(sql`… is not
+null`)``). Postgres ne le crée pas : sans lui, chaque ligne supprimée dans la table visée fait
+  parcourir toute la table qui la référence. Pour `pokemon`, `db-constraints.test.ts` le vérifie.
 
 ## Changer le contenu
 

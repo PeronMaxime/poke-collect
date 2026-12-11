@@ -301,8 +301,10 @@ colonne et du DTO).
 ## Le Pokédex ne garde que les espèces et les formes régionales
 
 **Choix.** Depuis le 23 nov. (demande de l'utilisateur), le Pokédex du joueur n'a plus que les
-espèces et la section des formes régionales (`DEX_FORM_SECTIONS`) ; son total, celui de l'onglet
-et les classements `species` / `shiny` (`dexForms`) ne comptent plus que ces formes. Les
+espèces et la section des formes régionales (`DEX_FORM_SECTIONS`). Depuis le 8 déc., le total de
+l'onglet Pokédex du menu et les classements `species` / `shiny` ne comptent plus que les espèces :
+aucune forme alternative, régionale comprise (la page Pokédex montre les régionales à part, hors
+pourcentage). Les
 Méga-Évolutions, formes Gigamax, Primo-Résurgences et formes de combat se complètent dans les
 collections : une par région pour les Méga et les Gigamax (les formes seules, sans leur Pokémon
 de base), une par espèce pour les Primo et les formes de combat (forme par défaut comprise), comme Deoxys parmi les
@@ -616,7 +618,10 @@ Piège Sable (cadence +33 %, `digRate`, pour lui seul), Voile Sable (cadence +10
 entières écoulées). La cadence divise l'intervalle entre deux coups de pioche du Pokémon ; la
 descente divise la durée d'entrée de chaque zone, arrondie à la minute supérieure (+50 % : 2 h →
 1 h 20). Les descentes s'additionnent **sans plafond** (trois Sablaireau : +150 %, le Cœur de la
-Terre en 4 h). Les bonus sont **figés au départ** (`underground_digs.bonuses`, calculés par
+Terre en 4 h). Un coup de pioche compte dans la zone où il **tombe** (au bout de son intervalle,
+`zoneDigCounts`), pas dans celle où son intervalle a commencé : compté au début, il effaçait
+l'avance de la descente (Ruée Sable ne donnait aucun coup de plus dans les Profondeurs, corrigé le
+10 déc. ; sans talent, rien ne change, les zones s'ouvrant sur des heures pleines). Les bonus sont **figés au départ** (`underground_digs.bonuses`, calculés par
 `digBonuses`) ; une fouille partie avant n'en a aucun (colonne à `null`).
 
 **Pourquoi.** Des paramètres à part plutôt que `lootRolls` : ajouter les souterrains à ce dernier
@@ -722,7 +727,12 @@ Originelles 3), et toutes les zones d'un palier ont la même durée d'entrée. A
 fouille, le joueur choisit **une zone par palier**, son parcours, en la touchant dans l'arbre
 des zones de la fenêtre de départ (les paliers de haut en bas, un tunnel relie les zones choisies
 depuis l'entrée, et la durée se règle à l'ascenseur, à droite : plus la fouille est longue, plus
-la cabine descend ; 3 déc., à la place du cylindre de chaque palier sur la barre horizontale ;
+la cabine descend ; elle ne s'arrête que là où tombe un coup de pioche de l'équipe choisie
+(`digStops`, 10 déc. : toutes les heures sans talent, toutes les 45 min 7 s avec Piège Sable),
+car s'arrêter ailleurs, à l'entrée d'une zone avancée par la descente par exemple, allonge la
+fouille sans rien rapporter ; la descente place les étapes, la cadence les arrêts ; la durée la
+plus courte est avancée au premier coup de pioche du plus rapide (`minDigMinutes`, vérifié par le
+serveur avec l'équipe : 46 min avec Piège Sable) ; les graduations ne marquent que des arrêts ; 3 déc., à la place du cylindre de chaque palier sur la barre horizontale ;
 la section « Zones et objets » de l'onglet, qui le gardait, est retirée le même jour : la fenêtre
 de départ montre déjà les objets de chaque zone ; sur téléphone, les zones d'un
 palier s'empilent, une par ligne, pour que leur nom se lise en entier) ; la première zone
@@ -922,3 +932,51 @@ expédition (307 ms en moyenne en production le 4 décembre). Et le fond d'ombre
 toutes les pages, la gardait chargée pour sa seule vitrine : chaque action qui fait avancer le
 joueur la relançait. Une statistique cumulée se compte quand l'événement a lieu, pas en relisant
 l'historique.
+
+## Toute clé étrangère vers un Pokémon a son index
+
+**Choix.** Les colonnes qui référencent `pokemon.id` (`eggs.parent_a_id`, `parent_b_id`,
+`hatched_pokemon_id`, `fossil_revivals.pokemon_id`, `daycare_slots.parent_a_id`, `parent_b_id`,
+`assistants.pokemon_id`) ont chacune un index, partiel (`is not null`) pour celles qui peuvent être
+nulles (migration 0202). `db-constraints.test.ts` refuse une nouvelle clé étrangère vers `pokemon`
+sans index.
+
+**Pourquoi.** Postgres n'indexe que la colonne référencée, pas celle qui référence. À chaque
+Pokémon supprimé, il cherche les lignes à mettre à `null` (ou à supprimer) dans chaque table qui
+le référence : sans index, un parcours complet de la table. Le transfert supprime ses Pokémon en
+une requête, mais ces vérifications ont lieu ligne par ligne : 200 Pokémon transférés au retour
+d'une expédition faisaient 600 parcours de `eggs`, qui garde les œufs éclos de tous les joueurs.
+C'était la cause des réclamations d'expédition lentes (seulement avec le transfert automatique) et
+des transferts lents du PC, qui grandissait avec le nombre d'œufs du jeu. Le temps de ces
+vérifications est compté dans le `DELETE`, sans apparaître comme une requête à part.
+
+## Casino : machine à sous à 97 %, cases indépendantes, jetons à part
+
+**Choix.** Onglet `casino` (Bâtiments), débloqué par la victoire contre Blanche (3e arène de
+Johto, `tabUnlocks.casino`, migration 0205). Les jetons sont un compteur à part
+(`player_profiles.casino_coins`, `CHECK >= 0`) : 20 offerts une seule fois, récupérés par un bouton
+(`POST /api/casino/welcome`, verrou `casino_opened_at`), puis 1 000 ₽ le jeton, sans revente. La
+machine joue toujours les cinq lignes (haut, milieu, bas, deux diagonales) pour une mise de 1, 5 ou
+10 jetons ; chacune des neuf cases est tirée **indépendamment** selon le poids de son symbole, et une
+ligne de trois symboles identiques rapporte mise × gain du symbole. Le serveur tire chaque partie
+avec une graine neuve (`spinSlots`) et crédite le gain dans la même transaction que la mise ; le
+jeu anime les rouleaux puis s'arrête sur la grille reçue. Réglages par défaut (poids / gain) :
+7 1 / 150, Maxi Pépite 2 / 10, Gros Champi 3 / 6, Super Ball 6 / 3, Baie Nanana 8 / 1, soit
+exactement 97 % des mises rendues. Les symboles sont des objets du jeu : Maxi Pépite et Gros
+Champi (artefacts des souterrains) ont remplacé Porygon et Pikachu (migration 0208 : le Pokémon à
+gagner reste un lot, pas un symbole), la Super Ball la Poké Ball (0209). Lots
+(`balance.casino.prizes`) : Porygon N. 5 à 1 000 jetons (tiré comme un sauvage, Charme Chroma
+compris, origine `casino`), Super Bonbon à 10, Aromates à 50, sans limite (prix fixés par 0210 :
+Porygon 10 000 → 1 000, les autres doublés). Un lot peut avoir une condition de déblocage
+(`unlock`, absente = toujours proposé) : Qulbutoké, Kecleon et Motisma, au prix de Porygon, ne sont
+proposés qu'une fois Johto, Hoenn ou Sinnoh débloquée (0211, rangés après Porygon par 0212) ; le
+serveur renvoie les lots proposés (`prizeIds`) et refuse les autres (`PRIZE_LOCKED`).
+
+**Pourquoi.** Des cases indépendantes rendent le taux de retour calculable exactement : une ligne
+gagne avec le symbole s à la probabilité p(s)³, et l'espérance s'additionne ligne par ligne même
+si les lignes partagent des cases (taux = 5 × Σ p(s)³ × gain(s), `slotReturnRate`). L'admin le
+recalcule en direct, et une alerte de cohérence signale une machine qui rendrait 100 % ou plus.
+97 % : le joueur perd très légèrement sur la durée (demande de l’utilisateur), avec au moins une ligne
+gagnante dans 38 % des parties et le jackpot une partie sur 1 600 environ. Les jetons de bienvenue se récupèrent par une action, pas
+à la lecture de l'onglet : une lecture qui écrit perd son message si sa réponse se perd (requête
+annulée, page remontée), et le joueur reçoit ses jetons sans le savoir.

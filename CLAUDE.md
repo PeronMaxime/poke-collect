@@ -83,6 +83,8 @@ change) : elle se met à jour avec le code, jamais « plus tard ».
   la CI lance les conteneurs avec ces restrictions.
 - **Un compteur de valeur (argent, stock, réserve) a son `CHECK (… >= 0)` en base** ; une
   violation répond 409 `INVALID_STATE` et apparaît dans « Santé de l'API » : c'est un défaut du code.
+- **Une clé étrangère a son index** (Postgres ne le crée pas) : sans lui, chaque ligne supprimée
+  dans la table visée parcourt toute la table qui la référence (transferts lents jusqu'à 0202).
 - **Un test qui appelle `/api/admin/*` passe par `promoteAdmin`** (`apps/api/test/support/api.ts`) :
   le rôle seul ne suffit plus, il faut le second facteur. Utiliser ensuite le cookie renvoyé (la
   session d'avant est remplacée).

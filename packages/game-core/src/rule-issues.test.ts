@@ -70,3 +70,14 @@ describe('évolutions par objet en expédition', () => {
     expect(ruleIssues(byLevel)).toEqual([]);
   });
 });
+
+describe('casino', () => {
+  it('signale une machine à sous qui rend plus que les mises', () => {
+    const ctx = testContext((c) => {
+      c.balance.casino.symbols.seven.payout = 1000;
+    });
+    expect(ruleIssues(ctx)).toEqual([
+      expect.objectContaining({ severity: 'warning', entity: 'balance' }),
+    ]);
+  });
+});

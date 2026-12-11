@@ -5,14 +5,7 @@ import { readStoredJson, writeStoredJson } from './storage';
  * Widgets de la colonne de droite (grand écran) : un par bâtiment, la couveuse à côté de la
  * pension. L'ordre et les widgets masqués sont propres à l'appareil (navigateur).
  */
-export const WIDGETS = [
-  'center',
-  'daycare',
-  'incubator',
-  'laboratory',
-  'farm',
-  'underground',
-] as const;
+const WIDGETS = ['center', 'daycare', 'incubator', 'laboratory', 'farm', 'underground'] as const;
 /** Identifiant d'un widget de la colonne de droite. */
 export type WidgetId = (typeof WIDGETS)[number];
 

@@ -397,6 +397,285 @@
         }
       ]
     },
+    "casino": {
+      "coinPrice": 1000,
+      "welcomeCoins": 20,
+      "bets": [
+        1,
+        5,
+        10
+      ],
+      "symbols": {
+        "seven": {
+          "weight": 1,
+          "payout": 150
+        },
+        "big-nugget": {
+          "weight": 2,
+          "payout": 10
+        },
+        "big-mushroom": {
+          "weight": 3,
+          "payout": 6
+        },
+        "great-ball": {
+          "weight": 6,
+          "payout": 3
+        },
+        "berry": {
+          "weight": 8,
+          "payout": 1
+        }
+      },
+      "prizes": [
+        {
+          "id": "porygon",
+          "reward": {
+            "type": "pokemon",
+            "speciesId": 137,
+            "level": 5
+          },
+          "coins": 1000
+        },
+        {
+          "id": "wobbuffet",
+          "reward": {
+            "type": "pokemon",
+            "speciesId": 202,
+            "level": 5
+          },
+          "coins": 1000,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "johto"
+          }
+        },
+        {
+          "id": "kecleon",
+          "reward": {
+            "type": "pokemon",
+            "speciesId": 352,
+            "level": 5
+          },
+          "coins": 1000,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "hoenn"
+          }
+        },
+        {
+          "id": "rotom",
+          "reward": {
+            "type": "pokemon",
+            "speciesId": 479,
+            "level": 5
+          },
+          "coins": 1000,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "sinnoh"
+          }
+        },
+        {
+          "id": "rare-candy",
+          "reward": {
+            "type": "item",
+            "itemId": "rare-candy",
+            "quantity": 1
+          },
+          "coins": 10
+        },
+        {
+          "id": "adamant-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "adamant-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "bold-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "bold-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "brave-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "brave-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "calm-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "calm-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "careful-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "careful-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "gentle-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "gentle-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "hasty-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "hasty-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "impish-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "impish-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "jolly-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "jolly-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "lax-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "lax-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "lonely-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "lonely-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "mild-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "mild-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "modest-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "modest-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "naive-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "naive-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "naughty-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "naughty-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "quiet-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "quiet-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "rash-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "rash-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "relaxed-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "relaxed-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "sassy-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "sassy-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "serious-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "serious-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        },
+        {
+          "id": "timid-mint",
+          "reward": {
+            "type": "item",
+            "itemId": "timid-mint",
+            "quantity": 1
+          },
+          "coins": 50
+        }
+      ]
+    },
     "tabUnlocks": {
       "farm": {
         "type": "regionUnlocked",
@@ -405,6 +684,10 @@
       "guild": {
         "type": "regionUnlocked",
         "regionId": "johto"
+      },
+      "casino": {
+        "type": "trainerDefeated",
+        "trainerId": "blanche"
       },
       "quests": {
         "type": "trainerDefeated",
@@ -445,6 +728,55 @@
             "type": "regionUnlocked",
             "regionId": "hoenn"
           }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "sinnoh"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "unys"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "kalos"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "alola"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "galar"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "hisui"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "paldea"
+          }
         }
       ],
       "daycare": [
@@ -463,6 +795,61 @@
             "count": 2,
             "regionId": "hoenn"
           }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "badgeCount",
+            "count": 2,
+            "regionId": "sinnoh"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "badgeCount",
+            "count": 2,
+            "regionId": "unys"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "badgeCount",
+            "count": 2,
+            "regionId": "kalos"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "badgeCount",
+            "count": 2,
+            "regionId": "alola"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "badgeCount",
+            "count": 2,
+            "regionId": "galar"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "hisui"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "badgeCount",
+            "count": 2,
+            "regionId": "paldea"
+          }
         }
       ],
       "incubator": [],
@@ -473,6 +860,38 @@
             "type": "badgeCount",
             "count": 4,
             "regionId": "hoenn"
+          }
+        },
+        {
+          "amount": 2,
+          "unlock": {
+            "type": "badgeCount",
+            "count": 4,
+            "regionId": "sinnoh"
+          }
+        },
+        {
+          "amount": 2,
+          "unlock": {
+            "type": "badgeCount",
+            "count": 4,
+            "regionId": "unys"
+          }
+        },
+        {
+          "amount": 2,
+          "unlock": {
+            "type": "badgeCount",
+            "count": 4,
+            "regionId": "kalos"
+          }
+        },
+        {
+          "amount": 2,
+          "unlock": {
+            "type": "badgeCount",
+            "count": 4,
+            "regionId": "galar"
           }
         }
       ],
@@ -490,6 +909,55 @@
           "unlock": {
             "type": "regionUnlocked",
             "regionId": "hoenn"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "sinnoh"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "unys"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "kalos"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "alola"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "galar"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "hisui"
+          }
+        },
+        {
+          "amount": 1,
+          "unlock": {
+            "type": "regionUnlocked",
+            "regionId": "paldea"
           }
         }
       ]

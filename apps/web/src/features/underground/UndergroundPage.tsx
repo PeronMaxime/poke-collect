@@ -4,16 +4,10 @@
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { GameContext } from '@poke/game-core';
-import type { ClaimDigsResponse, UndergroundDigDto } from '@poke/shared';
+import type { UndergroundDigDto } from '@poke/shared';
 import { CancelButton } from '../../components/ui';
 import { keys, recallDig, refresh } from '../../lib/queries';
-import {
-  errorText,
-  formatCountdown,
-  formatDuration,
-  stacksText,
-  typeLabel,
-} from '../../lib/labels';
+import { errorText, formatCountdown, formatDuration, typeLabel } from '../../lib/labels';
 import {
   BuildingSection,
   EMPTY_PLACE,
@@ -22,6 +16,7 @@ import {
   StateTag,
 } from '../buildings/BuildingParts';
 import { DigDialog } from './DigDialog';
+import { DigReveal } from './DigReveal';
 import { DigProgress } from './TierBar';
 import { digStatus, useUndergroundState } from './useUndergroundState';
 
@@ -34,7 +29,7 @@ function useUndergroundPage({ ctx }: { ctx: GameContext }) {
     onSuccess: ({ loot }) => {
       // Fouille gardée (Roc Solide) : ses trouvailles s'affichent comme à la réclamation.
       if (loot.length === 0) return refresh(queryClient, keys.underground, keys.pokemon);
-      state.setFound({ digs: 1, loot });
+      state.setFound({ digs: 1, loot, ...state.returnOf(state.dig) });
       return refresh(queryClient, keys.underground, keys.pokemon, keys.inventory);
     },
   });
@@ -62,11 +57,7 @@ export function UndergroundPage({ ctx }: { ctx: GameContext }) {
         title="Souterrains"
         label="les souterrains"
         actions={
-          <button
-            className="btn-primary"
-            disabled={ready === 0 || pending}
-            onClick={() => claim.mutate()}
-          >
+          <button className="btn-primary" disabled={ready === 0 || pending} onClick={m.claimNow}>
             {claim.isPending ? 'Remontée…' : 'Récupérer'}
           </button>
         }
@@ -81,7 +72,6 @@ export function UndergroundPage({ ctx }: { ctx: GameContext }) {
         }
       >
         {error && <Notice tone="bad">{errorText(error)}</Notice>}
-        {found && <FoundNotice ctx={ctx} found={found} onClose={() => setFound(null)} />}
         {dig ? (
           <DigCard m={m} dig={dig} />
         ) : (
@@ -98,27 +88,9 @@ export function UndergroundPage({ ctx }: { ctx: GameContext }) {
         )}
       </BuildingSection>
 
+      <DigReveal ctx={ctx} data={found} onClose={() => setFound(null)} />
       {m.launching && <DigDialog ctx={ctx} openTierIds={m.openTierIds} onClose={m.closeLaunch} />}
     </div>
-  );
-}
-
-/** Objets rapportés par la dernière réclamation. */
-function FoundNotice({
-  ctx,
-  found,
-  onClose,
-}: {
-  ctx: GameContext;
-  found: ClaimDigsResponse;
-  onClose: () => void;
-}) {
-  return (
-    <Notice tone={found.loot.length > 0 ? 'ok' : 'warn'} onClose={onClose}>
-      {found.loot.length > 0
-        ? `Tes Pokémon remontent avec : ${stacksText(ctx, found.loot)}.`
-        : 'Tes Pokémon remontent les mains vides cette fois. Une fouille plus longue rapporte davantage.'}
-    </Notice>
   );
 }
 

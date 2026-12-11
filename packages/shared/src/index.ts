@@ -21,6 +21,7 @@ export * from './candies';
 export * from './daycare';
 export * from './laboratory';
 export * from './museum';
+export * from './casino';
 export * from './farm';
 export * from './underground';
 export * from './expeditions';

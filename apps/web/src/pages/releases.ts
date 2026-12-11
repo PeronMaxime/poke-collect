@@ -15,6 +15,61 @@ export interface Release {
 /** Les entrées, de la plus récente à la plus ancienne. */
 export const RELEASES: Release[] = [
   {
+    date: '8 décembre 2026',
+    title: 'Le casino, et des chromatiques mieux mis en valeur et mieux protégés',
+    changes: [
+      {
+        section: 'Casino',
+        items: [
+          'Nouveau bâtiment : le casino ouvre ses portes après ta victoire contre Blanche, la Championne de Doublonville. La maison t’offre 20 jetons pour commencer ; ensuite, un jeton coûte 1 000 ₽ au guichet.',
+          'Machine à sous : choisis ta mise (1, 5 ou 10 jetons), tire le levier et aligne trois symboles identiques en haut, au milieu, en bas ou en diagonale. Plusieurs lignes peuvent gagner à la fois, et trois 7 alignés, c’est le jackpot : 150 fois la mise !',
+          'Le guichet et la boutique des lots ont leur propre onglet : échange tes jetons contre un Porygon (1 000 jetons), des Super Bonbons et des Aromates. Au même prix que Porygon, Qulbutoké rejoint les lots quand Johto est débloquée, Kecleon avec Hoenn et Motisma avec Sinnoh.',
+        ],
+      },
+      {
+        section: 'Chromatiques',
+        items: [
+          'En thème clair, les cases de tes Pokémon chromatiques se repèrent enfin d’un coup d’œil : contour doré, fond doré et étoile bien visible derrière le Pokémon.',
+          'À l’éclosion des œufs et à la restauration des fossiles au Laboratoire, « Tout transférer » ne touche plus aux chromatiques. Tu peux toujours en transférer un par son propre bouton.',
+        ],
+      },
+      {
+        section: 'Souterrains',
+        items: [
+          'Au retour d’une fouille, une fenêtre montre tes Pokémon qui remontent et leurs trouvailles une à une, que tu récupères depuis l’onglet ou depuis sa fenêtre réduite. Un bouton les renvoie aussitôt creuser, avec la même équipe, la même durée et le même parcours.',
+          'Ruée Sable et Force Sable servent enfin pleinement : un coup de pioche compte dans la zone où tes Pokémon sont arrivés quand il tombe. Avant, la descente plus rapide ne leur faisait souvent rien trouver de plus en profondeur.',
+          'L’ascenseur de la fenêtre de départ s’arrête à chaque coup de pioche de ton équipe : toutes les heures, ou plus souvent si un talent comme Piège Sable accélère la cadence, et dès le premier coup, quitte à partir moins d’une heure. Plus de minutes de fouille perdues entre deux coups.',
+          'La fenêtre de départ indique la cadence de ton équipe, mise à jour selon les talents des Pokémon choisis : un coup de pioche toutes les combien, et pour qui.',
+        ],
+      },
+      {
+        section: 'Bâtiments',
+        items: [
+          'Sinnoh agrandit ta base comme Johto et Hoenn : un emplacement d’expédition et un Centre Pokémon de plus dès que la région s’ouvre, une pension de plus à ton 2e badge de Sinnoh et 2 places de restauration de fossiles au Laboratoire à ton 4e.',
+        ],
+      },
+      {
+        section: 'Rapidité',
+        items: [
+          'Le transfert de Pokémon est bien plus rapide, au PC comme au retour des expéditions qui transfèrent automatiquement leurs captures.',
+          'La Fiche Dresseur s’ouvre bien plus vite, même après des centaines d’expéditions.',
+        ],
+      },
+      {
+        section: 'Classements',
+        items: [
+          'Les classements « Espèces » et « Chromatiques », comme le total du Pokédex dans le menu, ne comptent plus que les espèces : les formes alternatives (régionales, Méga, Gigamax…) n’y entrent plus.',
+        ],
+      },
+      {
+        section: 'Menu',
+        items: [
+          'Sur grand écran, les bâtiments restent dans le menu même quand leur widget est affiché dans la colonne de droite.',
+        ],
+      },
+    ],
+  },
+  {
     date: '3 décembre 2026',
     title: 'La région de Sinnoh, les souterrains, les objets tenus et le Musée',
     changes: [

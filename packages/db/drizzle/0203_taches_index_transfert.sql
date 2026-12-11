@@ -1,0 +1,4 @@
+-- Page « À faire » : la suite de la mise en production des index des clés étrangères vers
+-- `pokemon` (0202), cause trouvée des réclamations d'expédition et des transferts lents.
+INSERT INTO "admin_tasks" ("kind", "title", "details", "due_on") VALUES
+('watch', 'Transferts accélérés : vérifier les temps', 'Chaque Pokémon supprimé (transfert du PC, transfert automatique au retour d’expédition) faisait parcourir en entier eggs (3 fois, œufs éclos de tous les joueurs gardés), fossil_revivals et daycare_slots : leurs clés étrangères vers pokemon n’avaient pas d’index (ajoutés par 0202). Vérifier dans Suivi → Santé de l’API que POST /api/expeditions/:id/claim et le transfert du PC sont repassés sous 100 ms, même pour des centaines de Pokémon ; si une réclamation reste lente, regarder sa requête SQL la plus lente (tâche « Réclamations d’expédition lentes »).', NULL);

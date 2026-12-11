@@ -1,6 +1,7 @@
 /**
  * État des souterrains commun à l'onglet et à sa fenêtre réduite : la fouille de la galerie (en
- * cours, terminée ou aucune), ses Pokémon, la réclamation et la fenêtre de départ.
+ * cours, terminée ou aucune), ses Pokémon, la réclamation (et sa fenêtre de retour) et la fenêtre
+ * de départ.
  */
 import { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -17,6 +18,7 @@ import {
   usePokemon,
   useUnderground,
 } from '../../lib/queries';
+import type { DigFound } from './DigReveal';
 import { zoneName } from './TierBar';
 
 const NO_TIERS: readonly string[] = [];
@@ -54,22 +56,30 @@ export function useUndergroundState(tickMs?: number) {
   const underground = useUnderground();
   const pokemon = usePokemon();
   const now = useNow(tickMs);
-  const [found, setFound] = useState<ClaimDigsResponse | null>(null);
+  // Retour de la dernière fouille réclamée : sa fenêtre est ouverte tant qu'il n'est pas nul.
+  const [found, setFound] = useState<DigFound | null>(null);
   // Galerie libre cliquée : fenêtre de départ.
   const [launching, setLaunching] = useState(false);
   const closeLaunch = useCallback(() => setLaunching(false), []);
+  const byId = useMemo(() => new Map((pokemon.data ?? []).map((p) => [p.id, p])), [pokemon.data]);
+  const membersOf = (d: UndergroundDigDto) => d.pokemonIds.flatMap((id) => byId.get(id) ?? []);
+  /** Ce que la fenêtre de retour garde d'une fouille : ses Pokémon et de quoi la relancer. */
+  const returnOf = (d: UndergroundDigDto | null): Omit<DigFound, keyof ClaimDigsResponse> => ({
+    members: d ? membersOf(d) : [],
+    relaunch: d ? { pokemonIds: d.pokemonIds, minutes: d.minutes, route: d.route } : null,
+  });
+
+  const data = underground.data;
+  const serverNow = now + serverOffset(data, underground.dataUpdatedAt);
+  const dig = data?.dig ?? null;
+  // La fouille est lue au clic, avant que la réclamation ne la fasse disparaître.
   const claim = useMutation({
-    mutationFn: () => claimDigs(),
+    mutationFn: async (back: ReturnType<typeof returnOf>) => ({ ...(await claimDigs()), ...back }),
     onSuccess: (data) => {
       setFound(data);
       return refresh(queryClient, keys.underground, keys.pokemon, keys.inventory);
     },
   });
-  const byId = useMemo(() => new Map((pokemon.data ?? []).map((p) => [p.id, p])), [pokemon.data]);
-
-  const data = underground.data;
-  const serverNow = now + serverOffset(data, underground.dataUpdatedAt);
-  const dig = data?.dig ?? null;
   return {
     serverNow,
     /** Chargé : sans données, la galerie n'est montrée ni libre ni occupée. */
@@ -78,12 +88,16 @@ export function useUndergroundState(tickMs?: number) {
     openTierIds: data?.openTierIds ?? NO_TIERS,
     ready: readyDigCount(dig, serverNow),
     /** Pokémon d'une fouille, dans l'ordre de l'équipe (ceux qui n'existent plus sont omis). */
-    membersOf: (d: UndergroundDigDto) => d.pokemonIds.flatMap((id) => byId.get(id) ?? []),
+    membersOf,
+    /** Pokémon et départ d'une fouille, pour la fenêtre de retour (`found`). */
+    returnOf,
     found,
     setFound,
     launching,
     setLaunching,
     closeLaunch,
     claim,
+    /** Réclame la fouille terminée ; son résultat ouvre la fenêtre de retour (`found`). */
+    claimNow: () => claim.mutate(returnOf(dig)),
   };
 }

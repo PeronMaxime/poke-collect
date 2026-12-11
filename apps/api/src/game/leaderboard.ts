@@ -1,8 +1,7 @@
 import { asc, isNotNull, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
-import { playerProfiles, pokedex, pokedexForms, trainerProgress } from '@poke/db';
+import { playerProfiles, pokedex, trainerProgress } from '@poke/db';
 import type { Db } from '@poke/db';
-import { dexForms } from '@poke/game-core';
 import type { GameContext } from '@poke/game-core';
 import type { LeaderboardEntryDto, LeaderboardKind, LeaderboardResponse } from '@poke/shared';
 import { displayedFavorite, favoriteColumns } from './favorite';
@@ -15,21 +14,14 @@ import { displayedFavorite, favoriteColumns } from './favorite';
 /** Nombre de dresseurs affichés en tête de classement. */
 const LEADERBOARD_SIZE = 50;
 
-/** Formes qui ont leur case au Pokédex (les formes régionales) : comptées avec les espèces. */
-const DEX_FORM_IDS = sql.join(
-  dexForms().map((f) => sql`${f.id}`),
-  sql`, `,
-);
-
-/** Espèces capturées (ou en shiny) et formes du Pokédex capturées (sous-requêtes corrélées). */
+/**
+ * Espèces capturées (ou en shiny), sous-requête corrélée au profil. Aucune forme alternative ne
+ * compte (régionale, Méga, Gigamax…) : une espèce, une case.
+ */
 function caughtCount(shiny: boolean): SQL {
-  return sql`((select count(*) from ${pokedex}
+  return sql`(select count(*) from ${pokedex}
       where ${pokedex.ownerId} = ${playerProfiles.userId}
-        and ${shiny ? pokedex.caughtShiny : pokedex.caught})
-    + (select count(*) from ${pokedexForms}
-      where ${pokedexForms.ownerId} = ${playerProfiles.userId}
-        and ${pokedexForms.formId} in (${DEX_FORM_IDS})
-        ${shiny ? sql`and ${pokedexForms.caughtShiny}` : sql``}))`;
+        and ${shiny ? pokedex.caughtShiny : pokedex.caught})`;
 }
 
 /** Valeur classée de chaque joueur (sous-requête corrélée au profil). */

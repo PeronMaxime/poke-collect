@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_CASINO_SETTINGS, casinoSettingsSchema } from './casino';
 import { combatSettingsSchema, dungeonSettingsSchema } from './combat';
 import { itemStackSchema, slugSchema } from './common';
 import { facilityUnlocksSchema } from './facilities';
@@ -189,6 +190,8 @@ export const balanceSettingsSchema = z.object({
   bag: bagSettingsSchema.optional(),
   /** Pages du Musée et leur bonus d'argent ; absent = `DEFAULT_MUSEUM_SETTINGS`. */
   museum: museumSettingsSchema.default(DEFAULT_MUSEUM_SETTINGS),
+  /** Casino : jetons, machine à sous et lots ; absent = `DEFAULT_CASINO_SETTINGS`. */
+  casino: casinoSettingsSchema.default(DEFAULT_CASINO_SETTINGS),
   /** Déblocage des onglets du menu ; absent = tous ouverts. */
   tabUnlocks: tabUnlocksSchema.optional(),
   /** Pensions, places du Laboratoire, parcelles et Centres en plus selon la progression ; absent = aucun. */

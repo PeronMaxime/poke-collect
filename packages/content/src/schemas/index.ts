@@ -10,6 +10,7 @@ export * from './combat';
 export * from './unlock';
 export * from './menu';
 export * from './museum';
+export * from './casino';
 export * from './rewards';
 export * from './facilities';
 export * from './underground';

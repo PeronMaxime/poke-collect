@@ -32,6 +32,9 @@ function itemSourcesOutsideShop(content: GameContentData): Map<string, string[]>
   for (const c of balance.expeditionCompletions ?? []) {
     noteReward(c.rewards, `complétion « ${c.id} »`);
   }
+  for (const p of balance.casino.prizes) {
+    if (p.reward.type === 'item') note(p.reward.itemId, `lot du casino « ${p.id} »`);
+  }
   return sources;
 }
 

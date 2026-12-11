@@ -2,7 +2,6 @@
  * Onglets du menu du jeu : libellés, onglet désigné par l'adresse, sections repliées, onglets
  * verrouillés, et ce qui attend le joueur onglet par onglet (pastilles du menu).
  */
-import { DEX_FORM_SECTIONS } from '@poke/data';
 import { MENU_TABS } from '@poke/content';
 import type { MenuTabId as TabId } from '@poke/content';
 import { eggsLaid, isTabUnlocked } from '@poke/game-core';
@@ -24,9 +23,6 @@ export const TAB_LABELS = Object.fromEntries(MENU_TABS.map((t) => [t.id, t.label
   string
 >;
 
-/** Sections du Pokédex dont les formes comptent dans son total (les formes régionales). */
-export const DEX_FORM_KINDS = new Set<string | undefined>(DEX_FORM_SECTIONS.map((s) => s.kind));
-
 /** Onglet du menu, ou page du wiki (lien de l'en-tête). */
 export type PageId = TabId | typeof WIKI_HASH;
 
@@ -42,6 +38,7 @@ export const WINDOWED_TABS = new Set<PageId>([
   'laboratory',
   'farm',
   'underground',
+  'casino',
 ]);
 
 /** Sections du menu repliées par le joueur (par titre), gardées d'une visite à l'autre. */

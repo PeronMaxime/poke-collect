@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import {
   BattlesPage,
+  CasinoPage,
   CenterPage,
   DaycarePage,
   DungeonsPage,
@@ -53,6 +54,7 @@ export function GameMain({ h }: { h: HomeModel }) {
                 {tab === 'laboratory' && <LaboratoryPage ctx={ctx} />}
                 {tab === 'farm' && <FarmPage ctx={ctx} />}
                 {tab === 'underground' && <UndergroundPage ctx={ctx} />}
+                {tab === 'casino' && <CasinoPage ctx={ctx} />}
                 {tab === 'quests' && <QuestsPage ctx={ctx} />}
                 {tab === 'shop' && <ShopPage ctx={ctx} />}
                 {tab === 'pc' && <PcPage ctx={ctx} />}

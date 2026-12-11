@@ -299,20 +299,20 @@ describe('dépendances en boucle', () => {
 describe('réglages de l’équilibrage', () => {
   it('signale les onglets et rubriques inconnus ou en double', () => {
     const issues = newIssues((c) => {
-      c.balance.menu = { groups: [['pc', 'pc', 'casino']], titles: ['A', 'B'] };
+      c.balance.menu = { groups: [['pc', 'pc', 'arcade']], titles: ['A', 'B'] };
       c.balance.bag = {
         tabs: [{ title: 'Tout', sections: ['ball', 'gemmes'] }],
         sectionTitles: { x: 'X' },
       };
-      c.balance.tabUnlocks = { ...c.balance.tabUnlocks, casino: { type: 'always' } };
+      c.balance.tabUnlocks = { ...c.balance.tabUnlocks, arcade: { type: 'always' } };
     });
     expect(issues).toEqual([
-      'warning balance:- Menu : onglet(s) inconnu(s) ignoré(s) : « casino »',
+      'warning balance:- Menu : onglet(s) inconnu(s) ignoré(s) : « arcade »',
       'warning balance:- Menu : onglet(s) placé(s) deux fois (seule la première place compte) : « pc »',
       'warning balance:- Menu : 1 titre(s) sans section',
       'warning balance:- Sac : rubrique(s) inconnue(s) ignorée(s) : « gemmes »',
       'warning balance:- Sac : titre(s) de rubrique(s) inconnue(s) ignoré(s) : « x »',
-      'warning balance:- Onglets à débloquer : onglet(s) inconnu(s), condition sans effet : « casino »',
+      'warning balance:- Onglets à débloquer : onglet(s) inconnu(s), condition sans effet : « arcade »',
     ]);
   });
 

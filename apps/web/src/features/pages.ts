@@ -46,6 +46,8 @@ export const PokedexPage = lazyPage(() =>
 );
 /** Onglet « Musée », chargé à la demande. */
 export const MuseumPage = lazyPage(() => import('./museum/MuseumPage').then((m) => m.MuseumPage));
+/** Onglet « Casino », chargé à la demande. */
+export const CasinoPage = lazyPage(() => import('./casino/CasinoPage').then((m) => m.CasinoPage));
 /** Onglet « Sac », chargé à la demande. */
 export const InventoryPage = lazyPage(() =>
   import('./bag/InventoryPage').then((m) => m.InventoryPage),
@@ -86,6 +88,7 @@ export const PRELOADED_PAGES = [
   TeamsPage,
   PokedexPage,
   MuseumPage,
+  CasinoPage,
   InventoryPage,
   TrainerCardPage,
   GuildPage,

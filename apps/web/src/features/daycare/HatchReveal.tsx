@@ -28,27 +28,38 @@ import {
   usePokemon,
 } from '../../lib/queries';
 import { errorText, natureLabel, speciesName } from '../../lib/labels';
+import { CoinIcon } from '../casino/SlotSymbolIcon';
 import { CornerTag, CrossIcon, LAUNCH_DIALOG_CLASS, ResultFrame } from '../common/dialogParts';
 
 const STEP = 0.5; // secondes entre deux éclosions
 
-/** Œuf ou fossile : titre de la fenêtre et image qui tremble avant chaque Pokémon. */
+/**
+ * Œuf, fossile ou lot du casino : titre de la fenêtre, image qui tremble avant chaque Pokémon, et
+ * fenêtre ajustée au nombre de Pokémon (`fitted`, tuiles de largeur fixe) ou grille des œufs.
+ */
 const KINDS = {
   egg: {
     title: (n: number) => `${n} œuf${n > 1 ? 's' : ''} éclo${n > 1 ? 's' : ''} !`,
     cover: <Egg size={64} />,
+    fitted: false,
   },
   fossil: {
     title: (n: number) => `${n} fossile${n > 1 ? 's' : ''} restauré${n > 1 ? 's' : ''} !`,
     cover: <FossilStone />,
+    fitted: true,
   },
-} satisfies Record<string, { title: (n: number) => string; cover: ReactNode }>;
+  prize: {
+    title: (n: number) => `${n} Pokémon gagné${n > 1 ? 's' : ''} au casino !`,
+    cover: <CoinIcon size={64} />,
+    fitted: true,
+  },
+} satisfies Record<string, { title: (n: number) => string; cover: ReactNode; fitted: boolean }>;
 
 /**
- * Largeur de la fenêtre des fossiles selon le nombre de colonnes (au plus 6) : tuiles de 9,5 rem,
+ * Largeur d'une fenêtre ajustée (fossiles, lots) selon le nombre de colonnes (au plus 6) : tuiles de 9,5 rem,
  * marges et barre de défilement comprises, et au moins 36 rem pour les boutons de la barre du bas.
  */
-const FOSSIL_WIDTHS = [
+const FITTED_WIDTHS = [
   '',
   'max-w-[36rem]!',
   'max-w-[36rem]!',
@@ -61,12 +72,12 @@ const FOSSIL_WIDTHS = [
 /** Grille des œufs : 6 par rangée sur ordinateur. */
 const EGG_GRID = 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6';
 
-/** Grille des fossiles : tuiles de largeur fixe, centrées, autant que la fenêtre en contient. */
-const FOSSIL_GRID = 'grid-cols-2 sm:grid-cols-[repeat(auto-fit,9.5rem)] sm:justify-center';
+/** Grille ajustée : tuiles de largeur fixe, centrées, autant que la fenêtre en contient. */
+const FITTED_GRID = 'grid-cols-2 sm:grid-cols-[repeat(auto-fit,9.5rem)] sm:justify-center';
 
 /**
  * Éclosion animée : chaque œuf tremble, se brise, puis révèle son Pokémon. Sert aussi au Laboratoire
- * (fossiles restaurés, `kind="fossil"`).
+ * (fossiles restaurés, `kind="fossil"`) et au casino (lot échangé, `kind="prize"`).
  */
 export function HatchReveal({
   ctx,
@@ -86,7 +97,7 @@ export function HatchReveal({
       onClose={onClose}
       wide="xl"
       className={`${LAUNCH_DIALOG_CLASS} ${
-        kind === 'fossil' && data ? FOSSIL_WIDTHS[Math.min(data.hatched.length, 6)] : ''
+        KINDS[kind].fitted && data ? FITTED_WIDTHS[Math.min(data.hatched.length, 6)] : ''
       }`}
     >
       {data && <HatchContent ctx={ctx} data={data} onClose={onClose} kind={kind} />}
@@ -135,13 +146,17 @@ function useHatchContent({
   const [transferred, setTransferred] = useState<ReadonlySet<string>>(new Set());
   const markTransferred = (ids: string[]) => setTransferred((cur) => new Set([...cur, ...ids]));
   const [confirmingAll, setConfirmingAll] = useState(false);
+  // « Tout transférer » épargne les favoris et les chromatiques : un chromatique ne part qu'un par un.
   const transferable = data.hatched
     .map((p) => current.get(p.id) ?? p)
     .filter(
       (p) =>
-        !transferred.has(p.id) && !p.locked && !p.busy && isTransferableSpecies(ctx, p.speciesId),
+        !transferred.has(p.id) &&
+        !p.locked &&
+        !p.busy &&
+        !p.isShiny &&
+        isTransferableSpecies(ctx, p.speciesId),
     );
-  const shinyCount = transferable.filter((p) => p.isShiny).length;
   const transferAll = useMutation({
     mutationFn: (ids: string[]) => transferPokemon(ids),
     onSuccess: (res, ids) => {
@@ -181,7 +196,6 @@ function useHatchContent({
     confirmingAll,
     setConfirmingAll,
     transferable,
-    shinyCount,
     transferAll,
     allCandies,
     confirming,
@@ -209,7 +223,6 @@ function HatchContent({
     instant,
     setConfirmingAll,
     transferable,
-    shinyCount,
     transferAll,
     allCandies,
     confirming,
@@ -223,14 +236,7 @@ function HatchContent({
           <p className="text-red-600">{errorText(transferAll.error)}</p>
         ) : confirming ? (
           <p className="text-slate-600 dark:text-slate-300">
-            Transférer {transferable.length} Pokémon (favoris exclus)
-            {shinyCount > 0 && (
-              <strong className="text-amber-600 dark:text-[#f8d878]">
-                {' '}
-                dont {shinyCount} chromatique{shinyCount > 1 ? 's' : ''}
-              </strong>
-            )}{' '}
-            ?
+            Transférer {transferable.length} Pokémon (favoris et chromatiques exclus) ?
           </p>
         ) : (
           transferAll.data && (
@@ -266,7 +272,7 @@ function HatchContent({
               <button
                 className="btn-ghost"
                 disabled={transferable.length === 0 || transferAll.isPending}
-                title="Transférer tous les Pokémon contre des Bonbons de lignée (favoris exclus)"
+                title="Transférer tous les Pokémon contre des Bonbons de lignée (favoris et chromatiques exclus)"
                 onClick={() => setConfirmingAll(true)}
               >
                 Tout transférer
@@ -302,7 +308,7 @@ function HatchedGrid({ m }: { m: HatchContentModel }) {
   return (
     <div
       key={String(instant)}
-      className={`grid gap-x-2 gap-y-4 pt-1.5 ${kind === 'fossil' ? FOSSIL_GRID : EGG_GRID}`}
+      className={`grid gap-x-2 gap-y-4 pt-1.5 ${KINDS[kind].fitted ? FITTED_GRID : EGG_GRID}`}
     >
       {data.hatched.map((p, i) => {
         const perfect = STAT_NAMES.filter((s) => p.ivs[s] === MAX_IV).length;

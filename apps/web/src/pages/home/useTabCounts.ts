@@ -3,7 +3,6 @@
  */
 import { useMemo } from 'react';
 import { useNow } from '../../components/ui';
-import { getForm } from '@poke/data';
 import { claimableRewardCount } from '@poke/game-core';
 import {
   centerState,
@@ -20,14 +19,13 @@ import {
   useNewEvolutionChecker,
   usePlayerProgress,
   usePokedex,
-  usePokedexForms,
   usePokemon,
   useQuests,
   useShop,
   useUnderground,
 } from '../../lib/queries';
 import type { GameContext } from '@poke/game-core';
-import { DEX_FORM_KINDS, daycareReadyCount, lockedTabsOf } from './menu';
+import { daycareReadyCount, lockedTabsOf } from './menu';
 import type { TabCounts } from './menu';
 
 /**
@@ -85,11 +83,8 @@ export function useTabCounts(ctx: GameContext | undefined) {
   );
   const finished = expeditions.data?.active.filter((e) => Date.parse(e.endsAt) <= now).length ?? 0;
   const dexCatches = useDexCatches();
-  const dexForms = usePokedexForms();
-  // Même décompte que la page Pokédex : espèces et formes régionales.
-  const caught =
-    dexCatches.caughtSpeciesIds.size +
-    (dexForms.data?.filter((f) => DEX_FORM_KINDS.has(getForm(f.formId)?.kind)).length ?? 0);
+  // Espèces seules, comme les classements : aucune forme alternative ne compte.
+  const caught = dexCatches.caughtSpeciesIds.size;
   // Collections et complétions à réclamer, Pokémon disponibles prêts à évoluer vers une espèce
   // ou forme qui manque encore au Pokédex (même règle que la pastille « Évol. » du PC).
   const rewardsReady = ctx ? claimableRewardCount(ctx, dexCatches, claimed) : 0;

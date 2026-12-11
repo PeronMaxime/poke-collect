@@ -17,6 +17,7 @@ import type { PokemonForm } from '@poke/data';
 import {
   DEFAULT_GUILD_QUEST_TIERS,
   DEFAULT_HELD_ITEM_SETTINGS,
+  DEFAULT_CASINO_SETTINGS,
   DEFAULT_MUSEUM_SETTINGS,
   withItemDefaults,
   DEFAULT_LEGENDARY_SETTINGS,
@@ -74,6 +75,16 @@ import { chestEntries, guildChestItems, guildQuests } from './guilds';
  *
  * Valeurs de départ : docs/plans/PLAN.md, section 7.
  */
+
+/** Prix en jetons des lots du casino (un jeton = 1 000 ₽ à l'achat). */
+const CASINO_RARE_CANDY_COINS = 10;
+const CASINO_MINT_COINS = 50;
+/** Lots Pokémon du casino proposés une fois leur région débloquée : lot, espèce, région. */
+const CASINO_REGION_PRIZES: [string, number, string][] = [
+  ['wobbuffet', 202, 'johto'],
+  ['kecleon', 352, 'hoenn'],
+  ['rotom', 479, 'sinnoh'],
+];
 
 /** Aromates proposés dans le contenu de test : nature PokéAPI et nom français. */
 const MINTS = [
@@ -531,6 +542,29 @@ export const seedContent: GameContentData = withOwnLootTables({
     underground: undergroundSettings,
     heldItems: DEFAULT_HELD_ITEM_SETTINGS,
     museum: DEFAULT_MUSEUM_SETTINGS,
+    casino: {
+      ...DEFAULT_CASINO_SETTINGS,
+      prizes: [
+        { id: 'porygon', reward: { type: 'pokemon', speciesId: 137, level: 5 }, coins: 1_000 },
+        // Un Pokémon de plus par région débloquée, au prix de Porygon.
+        ...CASINO_REGION_PRIZES.map(([id, speciesId, regionId]) => ({
+          id,
+          reward: { type: 'pokemon' as const, speciesId, level: 5 },
+          coins: 1_000,
+          unlock: { type: 'regionUnlocked' as const, regionId },
+        })),
+        {
+          id: 'rare-candy',
+          reward: { type: 'item', itemId: 'rare-candy', quantity: 1 },
+          coins: CASINO_RARE_CANDY_COINS,
+        },
+        ...MINTS.map(([nature]) => ({
+          id: `${nature}-mint`,
+          reward: { type: 'item' as const, itemId: `${nature}-mint`, quantity: 1 },
+          coins: CASINO_MINT_COINS,
+        })),
+      ],
+    },
     battles: {
       maxTeamSize: 6,
       defaultTrainerIv: 15,
@@ -580,6 +614,7 @@ export const seedContent: GameContentData = withOwnLootTables({
       dungeons: { type: 'badgeCount', count: 1, regionId: 'kalos' },
       farm: { type: 'regionUnlocked', regionId: 'hoenn' },
       underground: { type: 'regionUnlocked', regionId: 'sinnoh' },
+      casino: { type: 'trainerDefeated', trainerId: 'blanche' },
     },
     // Une couveuse par région entièrement complétée, +2 % d'XP pour les Pokémon de la région par
     // expédition complétée, +1 % de chromatique par expédition complétée en chromatique.

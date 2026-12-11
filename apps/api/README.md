@@ -60,6 +60,7 @@ Un dossier s'importe par son nom (`../game/store`) : son `index.ts` réexporte c
 | `daycare.ts`                                | Pension, œufs, couveuses, transfert et Bonbons                                      |
 | `laboratory.ts`, `center.ts`, `farm.ts`     | Fossiles, soins, baies                                                              |
 | `museum.ts`                                 | Musée : dépôt d'un objet, page remplie inscrite (`reward_claims`, `museum`)         |
+| `casino.ts`                                 | Casino : jetons (bienvenue, achat), parties de machine à sous, échange de lots      |
 | `underground.ts`                            | Souterrains : départ (bonus des talents figés), rappel et réclamation des fouilles  |
 | `held-items.ts`                             | Objets tenus à bonus : donner, reprendre, améliorer ; forme de Multi-Type (Plaques) |
 | `assistants.ts`, `closed-places.ts`         | Assistants des bâtiments ; places perdues rendues au joueur                         |
@@ -105,6 +106,7 @@ Toutes sous `/api`. Sauf mention, elles exigent une session (`requireUser`).
 | `breeding.ts`                                            | `/daycare`, `/eggs`, `/pokemon/transfer`, `/candies`                                                        |
 | `laboratory.ts`, `center.ts`, `farm.ts`, `assistants.ts` | `/laboratory`, `/center`, `/farm`, `/assistants`                                                            |
 | `museum.ts`                                              | `/museum`, `/museum/deposit`                                                                                |
+| `casino.ts`                                              | `/casino`, `/casino/welcome`, `/casino/coins`, `/casino/spin`, `/casino/prizes`                             |
 | `underground.ts`                                         | `/underground`                                                                                              |
 | `held-items.ts`                                          | `/held-items`, `/pokemon/:id/held-item`                                                                     |
 | `progression.ts`                                         | `/pokemon/:id/evolve`, `/mega`, `/use-item`, `/progression`, `/trainer-card`, `/quests`                     |

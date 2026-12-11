@@ -95,3 +95,24 @@ describe('garde-fous de la base', () => {
     });
   });
 });
+
+describe('index des clés étrangères', () => {
+  // Postgres n'indexe pas de lui-même la colonne qui référence : sans index, chaque ligne
+  // supprimée dans la table visée fait parcourir toute la table qui la référence (transferts
+  // lents, cause trouvée en décembre 2026 sur `eggs`).
+  it('indexe toute colonne qui référence un Pokémon', async () => {
+    const result = await handle.db.execute(sql`
+      select c.conrelid::regclass::text as "table", a.attname as "column"
+      from pg_constraint c
+      join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+      where c.contype = 'f'
+        and c.confrelid = 'pokemon'::regclass
+        and not exists (
+          select 1 from pg_index i
+          where i.indrelid = c.conrelid and i.indkey[0] = c.conkey[1]
+        )
+    `);
+    // Les deux pilotes (PGlite, node-postgres) rendent `{ rows }`, que le type commun ne dit pas.
+    expect((result as unknown as { rows: unknown[] }).rows).toEqual([]);
+  });
+});

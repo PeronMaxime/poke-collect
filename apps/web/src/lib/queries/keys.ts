@@ -21,6 +21,8 @@ export const keys = {
   daycare: ['daycare'],
   laboratory: ['laboratory'],
   museum: ['museum'],
+  /** Jetons du casino (l'argent du joueur est aussi dans `me`). */
+  casino: ['casino'],
   farm: ['farm'],
   underground: ['underground'],
   assistants: ['assistants'],
@@ -53,6 +55,7 @@ export const PLAYER_STATE_KEYS = [
   keys.daycare,
   keys.laboratory,
   keys.museum,
+  keys.casino,
   keys.farm,
   keys.underground,
   keys.assistants,
@@ -92,6 +95,10 @@ type QueryKey = readonly unknown[];
 export function refresh(queryClient: QueryClient, ...queryKeys: readonly QueryKey[]) {
   return Promise.all(queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 }
+
+/** Départ d'une fouille des souterrains : équipe occupée. */
+export const refreshAfterDigStart = (queryClient: QueryClient) =>
+  refresh(queryClient, keys.underground, keys.pokemon);
 
 /** Départ d'une expédition : équipe occupée, baies de départ retirées du sac. */
 export const refreshAfterExpeditionStart = (queryClient: QueryClient) =>

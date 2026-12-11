@@ -57,6 +57,10 @@ export const playerProfiles = pgTable(
     guildLeftAt: timestamp('guild_left_at', { withTimezone: true }),
     /** Parcelles de la ferme achetées à la boutique (en plus du départ et des paliers). */
     farmPlots: integer('farm_plots').notNull().default(0),
+    /** Jetons du casino (achetés, offerts à l'ouverture ou gagnés à la machine à sous). */
+    casinoCoins: bigint('casino_coins', { mode: 'number' }).notNull().default(0),
+    /** Première visite du casino débloqué, quand les jetons de bienvenue ont été donnés. */
+    casinoOpenedAt: timestamp('casino_opened_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -65,5 +69,6 @@ export const playerProfiles = pgTable(
     // d'enregistrer un solde négatif.
     check('player_profiles_currency_nonnegative', sql`${t.currency} >= 0`),
     check('player_profiles_farm_plots_nonnegative', sql`${t.farmPlots} >= 0`),
+    check('player_profiles_casino_coins_nonnegative', sql`${t.casinoCoins} >= 0`),
   ],
 );
