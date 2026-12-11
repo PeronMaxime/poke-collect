@@ -16,18 +16,6 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     date: '11 décembre 2026',
-    title: 'Les Pokémon du casino, rien qu’au casino',
-    changes: [
-      {
-        section: 'Casino',
-        items: [
-          'Porygon, Qulbutoké, Kecleon et Motisma ne se rencontrent plus en expédition : on ne les obtient plus qu’en lots au casino. Ceux que tu as déjà capturés restent bien sûr à toi.',
-        ],
-      },
-    ],
-  },
-  {
-    date: '11 décembre 2026',
     title: 'Le casino, et des chromatiques mieux mis en valeur et mieux protégés',
     changes: [
       {
