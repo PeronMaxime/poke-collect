@@ -1492,6 +1492,13 @@
       "when": 1796952347502,
       "tag": "0212_casino_lots_regions_ordre",
       "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1796956085363,
+      "tag": "0213_expeditions_sans_lots_casino",
+      "breakpoints": true
     }
   ]
 }

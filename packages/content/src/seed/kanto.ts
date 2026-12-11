@@ -566,7 +566,6 @@ export const kantoZones: Zone[] = [
       enc(96, 14, 32, 38),
       enc(63, 10, 32, 36),
       enc(64, 4, 38, 42),
-      enc(137, 3, 30, 35),
       enc(122, 3, 32, 38),
     ],
     lootTableId: 'butin-elite',

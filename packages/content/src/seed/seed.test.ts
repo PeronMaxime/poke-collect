@@ -13,7 +13,13 @@ import {
   expeditionRuleIssues,
 } from './expedition-rules';
 
-/** Espèces obtenables : rencontres de toutes les régions (sans formes), fossiles et quêtes, puis
+/** Espèces des lots Pokémon du casino, qu’on n’obtient que là. */
+const casinoSpecies = (): number[] =>
+  seedContent.balance.casino.prizes.flatMap((p) =>
+    p.reward.type === 'pokemon' ? [p.reward.speciesId] : [],
+  );
+
+/** Espèces obtenables : rencontres de toutes les régions (sans formes), fossiles, quêtes et casino, puis
  * leurs évolutions et leurs œufs (les bébés : Pichu, Azurill…), jusqu'à stabilité. */
 function obtainableSpecies(): Set<number> {
   const obtainable = new Set([
@@ -24,6 +30,7 @@ function obtainableSpecies(): Set<number> {
       i.effects.flatMap((e) => (e.type === 'fossil' ? [e.speciesId] : [])),
     ),
     ...seedContent.quests.flatMap((q) => q.rewards.pokemon.map((p) => p.speciesId)),
+    ...casinoSpecies(),
   ]);
   const bySpecies = new Map(species.map((s) => [s.id, s]));
   const base = (id: number): number => {
@@ -48,7 +55,7 @@ describe('seedContent', () => {
   });
 
   it('rend obtenables les 151 espèces de Kanto', () => {
-    // Rencontres de Kanto (hors formes de l'Archipel Lointain), fossiles et quêtes…
+    // Rencontres de Kanto (hors formes de l'Archipel Lointain), fossiles, quêtes et casino…
     const obtainable = new Set([
       ...seedContent.zones
         .filter((z) => z.regionId === 'kanto')
@@ -57,6 +64,7 @@ describe('seedContent', () => {
         i.effects.flatMap((e) => (e.type === 'fossil' ? [e.speciesId] : [])),
       ),
       ...seedContent.quests.flatMap((q) => q.rewards.pokemon.map((p) => p.speciesId)),
+      ...casinoSpecies(),
     ]);
     // … puis leurs évolutions.
     for (const s of [...species].sort((a, b) => a.id - b.id)) {

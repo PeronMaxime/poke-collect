@@ -300,7 +300,6 @@ export const johtoZones: Zone[] = [
     encounters: [
       enc(216, 14, 13, 17),
       enc(206, 10, 13, 17),
-      enc(202, 3, 14, 18),
       enc(41, 26, 12, 16),
       enc(74, 25, 12, 16),
       enc(95, 8, 14, 18),

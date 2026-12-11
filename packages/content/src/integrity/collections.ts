@@ -7,7 +7,8 @@ const chainOf = (speciesId: number) => getSpecies(speciesId)?.evolutionChainId ?
 
 /**
  * Ce que le jeu permet d'obtenir : les lignées dont un Pokémon s'obtient (rencontres et rencontres
- * spéciales des zones en jeu, starters, Pokémon offerts par les quêtes en jeu, fossiles), et les
+ * spéciales des zones en jeu, starters, Pokémon offerts par les quêtes en jeu, fossiles, lots du
+ * casino), et les
  * formes obtenues, par identifiant et par « lignée + suffixe » (une forme se transmet le long de sa
  * lignée, en évoluant comme en œuf : Lépidonille Toundra → Prismillon Toundra), y compris celles
  * que donne un objet tenu obtenable (Méga-Gemme, objet de forme, Plaque d'un Pokémon à
@@ -42,6 +43,9 @@ function obtainable(check: IntegrityCheck) {
   }
   for (const item of content.items) {
     for (const e of item.effects) if (e.type === 'fossil') give(e.speciesId, e.formId);
+  }
+  for (const prize of content.balance.casino.prizes) {
+    if (prize.reward.type === 'pokemon') give(prize.reward.speciesId);
   }
   // Évolutions ajoutées dans l'admin : elles relient deux lignées (dans un seul sens).
   for (let changed = true; changed;) {
@@ -127,7 +131,7 @@ export function checkCollections(check: IntegrityCheck): void {
         'warning',
         'collection',
         c.id,
-        `Introuvable en jeu (ni rencontre, ni starter, ni quête, ni fossile pour sa lignée, ni objet tenu) : ${missing.join(', ')}`,
+        `Introuvable en jeu (ni rencontre, ni starter, ni quête, ni fossile, ni casino pour sa lignée, ni objet tenu) : ${missing.join(', ')}`,
       );
     }
     checkReward('collection', c.id, c.rewards);

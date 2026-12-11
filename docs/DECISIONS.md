@@ -970,7 +970,10 @@ compris, origine `casino`), Super Bonbon à 10, Aromates à 50, sans limite (pri
 Porygon 10 000 → 1 000, les autres doublés). Un lot peut avoir une condition de déblocage
 (`unlock`, absente = toujours proposé) : Qulbutoké, Kecleon et Motisma, au prix de Porygon, ne sont
 proposés qu'une fois Johto, Hoenn ou Sinnoh débloquée (0211, rangés après Porygon par 0212) ; le
-serveur renvoie les lots proposés (`prizeIds`) et refuse les autres (`PRIZE_LOCKED`).
+serveur renvoie les lots proposés (`prizeIds`) et refuse les autres (`PRIZE_LOCKED`). Les Pokémon
+des lots ne se rencontrent nulle part ailleurs : retirés des zones d'expédition par 0213 (avec
+l'affinité recalculée du Parc Safari de Hoenn) ; la cohérence du contenu compte les lots du casino
+parmi les sources d'une lignée. Un nouveau lot Pokémon suppose de retirer l'espèce des zones.
 
 **Pourquoi.** Des cases indépendantes rendent le taux de retour calculable exactement : une ligne
 gagne avec le symbole s à la probabilité p(s)³, et l'espérance s'additionne ligne par ligne même

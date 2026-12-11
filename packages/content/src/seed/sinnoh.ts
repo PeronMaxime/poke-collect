@@ -442,7 +442,6 @@ export const sinnohZones: Zone[] = [
       enc(425, 10, 22, 28),
       enc(93, 3, 30, 32),
       enc(356, 2, 30, 32),
-      enc(479, 2, 22, 26),
     ],
     lootTableId: 'butin-grotte',
     unlock: badges(4),
