@@ -293,7 +293,6 @@ export const hoennZones: Zone[] = [
       enc(43, 10, 12, 16),
       enc(273, 8, 12, 16),
       enc(341, 8, 12, 16),
-      enc(352, 3, 14, 16),
     ],
     lootTableId: 'butin-route',
     unlock: badges(2),
@@ -468,7 +467,6 @@ export const hoennZones: Zone[] = [
     weatherTypes: ['grass', 'dark', 'water'],
     minDurationMinutes: LONG_MIN_DURATION,
     encounters: [
-      enc(352, 10, 28, 34),
       enc(357, 8, 28, 34),
       enc(283, 10, 28, 34),
       enc(274, 4, 28, 34),
@@ -671,7 +669,6 @@ export const hoennZones: Zone[] = [
       enc(111, 10, 28, 34),
       enc(43, 8, 28, 34),
       enc(54, 8, 28, 34),
-      enc(202, 4, 28, 34),
       enc(25, 6, 28, 34),
       enc(183, 6, 28, 34),
       enc(351, 3, 28, 34),

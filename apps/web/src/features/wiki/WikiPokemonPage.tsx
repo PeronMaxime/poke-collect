@@ -21,6 +21,7 @@ import { usePokedex, usePokedexForms } from '../../lib/queries';
 import {
   abilityLabel,
   evolutionMethodText,
+  formatCoins,
   formatPercent,
   itemName,
   STAT_LABELS,
@@ -651,16 +652,13 @@ const GROWTH_LABELS: Record<string, string> = {
 };
 
 /**
- * Façons d'obtenir le Pokémon : zones d'expédition, quêtes, fossiles, invocations, œufs, évolution,
- * Méga.
+ * Façons d'obtenir le Pokémon : zones d'expédition, quêtes, fossiles, invocations, casino, œufs,
+ * évolution, Méga.
  */
 function Locations({ ctx, entry }: { ctx: GameContext; entry: WikiEntry }) {
   const { speciesId, formId } = entry;
-  const { zones, specials, quests, fossils, summons, heldOf, parent, fromEgg } = pokemonSources(
-    ctx,
-    speciesId,
-    formId,
-  );
+  const { zones, specials, quests, fossils, summons, casino, heldOf, parent, fromEgg } =
+    pokemonSources(ctx, speciesId, formId);
 
   const lines: ReactNode[] = [];
   if (zones.length > 0) {
@@ -721,6 +719,11 @@ function Locations({ ctx, entry }: { ctx: GameContext; entry: WikiEntry }) {
         Invoqué depuis le sac avec la <strong>{itemName(ctx, item.id)}</strong>, puis vaincu et
         capturé.
       </p>,
+    );
+  }
+  for (const prize of casino) {
+    lines.push(
+      <p key={`c-${prize.id}`}>Lot de la boutique du casino : {formatCoins(prize.coins)}.</p>,
     );
   }
   if (heldOf) {

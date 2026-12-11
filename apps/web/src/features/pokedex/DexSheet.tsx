@@ -19,6 +19,7 @@ import { Modal, PokemonSprite, ShinyStar, TypeBadge } from '../../components/ui'
 import {
   abilityLabel,
   evolutionMethodText,
+  formatCoins,
   formatPercent,
   itemIcon,
   itemName,
@@ -416,10 +417,13 @@ function LineageMon({
   );
 }
 
-/** Phrases des quêtes, fossiles, invocations et œufs qui donnent le Pokémon. */
+/** Phrases des quêtes, fossiles, invocations, lots du casino et œufs qui donnent le Pokémon. */
 function rewardLines(
   ctx: GameContext,
-  sources: Pick<ReturnType<typeof pokemonSources>, 'quests' | 'fossils' | 'summons' | 'fromEgg'>,
+  sources: Pick<
+    ReturnType<typeof pokemonSources>,
+    'quests' | 'fossils' | 'summons' | 'casino' | 'fromEgg'
+  >,
 ): ReactNode[] {
   return [
     ...sources.quests.map(({ quest, roaming }) => (
@@ -439,12 +443,15 @@ function rewardLines(
         capturé.
       </p>
     )),
+    ...sources.casino.map((prize) => (
+      <p key={`c-${prize.id}`}>Lot de la boutique du casino : {formatCoins(prize.coins)}.</p>
+    )),
     ...(sources.fromEgg ? [<p key="egg">Éclosion d’un œuf de la Pension.</p>] : []),
   ];
 }
 
 /**
- * Où trouver le Pokémon : phrases (évolution, Méga, quête, fossile, invocation, œuf), puis zones d'expédition
+ * Où trouver le Pokémon : phrases (évolution, Méga, quête, fossile, invocation, casino, œuf), puis zones d'expédition
  * avec un départ direct. Sans zone propre, celles du premier de la lignée. Les zones des régions
  * encore verrouillées restent cachées, comme sur la page des expéditions.
  */

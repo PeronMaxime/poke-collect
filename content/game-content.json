@@ -18395,12 +18395,6 @@
           "weight": 8,
           "minLevel": 12,
           "maxLevel": 16
-        },
-        {
-          "speciesId": 352,
-          "weight": 3,
-          "minLevel": 14,
-          "maxLevel": 16
         }
       ],
       "lootTableId": "butin-zone-routes-117-118",
@@ -18723,13 +18717,6 @@
           "weight": 10,
           "minLevel": 13,
           "maxLevel": 17
-        },
-        {
-          "speciesId": 202,
-          "formId": null,
-          "weight": 3,
-          "minLevel": 14,
-          "maxLevel": 18
         },
         {
           "speciesId": 41,
@@ -20780,12 +20767,6 @@
           "weight": 2,
           "minLevel": 30,
           "maxLevel": 32
-        },
-        {
-          "speciesId": 479,
-          "weight": 2,
-          "minLevel": 22,
-          "maxLevel": 26
         }
       ],
       "lootTableId": "butin-zone-vieux-chateau",
@@ -21453,12 +21434,6 @@
       ],
       "minDurationMinutes": 60,
       "encounters": [
-        {
-          "speciesId": 352,
-          "weight": 10,
-          "minLevel": 28,
-          "maxLevel": 34
-        },
         {
           "speciesId": 357,
           "weight": 8,
@@ -23836,12 +23811,6 @@
           "maxLevel": 42
         },
         {
-          "speciesId": 137,
-          "weight": 3,
-          "minLevel": 30,
-          "maxLevel": 35
-        },
-        {
           "speciesId": 122,
           "weight": 3,
           "minLevel": 32,
@@ -24542,12 +24511,6 @@
         {
           "speciesId": 54,
           "weight": 8,
-          "minLevel": 28,
-          "maxLevel": 34
-        },
-        {
-          "speciesId": 202,
-          "weight": 4,
           "minLevel": 28,
           "maxLevel": 34
         },
