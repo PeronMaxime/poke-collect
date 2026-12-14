@@ -13,7 +13,7 @@
     "@poke/data": "workspace:*"
   },
   "devDependencies": {
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "tsx": "^4.23.15"
   }
 }
