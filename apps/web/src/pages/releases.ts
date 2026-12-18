@@ -16,6 +16,18 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     date: '18 décembre 2026',
+    title: 'Correctifs',
+    changes: [
+      {
+        section: 'Boutique',
+        items: [
+          'Les objets de l’onglet « Combat » n’apparaissent plus comme nouveautés de la Boutique tant que les Arènes ne sont pas ouvertes.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '18 décembre 2026',
     title: 'La région d’Unys',
     changes: [
       {

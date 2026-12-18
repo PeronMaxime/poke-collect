@@ -18,9 +18,14 @@ import type {
 import { seedContent } from '@poke/content/seed';
 import { testApi } from '../support/api';
 
-// La Poké Ball à l'unité se paie en Points Combat dans une copie du contenu (boutique de combat).
+// La Poké Ball à l'unité se paie en Points Combat dans une copie du contenu (boutique de combat),
+// où les arènes sont ouvertes d'emblée.
 const combatContent = {
   ...seedContent,
+  balance: {
+    ...seedContent.balance,
+    tabUnlocks: { ...seedContent.balance.tabUnlocks, arenas: { type: 'always' as const } },
+  },
   shopEntries: seedContent.shopEntries.map((e) =>
     e.id === 'poke-ball' ? { ...e, currency: 'battlePoints' as const } : e,
   ),
@@ -52,13 +57,12 @@ describe('boutique', () => {
   it('liste les articles visibles : verrouillés affichés, cachés absents, nouveautés', async () => {
     const s = await shop();
     expect(s.currency).toBe(0);
-    // Les articles en Points Combat (onglet Combat) se vérifient à part : il y en a 51.
+    // Les articles en Points Combat (onglet Combat) restent cachés tant que les arènes sont fermées.
     const [combat, money] = [
       s.entries.filter((e) => e.entryId.startsWith('combat-')),
       s.entries.filter((e) => !e.entryId.startsWith('combat-')),
     ];
-    expect(combat).toHaveLength(51);
-    expect(combat.every((e) => e.state === 'available')).toBe(true);
+    expect(combat).toHaveLength(0);
     expect(money.map((e) => `${e.entryId}:${e.state}${e.isNew ? '*' : ''}`)).toEqual([
       'poke-ball:available*',
       'poke-ball-x10:available*',

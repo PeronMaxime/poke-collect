@@ -1,6 +1,6 @@
 import type { ItemEffect, ItemStack, PurchasePeriod, ShopEntry } from '@poke/content';
 import type { GameContext } from './context';
-import { isUnlocked } from './progress';
+import { isTabUnlocked, isUnlocked } from './progress';
 import type { PlayerProgress } from './progress';
 
 /**
@@ -125,6 +125,11 @@ export function nextLotPrice(
   return escalatedPrice(entry.price, plot.priceGrowth, bought);
 }
 
+/** Un article en Points Combat n'est proposé qu'une fois l'onglet des arènes débloqué. */
+function combatShopOpen(ctx: GameContext, entry: ShopEntry, progress: PlayerProgress): boolean {
+  return entry.currency !== 'battlePoints' || isTabUnlocked(ctx, 'arenas', progress);
+}
+
 /**
  * État d'un article pour un joueur à l'instant `now` : apparition, limite d'achat, prix du prochain
  * lot.
@@ -142,6 +147,8 @@ export function shopEntryStatus(
     maxLotsPerPurchase: farmPlotEffect(ctx, entry.itemId) ? 1 : MAX_LOTS_PER_PURCHASE,
   };
   if (!isOnSale(ctx, entry, now)) return { state: 'hidden', ...limit };
+  // La boutique de combat n'existe pas avant les arènes : ni visible, ni « Nouveau ! », ni achetable.
+  if (!combatShopOpen(ctx, entry, progress)) return { state: 'hidden', ...limit };
   if (!isUnlocked(ctx, entry.unlock, progress)) {
     return { state: entry.lockedVisibility === 'hidden' ? 'hidden' : 'locked', ...limit };
   }

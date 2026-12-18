@@ -1060,6 +1060,8 @@ sa monnaie (`shop_entries.currency`, `money` par défaut). Les articles en PC (c
 migration 0223 : Aromates, Pilule et Patch Talent, Capsule d'Argent, objets tenus sauf les
 Plaques) ne comptent pas dans le prix de revente suggéré ni dans le contrôle « revendu plus cher
 qu'acheté » (`lowestUnitPrice`) : leur prix n'est pas en Poké Dollars.
+Tant que l'onglet des arènes est verrouillé, ces articles sont cachés (`shopEntryStatus`,
+game-core) : ni « Nouveau ! » sur la Boutique, ni achat possible.
 
 **Pourquoi.** Une seule renommée ne marche pas : un joueur qui ne fait qu'attaquer garderait une
 cote de départ (ou nulle) et fausserait les gains de tous les champions qu'il affronte. Avec deux

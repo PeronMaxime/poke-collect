@@ -2,7 +2,8 @@
 
 Onglet « Boutique » : achat d'objets (limites par jour, par semaine ou au total) et vente des
 objets du sac. Les articles payés en Points Combat (`entry.currency === 'battlePoints'`) ont leur
-onglet « Combat », le dernier des catégories, visible une fois l'onglet des arènes débloqué ; les
+onglet « Combat », le dernier des catégories, visible une fois l'onglet des arènes débloqué
+(avant, le serveur les cache : pas de badge « Nouveau ! ») ; les
 autres catégories ne listent que les articles en Poké Dollars (ceux en PC sont rangés dans la
 catégorie `combat`, qui n'a donc pas d'onglet à elle).
 
