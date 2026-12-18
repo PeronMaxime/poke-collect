@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AuthConfigDto } from '@poke/shared';
 import { TwoFactorCodeForm } from '@web/components/TwoFactorCodeForm';
 import { useCaptcha } from '@web/lib/captcha';
-import { authErrorMessage } from '@web/lib/labels/errors';
+import { authErrorMessage } from '@web/lib/labels/authErrors';
 import { api } from '../lib/api';
 import { authClient } from '../lib/auth-client';
 

@@ -52,7 +52,7 @@ jobs:
       # JavaScript chargé à l'ouverture du jeu et de l'admin (gzip, en Ko) : les plafonds ne
       # peuvent que baisser.
       - run: node scripts/bundle-size.mjs apps/web/dist 380
-      - run: node scripts/bundle-size.mjs apps/admin/dist 130
+      - run: node scripts/bundle-size.mjs apps/admin/dist 126
       # Scripts en ligne des pages construites autorisés par la CSP de deploy/Caddyfile.
       - run: node scripts/csp-check.mjs apps/web/dist apps/admin/dist
       # Caddyfile lisible par Caddy : sinon le serveur web ne démarre pas en production alors que

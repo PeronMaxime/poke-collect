@@ -9,3 +9,4 @@ export * from './conditions';
 export * from './rewards';
 export * from './format';
 export * from './errors';
+export * from './authErrors';

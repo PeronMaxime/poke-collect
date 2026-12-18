@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { authErrorMessage } from '../lib/labels/errors';
+import { authErrorMessage } from '../lib/labels/authErrors';
 
 /** Réponse de Better Auth à la vérification d'un code. */
 interface VerifyResult {
