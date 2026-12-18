@@ -1,18 +1,21 @@
 import { getForm } from '@poke/data';
 import type { PokemonForm } from '@poke/data';
 import {
+  WEATHER_LABELS,
   baseSpeciesId,
+  battleFormCondition,
   encounterProbabilities,
   formItemOptions,
   isBreedable,
   megaOptions,
 } from '@poke/game-core';
 import type { GameContext } from '@poke/game-core';
+import { abilityLabel } from '../../lib/labels';
 
 /**
  * Façons d'obtenir un Pokémon (ou l'une de ses formes) : zones d'expédition, rencontres spéciales,
- * quêtes, fossiles, invocations, lots du casino, objet tenu (Méga-Gemme, objet de forme), évolution, œufs. Partagé par le Wiki
- * et la fiche du Pokédex.
+ * quêtes, fossiles, invocations, lots du casino, objet tenu (Méga-Gemme, objet de forme), forme
+ * prise en combat, évolution, œufs. Partagé par le Wiki et la fiche du Pokédex.
  */
 export function pokemonSources(ctx: GameContext, speciesId: number, formId: number | null) {
   const species = ctx.species(speciesId, formId);
@@ -58,6 +61,8 @@ export function pokemonSources(ctx: GameContext, speciesId: number, formId: numb
           (o) => o.form.id === formId,
         )
       : undefined;
+  // Forme prise en combat (Morphéo, Ceriflor, Darumacho, Meloetta).
+  const battleForm = formId !== null ? battleFormCondition(formId) : undefined;
   // Les œufs contiennent la première espèce de la lignée (forme régionale comprise).
   const fromEgg =
     !!species &&
@@ -69,7 +74,26 @@ export function pokemonSources(ctx: GameContext, speciesId: number, formId: numb
     species?.evolvesFromSpeciesId != null && (form === undefined || form.kind === 'regional')
       ? ctx.species(species.evolvesFromSpeciesId)
       : undefined;
-  return { zones, specials, quests, fossils, summons, casino, heldOf, parent, fromEgg };
+  return { zones, specials, quests, fossils, summons, casino, heldOf, battleForm, parent, fromEgg };
+}
+
+/**
+ * Comment prendre une forme de combat, en une phrase : météo, Mode Transe ou chance de Meloetta.
+ * La forme prise au moins une fois par un Pokémon du joueur compte pour sa collection.
+ */
+export function battleFormText(
+  ctx: GameContext,
+  speciesId: number,
+  condition: NonNullable<ReturnType<typeof battleFormCondition>>,
+): string {
+  const name = ctx.species(speciesId, condition.fromFormId)?.nameFr ?? '';
+  const when =
+    condition.trigger === 'weather'
+      ? `combat sous la météo « ${WEATHER_LABELS[condition.weather ?? 'clear']} »`
+      : condition.trigger === 'halfHp'
+        ? `combat, sous la moitié de ses PV, avec le talent ${abilityLabel(condition.ability ?? '')}`
+        : `combat : à chacune de ses attaques, une chance sur ${Math.round(1 / (condition.chance ?? 1))} de changer de forme`;
+  return `${name} prend cette forme en ${when}. Une fois prise par l’un de tes Pokémon, elle compte pour la collection.`;
 }
 
 /** Niveaux d'une rencontre : « N.12 » ou « N.10–12 ». */

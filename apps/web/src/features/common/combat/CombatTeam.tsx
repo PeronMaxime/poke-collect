@@ -1,7 +1,7 @@
 /**
  * Équipe du joueur sous l'arène : un appui envoie un Pokémon au combat.
  */
-import { dungeonAttack, dungeonStatChanges } from '@poke/game-core';
+import { dungeonAttack, dungeonStatChanges, fighterInForm } from '@poke/game-core';
 import type { DungeonFighter } from '@poke/game-core';
 import { PokemonSprite, ShinyStar, TypeBadge } from '../../../components/ui';
 import { abilityLabel, errorText, itemName } from '../../../lib/labels';
@@ -25,7 +25,8 @@ export function CombatTeam({ d }: { d: CombatModel }) {
       </div>
       <div className="grid grid-cols-1 gap-2 min-[25rem]:grid-cols-2 sm:grid-cols-3">
         {setup.team.map((f, i) => (
-          <TeamMember key={i} d={d} f={f} i={i} />
+          // Dans sa forme du moment (forme de combat au terrain).
+          <TeamMember key={i} d={d} f={fighterInForm(setup, d.shown, 'player', i) ?? f} i={i} />
         ))}
       </div>
       {(switchMember.error || giveItem.error) && (

@@ -61,9 +61,9 @@ describe('collections', () => {
     expect(ctx.content.collections.find((c) => c.id === 'formes-zarbi')?.regionId).toBe('johto');
     expect(
       createGameContext(playableContent({ versionId: 1, ...seedContent })).content.collections.some(
-        (c) => c.id === 'formes-vivaldaim',
+        (c) => c.id === 'formes-flabebe',
       ),
-    ).toBe(false); // Unys désactivée
+    ).toBe(false); // Kalos désactivée
   });
 
   it('compte les récompenses à réclamer', () => {

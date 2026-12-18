@@ -95,7 +95,7 @@ export async function evolve(
     await assertAvailable(tx, userId, [row], now);
     if (row.megaStone) throw new GameError(409, 'POKEMON_MEGA');
 
-    const option = evolutionOptions(ctx, row.speciesId, row.formId).find(
+    const option = evolutionOptions(ctx, row.speciesId, row.formId, row.gender).find(
       (o) =>
         o.toSpeciesId === input.toSpeciesId &&
         (input.toFormId === undefined || o.toFormId === input.toFormId),

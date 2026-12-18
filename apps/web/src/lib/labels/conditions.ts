@@ -9,7 +9,8 @@ import type {
   Trainer,
   UnlockCondition,
 } from '@poke/content';
-import type { EvolutionRequirement, GameContext } from '@poke/game-core';
+import { evolutionGender } from '@poke/game-core';
+import type { EvolutionOption, EvolutionRequirement, GameContext } from '@poke/game-core';
 import { itemName, speciesName, typeLabel } from './names';
 
 /**
@@ -141,6 +142,21 @@ export function evolutionMethodText(ctx: GameContext, m: EvolutionMethod): strin
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+/**
+ * Conditions d'une évolution dans l'arbre d'une lignée : ses méthodes (« N.20 ou Pierre Lune »),
+ * le sexe exigé (« N.20 · femelle »), ou « Impossible pour l'instant ».
+ */
+export function evolutionOptionText(
+  ctx: GameContext,
+  fromSpeciesId: number,
+  option: EvolutionOption,
+): string {
+  if (option.methods.length === 0) return 'Impossible pour l’instant';
+  const methods = option.methods.map((m) => evolutionMethodText(ctx, m) || '?').join(' ou ');
+  const gender = evolutionGender(fromSpeciesId, option.toSpeciesId);
+  return gender ? `${methods} · ${gender === 'female' ? 'femelle' : 'mâle'}` : methods;
 }
 
 /** Condition d'une évolution en toutes lettres (niveau, objet, bonheur…). */

@@ -12,6 +12,8 @@ export const notificationSettingsSchema = z.object({
   eggs: z.boolean(),
   /** Fossile restauré au Laboratoire (absent des réglages enregistrés avant le Laboratoire). */
   fossils: z.boolean().default(true),
+  /** Combat livré dans son arène (absent des réglages enregistrés avant les arènes). */
+  arenas: z.boolean().default(true),
 });
 
 export type NotificationSettings = z.infer<typeof notificationSettingsSchema>;
@@ -20,6 +22,7 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   expeditions: true,
   eggs: true,
   fossils: true,
+  arenas: true,
 };
 
 /**

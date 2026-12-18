@@ -1,5 +1,5 @@
 /**
- * Onglet du Musée, en deux vues au choix (retenu dans le navigateur) :
+ * Onglet du Musée, en deux vues (la vue choisie retenue dans le navigateur) :
  * - la salle : une salle par page, choisie avec les flèches ou sur le plan du Musée ; une page de
  *   plus de 12 objets a plusieurs alcôves (cercles de piédestaux). Dans chaque alcôve, les objets
  *   sont sur un cercle qu'on fait tourner, et celui de devant s'expose depuis sa plaque (pour
@@ -7,6 +7,8 @@
  *   passent au-dessus et au-dessous, et la salle se recadre sur l'estrade ;
  * - la vitrine : tous les objets de la page en grille (`MuseumShowcase`).
  * Une page remplie donne un bonus permanent d'argent gagné en combat.
+ * La salle est masquée pour l'instant (`SHOWN_VIEWS`) : son style ne colle pas au reste du jeu ;
+ * elle reviendra peut-être avec la refonte graphique, son code reste en place.
  */
 import type { ReactNode } from 'react';
 import type { GameContext } from '@poke/game-core';
@@ -25,16 +27,25 @@ import { useMuseumCarousel } from './useMuseumCarousel';
 import { useMuseumPage, useMuseumView } from './useMuseumPage';
 import type { MuseumModel, MuseumView } from './useMuseumPage';
 
-/** Les deux vues de l'onglet. */
-const VIEWS: readonly ViewTab<MuseumView>[] = [
-  { id: 'room', label: 'Salle' },
-  { id: 'showcase', label: 'Vitrine' },
-];
+/** Nom de chaque vue dans ses onglets. */
+const VIEW_LABELS: Record<MuseumView, string> = { room: 'Salle', showcase: 'Vitrine' };
+
+/**
+ * Vues proposées, la première par défaut. La salle est masquée en attendant la refonte graphique
+ * du jeu : la rouvrir = remettre `'room'` dans cette liste. Avec une seule vue, pas d'onglets.
+ */
+const SHOWN_VIEWS: readonly MuseumView[] = ['showcase'];
+
+const VIEWS: readonly ViewTab<MuseumView>[] = SHOWN_VIEWS.map((id) => ({
+  id,
+  label: VIEW_LABELS[id],
+}));
 
 /** Musée : chaque objet du jeu exposé une fois sur son piédestal, une salle par catégorie. */
 export function MuseumPage({ ctx }: { ctx: GameContext }) {
   const m = useMuseumPage(ctx);
-  const [view, setView] = useMuseumView();
+  const [storedView, setView] = useMuseumView();
+  const view = SHOWN_VIEWS.includes(storedView) ? storedView : SHOWN_VIEWS[0]!;
   const { page, sign, museum, deposit } = m;
   let content: ReactNode;
   if (museum.isPending) content = <p className="text-slate-500">Chargement…</p>;
@@ -44,7 +55,7 @@ export function MuseumPage({ ctx }: { ctx: GameContext }) {
   return (
     <div className="space-y-3">
       <h2 className="sr-only">Musée</h2>
-      <ViewTabs tabs={VIEWS} selected={view} onSelect={setView} />
+      {VIEWS.length > 1 && <ViewTabs tabs={VIEWS} selected={view} onSelect={setView} />}
       {deposit.error && <Notice tone="bad">{errorText(deposit.error)}</Notice>}
       {content}
     </div>

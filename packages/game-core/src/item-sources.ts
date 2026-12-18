@@ -11,6 +11,7 @@ import type {
   ShopEntry,
   Trainer,
   UndergroundTier,
+  UnlockCondition,
   Zone,
 } from '@poke/content';
 import type { GameContext } from './context';
@@ -38,8 +39,11 @@ export type ItemSource =
   | { kind: 'dungeon'; dungeon: Dungeon; loot: LootEntry; rolls: number }
   /** Méga-Gemme laissée par le boss d'un donjon, avec la probabilité `chance` (0 à 1). */
   | { kind: 'dungeonGem'; dungeon: Dungeon; chance: number }
-  /** Butin des souterrains : `loot.chance` à chaque coup de pioche donné dans la zone. */
-  | { kind: 'underground'; tier: UndergroundTier; loot: LootEntry }
+  /**
+   * Butin des souterrains : `loot.chance` à chaque coup de pioche donné dans la zone ; `unlock` :
+   * condition du butin supplémentaire qui le donne (absente : butin de la zone).
+   */
+  | { kind: 'underground'; tier: UndergroundTier; loot: LootEntry; unlock?: UnlockCondition }
   /** Objet de quête : trouvé pendant l'étape `stepIndex` (0 = la première). */
   | { kind: 'questItem'; quest: Quest; stepIndex: number; condition: QuestItemCondition }
   /** Récompense d'une quête, d'une collection ou d'une complétion d'expédition. */
@@ -103,6 +107,11 @@ function lootSources(ctx: GameContext, itemId: string): ItemSource[] {
   for (const tier of ctx.balance.underground.tiers) {
     for (const loot of lootEntries(ctx, tier.lootTableId, itemId)) {
       sources.push({ kind: 'underground', tier, loot });
+    }
+    for (const extra of tier.extraLoot ?? []) {
+      for (const loot of lootEntries(ctx, extra.lootTableId, itemId)) {
+        sources.push({ kind: 'underground', tier, loot, unlock: extra.unlock });
+      }
     }
   }
   return sources;

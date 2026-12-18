@@ -1,5 +1,6 @@
 import type { Quest, QuestPokemon } from '@poke/content';
 import { DUNGEON_STATS } from '@poke/content';
+import type { Stats } from '@poke/data';
 import type { GameContext } from './context';
 import { applyTeamXp, defeatedXp, missingTypes } from './expedition';
 import type { TeamMember, TeamMemberResult } from './expedition';
@@ -9,7 +10,13 @@ import { NO_BONUSES } from './progression';
 import type { PlayerBonuses } from './progression';
 import { abilityBonuses, abilityHappiness, teamMemberPowers } from './abilities';
 import type { AbilityEnv } from './abilities';
-import { buildCombatSetup, enemyFighters, hasInvalidMove, simulateDungeon } from './dungeon';
+import {
+  buildCombatSetup,
+  enemyFighters,
+  hasInvalidMove,
+  mapBattleFormStats,
+  simulateDungeon,
+} from './dungeon';
 import type {
   CombatArena,
   DungeonCommand,
@@ -91,14 +98,19 @@ export function legendaryBoss(
     battle.hpMultiplier,
   );
   if (!base) return undefined;
-  const stats = { ...base.stats };
-  for (const stat of DUNGEON_STATS) {
-    stats[stat] = Math.max(1, Math.round(stats[stat] * battle.statMultiplier));
-  }
+  const reinforced = (from: Stats): Stats => {
+    const stats = { ...from };
+    for (const stat of DUNGEON_STATS) {
+      stats[stat] = Math.max(1, Math.round(stats[stat] * battle.statMultiplier));
+    }
+    return stats;
+  };
+  const battleForms = mapBattleFormStats(base.battleForms, reinforced);
   return {
     ...base,
     isShiny,
-    stats,
+    stats: reinforced(base.stats),
+    ...(battleForms && { battleForms }),
     ...(battle.enragePercent > 0 && {
       enrage: { hpFraction: battle.enrageHpFraction, percent: battle.enragePercent },
     }),

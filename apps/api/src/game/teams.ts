@@ -8,7 +8,7 @@ import { GameError } from './errors';
 import { playerTransaction } from './tx';
 
 /**
- * Équipes enregistrées du joueur, construites depuis la page « Équipe Pkmn ».
+ * Équipes enregistrées du joueur, construites depuis la fenêtre « Équipes Pkmn » du PC.
  *
  * Règles : au plus `MAX_TEAMS` équipes ; tous les membres sont au PC du joueur ; au plus
  * `MAX_MEGAS_PER_TEAM` Méga par équipe ; un Pokémon n'est que dans une équipe à la fois. Créer et

@@ -849,6 +849,19 @@ function DaycareFields({ m }: { m: BalanceFormModel }) {
           disabled={disabled}
         />
       </Field>
+      <Field
+        label="Durée des soins sans badge"
+        hint="Tant que le joueur n’a gagné aucun badge : un débutant battu avec son seul Pokémon n’est pas bloqué."
+        error={err('center.beginnerHealMinutes')}
+      >
+        <NumberInput
+          value={b.center.beginnerHealMinutes}
+          min={1}
+          unit="min"
+          onChange={set('center')('beginnerHealMinutes')}
+          disabled={disabled}
+        />
+      </Field>
     </>
   );
 }

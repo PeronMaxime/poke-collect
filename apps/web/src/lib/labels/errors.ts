@@ -166,6 +166,12 @@ const GAME_ERRORS: Record<PlayerErrorCode | ClientErrorCode, string> = {
   PROFILE_NOT_FOUND: 'Ce profil n’existe plus.',
   TOO_MANY_PROFILES: 'Tu as atteint le nombre maximal de parties.',
   TRAINER_NAME_TAKEN: 'Ce nom de dresseur est déjà pris.',
+  ARENA_NOT_FOUND: 'Cette arène n’existe plus ou vient de fermer.',
+  ARENA_OWN: 'Tu ne peux pas défier ta propre arène.',
+  ARENA_COOLDOWN: 'Repose-toi un peu avant ton prochain combat d’arène.',
+  ARENA_RESTED: 'Tu as déjà défié cette arène aujourd’hui : reviens demain.',
+  ARENA_BUSY: 'Tu combats déjà dans une arène : termine ce combat d’abord.',
+  NOT_ENOUGH_BATTLE_POINTS: 'Tu n’as pas assez de Points Combat.',
   NO_REGION_CONFIGURED: 'Le jeu n’a pas encore de région jouable.',
   PUSH_DISABLED: 'Les notifications ne sont pas disponibles pour le moment.',
   PUSH_ENDPOINT_REFUSED:

@@ -1,8 +1,9 @@
 import type { HeldBonusKind, ItemEffect } from '@poke/content';
 import { species as allSpecies, speciesForms } from '@poke/data';
-import type { PokemonForm } from '@poke/data';
+import type { PokemonForm, Stats } from '@poke/data';
 import { effectiveAbility } from './abilities/env';
 import type { GameContext } from './context';
+import { mapBattleFormStats } from './dungeon/forms';
 import type { DamageModifier, DungeonFighter } from './dungeon/types';
 import type { PokemonInstance } from './pokemon';
 
@@ -139,16 +140,15 @@ export function withHeldItem(
   if (!held || !effect) return fighter;
   const percent = heldBonusPercent(ctx, effect, held.level);
   const damage = heldDamageModifier(effect, percent);
-  const stats =
+  const faster = (stats: Stats): Stats =>
     effect.bonus === 'speed'
-      ? {
-          ...fighter.stats,
-          speed: Math.max(1, Math.round(fighter.stats.speed * (1 + percent / 100))),
-        }
-      : fighter.stats;
+      ? { ...stats, speed: Math.max(1, Math.round(stats.speed * (1 + percent / 100))) }
+      : stats;
+  const battleForms = mapBattleFormStats(fighter.battleForms, faster);
   return {
     ...fighter,
-    stats,
+    stats: faster(fighter.stats),
+    ...(battleForms && { battleForms }),
     held: {
       itemId: held.itemId,
       level: held.level,

@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryKey } from '@tanstack/react-query';
-import { combatWeatherSource, healReadyAt, simulateDungeon } from '@poke/game-core';
+import { combatWeatherSource, fighterInForm, healReadyAt, simulateDungeon } from '@poke/game-core';
 import type { DungeonCommand, DungeonEvent, GameContext } from '@poke/game-core';
 import type { CombatItemInput, DungeonRunDto } from '@poke/shared';
 import { ApiError } from '../../../lib/api';
@@ -224,10 +224,11 @@ export function useDungeonCombat<R extends CombatRun, C>(props: DungeonCombatPro
     displayMs,
   );
 
-  const player = setup.team[shown.active]!;
-  const enemy = setup.enemies[shown.enemyIndex]!;
+  // Pokémon au terrain, dans leur forme du moment (formes de combat : sprite, types).
+  const player = fighterInForm(setup, shown, 'player', shown.active)!;
+  const enemy = fighterInForm(setup, shown, 'enemy', shown.enemyIndex)!;
   const playerHp = shown.hp[shown.active] ?? 0;
-  const { inFlight, popups, statusPopups, abilityPopups, itemPopups } = shownEvents(
+  const { inFlight, popups, statusPopups, abilityPopups, itemPopups, formPopups } = shownEvents(
     live.events,
     displayMs,
   );
@@ -294,6 +295,7 @@ export function useDungeonCombat<R extends CombatRun, C>(props: DungeonCombatPro
     statusPopups,
     abilityPopups,
     itemPopups,
+    formPopups,
     healItems,
     canHeal,
     hit,

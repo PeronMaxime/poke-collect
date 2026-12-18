@@ -12,6 +12,7 @@ import {
   noDigBonuses,
   openTierIds,
   resolveDig,
+  undergroundNeedsProgress,
 } from '@poke/game-core';
 import type { DigBonuses, GameContext, PlayerProgress } from '@poke/game-core';
 import type {
@@ -82,15 +83,18 @@ const NO_PROGRESS: PlayerProgress = {
 };
 
 /**
- * Paliers ouverts au joueur aujourd'hui. L'avancement n'est lu que si un palier a une condition.
+ * Zones et butins supplémentaires ouverts au joueur aujourd'hui. L'avancement n'est lu que si l'un
+ * d'eux a une condition.
  */
 export async function openUndergroundTiers(
   db: Db,
   ctx: GameContext,
   userId: string,
 ): Promise<string[]> {
-  const needsProgress = ctx.balance.underground.tiers.some((t) => t.unlock);
-  return openTierIds(ctx, needsProgress ? await playerProgress(db, ctx, userId) : NO_PROGRESS);
+  const progress = undergroundNeedsProgress(ctx)
+    ? await playerProgress(db, ctx, userId)
+    : NO_PROGRESS;
+  return openTierIds(ctx, progress);
 }
 
 /**

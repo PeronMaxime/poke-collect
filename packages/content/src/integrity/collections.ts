@@ -1,9 +1,33 @@
-import { forms as allForms, getForm, getSpecies } from '@poke/data';
+import { forms as allForms, getForm, getFormByName, getSpecies } from '@poke/data';
+import { BATTLE_FORM_RULES } from '../battle-forms';
 import type { IntegrityCheck } from './context';
 import { obtainableItemIds } from './item-uses';
 
 /** Lignée d'une espèce (chaîne d'évolution PokéAPI), ou null si l'espèce est inconnue. */
 const chainOf = (speciesId: number) => getSpecies(speciesId)?.evolutionChainId ?? null;
+
+/**
+ * Formes de combat : prises en combat par un Pokémon de leur forme de départ obtenable (Mode
+ * Transe : le talent caché s'obtient avec un Patch Talent).
+ */
+function giveBattleForms(
+  chains: ReadonlySet<number>,
+  hasForm: (formId: number) => boolean,
+  give: (speciesId: number, formId: number) => void,
+): void {
+  for (const [from, rule] of Object.entries(BATTLE_FORM_RULES)) {
+    const fromForm = getFormByName(from);
+    const species = fromForm ? undefined : getSpecies(from);
+    const reached = fromForm
+      ? hasForm(fromForm.id)
+      : !!species && chains.has(chainOf(species.id) ?? -1);
+    if (!reached) continue;
+    for (const { name } of rule.forms) {
+      const form = getFormByName(name);
+      if (form) give(form.speciesId, form.id);
+    }
+  }
+}
 
 /**
  * Ce que le jeu permet d'obtenir : les lignées dont un Pokémon s'obtient (rencontres et rencontres
@@ -12,7 +36,7 @@ const chainOf = (speciesId: number) => getSpecies(speciesId)?.evolutionChainId ?
  * formes obtenues, par identifiant et par « lignée + suffixe » (une forme se transmet le long de sa
  * lignée, en évoluant comme en œuf : Lépidonille Toundra → Prismillon Toundra), y compris celles
  * que donne un objet tenu obtenable (Méga-Gemme, objet de forme, Plaque d'un Pokémon à
- * Multi-Type). Approximation : une évolution ajoutée dans l'admin d'une lignée à une autre relie
+ * Multi-Type), et les formes de combat d'une forme de départ obtenable. Approximation : une évolution ajoutée dans l'admin d'une lignée à une autre relie
  * les deux.
  */
 function obtainable(check: IntegrityCheck) {
@@ -83,14 +107,16 @@ function obtainable(check: IntegrityCheck) {
       for (const f of typeForms) if (f.types[0] === e.pokemonType) give(f.speciesId, f.id);
     }
   }
+  const hasForm = (formId: number) => {
+    const form = getForm(formId);
+    return (
+      !!form && (forms.has(formId) || suffixes.has(`${chainOf(form.speciesId)}:${form.formName}`))
+    );
+  };
+  giveBattleForms(chains, hasForm, give);
   return {
     species: (speciesId: number) => chains.has(chainOf(speciesId) ?? -1),
-    form: (formId: number) => {
-      const form = getForm(formId);
-      return (
-        !!form && (forms.has(formId) || suffixes.has(`${chainOf(form.speciesId)}:${form.formName}`))
-      );
-    },
+    form: hasForm,
   };
 }
 
@@ -131,7 +157,7 @@ export function checkCollections(check: IntegrityCheck): void {
         'warning',
         'collection',
         c.id,
-        `Introuvable en jeu (ni rencontre, ni starter, ni quête, ni fossile, ni casino pour sa lignée, ni objet tenu) : ${missing.join(', ')}`,
+        `Introuvable en jeu (ni rencontre, ni starter, ni quête, ni fossile, ni casino pour sa lignée, ni objet tenu, ni forme de combat) : ${missing.join(', ')}`,
       );
     }
     checkReward('collection', c.id, c.rewards);

@@ -227,9 +227,9 @@ Les effets sont des unions discriminées par `type`, dans `packages/content/src/
 
 ## Ajouter une région
 
-Le plus simple est de partir de la dernière ajoutée : `packages/content/src/seed/sinnoh.ts`
-(région, zones, dresseurs), `seed/sinnoh-quests.ts` (quêtes, objets et dresseurs de quêtes, qui
-reprennent les briques de `seed/quests.ts`) et sa migration `0157_sinnoh`, générée depuis le seed
+Le plus simple est de partir de la dernière ajoutée : `packages/content/src/seed/unys.ts`
+(région, zones, dresseurs), `seed/unys-quests.ts` (quêtes, objets et dresseurs de quêtes, qui
+reprennent les briques de `seed/quests.ts`) et sa migration `0214_unys`, générée depuis le seed
 et gardée par le contenu réel (`content/game-content.json`) : ajouts en `ON CONFLICT DO NOTHING`,
 entités déjà en base mises à jour champ par champ, seulement si l'admin n'y a pas touché. Une
 région, c'est : la région elle-même (ordre, starters, condition d'ouverture), ses zones et leurs
@@ -237,10 +237,19 @@ tables de butin (`seed/loot.ts`), ses dresseurs (Champions, paliers, Conseil 4),
 légendaires (zones de quête dans `QUEST_ZONE_STEPS`), ses badges (`badge-sprites.ts` et
 `apps/web/public/badges/`), ses talents (`ability-proposals.ts`), les sprites de ses dresseurs et
 de ses objets (`apps/api/sprites/`, vérifiés par `app.test.ts`). Un fossile n'a qu'un site de
-fouilles dans le contenu réel : la migration retire les fossiles des autres tables de butin.
-Elle arrive désactivée (`enabled: false`) et s'active dans l'admin, ou directement par la
-migration quand l'utilisateur le demande (Hoenn, Sinnoh). Une suite à surveiller après le
-déploiement va dans « À faire » (migration `0158_taches_sinnoh`).
+fouilles dans le contenu réel : la migration retire les fossiles des autres tables de butin. Ses
+fossiles vont aussi aux souterrains, en **butin supplémentaire** d'une zone (`extraLoot`, condition
+`regionUnlocked` de la région), jamais dans la table de la zone : les souterrains s'ouvrent avec
+Sinnoh et donneraient ses Pokémon avant elle (modèle : `seed/underground.ts`, migration
+`0216_unys_fossiles_zorua`). Son lot de casino s'ajoute à `CASINO_REGION_PRIZES` (au prix de
+Porygon, condition `regionUnlocked`), et toute sa lignée sort des zones d'expédition (Zorua et
+Zoroark : migrations `0216` et `0217`). Ses Méga-Évolutions ont leur Méga-Gemme et leur donjon
+(`MEGA_STONES` dans `seed/dungeons.ts`), ses starters leur place dans `STARTERS`. Les tests qui
+listent les régions jouables, les zones et les quêtes du seed (`context.test.ts`,
+`quests.test.ts`), et les instantanés « golden » (`integrity.golden.test.ts`, `golden.test.ts`)
+sont à mettre à jour. Elle arrive désactivée (`enabled: false`) et s'active dans l'admin, ou
+directement par la migration quand l'utilisateur le demande (Hoenn, Sinnoh, Unys). Une suite à
+surveiller après le déploiement va dans « À faire » (migration `0215_taches_unys`).
 
 Ses zones suivent les règles des Pokémon évolués (`seed/expedition-rules.ts`) : ni troisième
 stade, ni Pokémon obtenu par évolution avec un objet ; une forme finale dans une seule zone de la
@@ -303,8 +312,8 @@ Exemple : les objets de type, la Vive Griffe ou l'Œuf Chance, dans
 
 Une zone se range sur un palier ; un palier à plusieurs zones en fait choisir une au départ de
 chaque fouille (les Galeries ou la Grotte Cristalline au palier 1 ; les Profondeurs, les Cavernes
-Oubliées ou le Laboratoire de Charon au palier 2 ; le Cœur de la Terre, la Faille Magmatique ou les
-Strates Originelles au palier 3). Artefacts et fossiles n'ont pas de zone à eux : un nouveau se
+Oubliées ou le Laboratoire de Charon au palier 2 ; le Cœur de la Terre, la Faille Magmatique, les
+Strates Originelles ou l'Atelier Plasma au palier 3). Artefacts et fossiles n'ont pas de zone à eux : un nouveau se
 range dans `MIXED` (`seed/underground.ts`), dans une zone ouverte à tous du palier qui convient à
 son prix ou à sa rareté. Rien à coder :
 

@@ -8,6 +8,7 @@ import {
   resolveBattle,
   simulateDungeon,
   trainerStatus,
+  reachedBattleForms,
 } from '@poke/game-core';
 import type { DungeonCommand } from '@poke/game-core';
 import type {
@@ -394,7 +395,8 @@ export async function claimBattle(
     }
     await recordPokedex(tx, userId, {
       met: metEnemies(found.setup, result.defeated),
-      caught: [],
+      // Formes de combat prises par l'équipe : capturées (collections).
+      caught: reachedBattleForms(found.setup, found.commands, found.fledAtMs),
       at: now,
     });
     await addItems(tx, userId, result.loot);

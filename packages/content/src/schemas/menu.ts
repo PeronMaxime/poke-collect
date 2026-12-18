@@ -10,6 +10,7 @@ import type { UnlockCondition } from './unlock';
 export const MENU_TABS = [
   { id: 'expeditions', label: 'Expéditions' },
   { id: 'battles', label: 'Combats' },
+  { id: 'arenas', label: 'Arènes' },
   { id: 'dungeons', label: 'Donjons' },
   { id: 'quests', label: 'Quêtes' },
   { id: 'center', label: 'Centre Pokémon' },
@@ -19,7 +20,6 @@ export const MENU_TABS = [
   { id: 'underground', label: 'Souterrains' },
   { id: 'casino', label: 'Casino' },
   { id: 'pc', label: 'PC' },
-  { id: 'teams', label: 'Équipe Pkmn' },
   { id: 'pokedex', label: 'Pokédex' },
   { id: 'museum', label: 'Musée' },
   { id: 'shop', label: 'Boutique' },
@@ -33,9 +33,9 @@ export type MenuTabId = (typeof MENU_TABS)[number]['id'];
 
 /** Groupes du menu quand l'admin n'en a pas défini. */
 export const DEFAULT_MENU_GROUPS: MenuTabId[][] = [
-  ['expeditions', 'battles', 'dungeons', 'quests'],
+  ['expeditions', 'battles', 'arenas', 'dungeons', 'quests'],
   ['center', 'daycare', 'laboratory', 'farm', 'underground', 'casino'],
-  ['pc', 'teams', 'pokedex', 'museum', 'shop', 'bag'],
+  ['pc', 'pokedex', 'museum', 'shop', 'bag'],
   ['trainer', 'guild', 'leaderboard'],
 ];
 

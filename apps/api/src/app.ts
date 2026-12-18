@@ -22,6 +22,7 @@ import { registerRateLimits } from './rate-limit';
 import type { RouteDeps } from './routes/deps';
 import { adminRoutes } from './routes/admin';
 import { battleRoutes } from './routes/battles';
+import { arenaRoutes } from './routes/arenas';
 import { legendaryRoutes } from './routes/legendary';
 import { dungeonRoutes } from './routes/dungeons';
 import { breedingRoutes } from './routes/breeding';
@@ -214,6 +215,7 @@ export async function buildApp({
   await app.register(undergroundRoutes, deps);
   await app.register(assistantRoutes, deps);
   await app.register(battleRoutes, deps);
+  await app.register(arenaRoutes, deps);
   await app.register(legendaryRoutes, deps);
   await app.register(dungeonRoutes, deps);
   await app.register(shopRoutes, deps);

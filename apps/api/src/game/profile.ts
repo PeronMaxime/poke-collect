@@ -36,6 +36,7 @@ export function toProfileDto(row: typeof playerProfiles.$inferSelect): PlayerPro
     openedRegions: row.openedRegions,
     favorite: chosenFavorite(row),
     currency: row.currency,
+    battlePoints: row.battlePoints,
     createdAt: row.createdAt.toISOString(),
   };
 }

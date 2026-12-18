@@ -110,7 +110,12 @@ export async function shopState(
       )
       .onConflictDoNothing();
   }
-  return { serverTime: now.toISOString(), currency: profile.currency, entries };
+  return {
+    serverTime: now.toISOString(),
+    currency: profile.currency,
+    battlePoints: profile.battlePoints,
+    entries,
+  };
 }
 
 /** Le joueur a vu ces articles : fin du badge « Nouveau ! ». */
@@ -147,10 +152,16 @@ export async function purchase(
   return playerTransaction(db, userId, async (tx) => {
     // Verrou sur le profil : deux achats simultanés ne contournent ni le solde ni les limites.
     const [profile] = await tx
-      .select({ currency: playerProfiles.currency })
+      .select({ currency: playerProfiles.currency, battlePoints: playerProfiles.battlePoints })
       .from(playerProfiles)
       .where(eq(playerProfiles.userId, userId))
       .for('update');
+    // Monnaie de l'article : Poké Dollars, ou Points Combat (boutique de combat).
+    const column =
+      entry.currency === 'battlePoints' ? playerProfiles.battlePoints : playerProfiles.currency;
+    const balance = entry.currency === 'battlePoints' ? profile!.battlePoints : profile!.currency;
+    const shortCode =
+      entry.currency === 'battlePoints' ? 'NOT_ENOUGH_BATTLE_POINTS' : 'NOT_ENOUGH_MONEY';
     const [progress, purchases] = await Promise.all([
       playerProgress(tx, ctx, userId),
       limitedPurchases(tx, ctx, userId, now),
@@ -160,7 +171,7 @@ export async function purchase(
       lots: input.lots,
       progress,
       purchases,
-      currency: profile!.currency,
+      currency: balance,
       now,
     });
     if (!check.ok) {
@@ -175,24 +186,20 @@ export async function purchase(
             nextLotsAt: check.nextLotsAt?.toISOString() ?? null,
           });
         case 'NOT_ENOUGH_MONEY':
-          throw new GameError(409, 'NOT_ENOUGH_MONEY', {
-            totalPrice: check.totalPrice,
-            currency: profile!.currency,
-          });
+          throw new GameError(409, shortCode, { totalPrice: check.totalPrice, currency: balance });
       }
     }
 
     const [debited] = await tx
       .update(playerProfiles)
-      .set({ currency: sql`${playerProfiles.currency} - ${check.totalPrice}` })
-      .where(
-        and(
-          eq(playerProfiles.userId, userId),
-          sql`${playerProfiles.currency} >= ${check.totalPrice}`,
-        ),
+      .set(
+        entry.currency === 'battlePoints'
+          ? { battlePoints: sql`${column} - ${check.totalPrice}` }
+          : { currency: sql`${column} - ${check.totalPrice}` },
       )
-      .returning({ currency: playerProfiles.currency });
-    if (!debited) throw new GameError(409, 'NOT_ENOUGH_MONEY');
+      .where(and(eq(playerProfiles.userId, userId), sql`${column} >= ${check.totalPrice}`))
+      .returning({ currency: playerProfiles.currency, battlePoints: playerProfiles.battlePoints });
+    if (!debited) throw new GameError(409, shortCode);
 
     // Parcelle de ferme : débloquée aussitôt, rien n'entre dans le sac (sauf un cadeau).
     const farmPlot = !!farmPlotEffect(ctx, entry.itemId);
@@ -233,6 +240,7 @@ export async function purchase(
       totalPrice: check.totalPrice,
       gift: check.gift,
       currency: debited.currency,
+      battlePoints: debited.battlePoints,
       inventoryQuantity: await itemQuantity(tx, userId, entry.itemId),
       farmPlots: farmPlot ? await playerFacilityPlaces(tx, ctx, userId, 'farm') : null,
     };

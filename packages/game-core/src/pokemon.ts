@@ -1,6 +1,7 @@
 import { STAT_NAMES, growthRates, natures } from '@poke/data';
 import type { Nature, Species, StatName, Stats } from '@poke/data';
 import type { GameContext } from './context';
+import { femaleFormId } from './forms';
 import type { HeldItem } from './held-items';
 import type { Rng } from './rng';
 
@@ -165,7 +166,9 @@ function rollAbility(rng: Rng, species: Species, hiddenChance: number): string {
 
 /**
  * Génère un Pokémon (sauvage, starter…). L'ordre des tirages est figé :
- * le changer modifierait les résultats des seeds déjà enregistrés.
+ * le changer modifierait les résultats des seeds déjà enregistrés. Chez une espèce dont
+ * l'apparence suit le sexe (Viskuse), la forme femelle demandée donne une femelle, et la forme par
+ * défaut prend la forme du sexe tiré.
  */
 export function generatePokemon(
   ctx: GameContext,
@@ -180,10 +183,16 @@ export function generatePokemon(
   const ivs = rollIvs(rng);
   const nature = natures[rng.int(0, natures.length - 1)]!.name;
   const ability = rollAbility(rng, species, ctx.balance.capture.hiddenAbilityChance);
-  const gender = rollGender(rng, species.genderRate);
+  let gender = rollGender(rng, species.genderRate);
+  let form = species.form?.id ?? null;
+  const female = femaleFormId(speciesId);
+  if (female !== undefined) {
+    if (form === female && species.genderRate > 0) gender = 'female';
+    else if (form === null && gender === 'female') form = female;
+  }
   return {
     speciesId,
-    formId: species.form?.id ?? null,
+    formId: form,
     level,
     xp: xpForLevel(species.growthRate, level),
     ivs,

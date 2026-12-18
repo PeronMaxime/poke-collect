@@ -4,7 +4,14 @@
 import { utcOffsetMinutes } from './clock';
 import { useQuery } from '@tanstack/react-query';
 import type {
+  ArenaBattleDto,
+  ArenaJournalResponse,
+  ArenaListResponse,
+  ArenasResponse,
   BattleDto,
+  MyArenaDto,
+  SaveArenaInput,
+  StartArenaBattleInput,
   BattlesResponse,
   DungeonRunDto,
   DungeonsResponse,
@@ -27,6 +34,33 @@ export const useLegendaryBattles = () =>
   useQuery({
     queryKey: keys.legendaryBattles,
     queryFn: () => api<LegendaryBattlesResponse>('/api/legendary-battles'),
+  });
+
+/**
+ * Arènes : renommées, son arène, combat d'arène en cours et dernier combat réglé (`enabled` :
+ * onglet ouvert, pour ne rien charger avant).
+ */
+export const useArenas = (enabled = true) =>
+  useQuery({
+    queryKey: keys.arenas,
+    queryFn: () => api<ArenasResponse>('/api/arenas'),
+    enabled,
+  });
+
+/** Arènes des autres joueurs à défier (sans leur équipe). */
+export const useArenaList = (enabled = true) =>
+  useQuery({
+    queryKey: keys.arenaList,
+    queryFn: () => api<ArenaListResponse>('/api/arenas/list'),
+    enabled,
+  });
+
+/** Journal des défenses de son arène. */
+export const useArenaJournal = (enabled = true) =>
+  useQuery({
+    queryKey: keys.arenaJournal,
+    queryFn: () => api<ArenaJournalResponse>('/api/arenas/journal'),
+    enabled,
   });
 
 /** Donjon en cours, dernière tentative et bilan de chaque donjon. */
@@ -70,6 +104,24 @@ export const captureLegendary = (battleId: string, ballItemId: string) =>
     json: { ballItemId },
   });
 
+/** Enregistre l'équipe de son arène et son ouverture aux défis. */
+export const saveArena = (input: SaveArenaInput) =>
+  api<MyArenaDto>('/api/arenas/mine', { method: 'PUT', json: input });
+
+/** Défie l'arène d'un autre joueur. */
+export const startArenaBattle = (arenaId: string, input: StartArenaBattleInput) =>
+  api<ArenaBattleDto>(`/api/arenas/${arenaId}/battles`, {
+    method: 'POST',
+    json: { ...input, utcOffsetMinutes: utcOffsetMinutes() },
+  });
+
+/** Marque comme vu le résultat d'un combat d'arène. */
+export const markArenaBattleSeen = (id: string) =>
+  api(`/api/arenas/battles/${id}/seen`, { method: 'POST' });
+
+/** Le champion a lu son journal des défenses. */
+export const markArenaJournalSeen = () => api('/api/arenas/journal/seen', { method: 'POST' });
+
 /** Marque comme vu le résultat d'un combat réglé pendant l'absence du joueur. */
 export const markBattleSeen = (id: string) => api(`/api/battles/${id}/seen`, { method: 'POST' });
 
@@ -77,15 +129,16 @@ export const markBattleSeen = (id: string) => api(`/api/battles/${id}/seen`, { m
 export const markDungeonSeen = (id: string) => api(`/api/dungeons/${id}/seen`, { method: 'POST' });
 
 /**
- * Les trois familles de combats en temps réel partagent le même écran et les mêmes ordres
+ * Les familles de combats en temps réel partagent le même écran et les mêmes ordres
  * (`sendCombatOrder`, `endCombat`) : seule la racine de leurs routes change.
  */
 export const COMBAT_API = {
   battles: '/api/battles',
   dungeons: '/api/dungeons',
   legendary: '/api/legendary-battles',
+  arenas: '/api/arenas/battles',
 } as const;
-/** Chemin de base de l'une des trois familles de combats. */
+/** Chemin de base de l'une des familles de combats. */
 export type CombatApi = (typeof COMBAT_API)[keyof typeof COMBAT_API];
 
 /** Ordre donné pendant un combat : changer de Pokémon (`switch`) ou utiliser un objet (`item`). */

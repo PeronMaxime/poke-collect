@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_ARENA_SETTINGS, arenaSettingsSchema } from './arenas';
 import { DEFAULT_CASINO_SETTINGS, casinoSettingsSchema } from './casino';
 import { combatSettingsSchema, dungeonSettingsSchema } from './combat';
 import { itemStackSchema, slugSchema } from './common';
@@ -150,6 +151,11 @@ export const balanceSettingsSchema = z.object({
     slots: z.int().min(1),
     /** Durée des soins (talents compris : Médic Nature, Cœur Soin…). */
     healMinutes: z.int().min(1),
+    /**
+     * Durée des soins tant que le joueur n'a aucun badge (talents compris) : un débutant battu
+     * avec son seul Pokémon n'attend pas `healMinutes`.
+     */
+    beginnerHealMinutes: z.int().min(1).default(2),
   }),
   /** Combats de dresseurs (le combat suit `combat`). */
   battles: z.object({
@@ -192,6 +198,8 @@ export const balanceSettingsSchema = z.object({
   museum: museumSettingsSchema.default(DEFAULT_MUSEUM_SETTINGS),
   /** Casino : jetons, machine à sous et lots ; absent = `DEFAULT_CASINO_SETTINGS`. */
   casino: casinoSettingsSchema.default(DEFAULT_CASINO_SETTINGS),
+  /** Arènes des joueurs : renommées, Points Combat, délais ; absent = `DEFAULT_ARENA_SETTINGS`. */
+  arenas: arenaSettingsSchema.default(DEFAULT_ARENA_SETTINGS),
   /** Déblocage des onglets du menu ; absent = tous ouverts. */
   tabUnlocks: tabUnlocksSchema.optional(),
   /** Pensions, places du Laboratoire, parcelles et Centres en plus selon la progression ; absent = aucun. */

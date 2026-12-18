@@ -65,7 +65,7 @@ export interface DigPlan {
   minutes: number;
   /** Bonus des talents, figés au départ (une cadence par Pokémon envoyé). */
   bonuses: DigBonuses;
-  /** Paliers ouverts au joueur au départ (conditions remplies). */
+  /** Zones et butins supplémentaires ouverts au joueur au départ (conditions remplies). */
   tierIds: readonly string[];
   /** Parcours choisi au départ : une zone par palier ; un palier absent prend sa zone par défaut. */
   route?: readonly string[];
@@ -158,13 +158,41 @@ export function minDigMinutes(ctx: GameContext, rates: readonly number[]): numbe
 }
 
 /**
- * Zones ouvertes au joueur : sans condition, ou dont la condition est remplie. Évaluées au départ
- * d'une fouille et enregistrées avec elle.
+ * Zones ouvertes au joueur (sans condition, ou dont la condition est remplie), suivies des butins
+ * supplémentaires ouverts de toutes les zones. Évalués au départ d'une fouille et enregistrés avec
+ * elle.
  */
 export function openTierIds(ctx: GameContext, progress: PlayerProgress): string[] {
-  return ctx.balance.underground.tiers
-    .filter((t) => !t.unlock || isUnlocked(ctx, t.unlock, progress))
-    .map((t) => t.id);
+  const { tiers } = ctx.balance.underground;
+  return [
+    ...tiers.filter((t) => !t.unlock || isUnlocked(ctx, t.unlock, progress)).map((t) => t.id),
+    ...tiers
+      .flatMap((t) => t.extraLoot ?? [])
+      .filter((e) => isUnlocked(ctx, e.unlock, progress))
+      .map((e) => e.id),
+  ];
+}
+
+/** Une zone ou un butin supplémentaire au moins demande l'avancement du joueur. */
+export function undergroundNeedsProgress(ctx: GameContext): boolean {
+  return ctx.balance.underground.tiers.some((t) => t.unlock || (t.extraLoot ?? []).length > 0);
+}
+
+/**
+ * Tables tirées à chaque coup de pioche dans une zone : la sienne, puis ses butins
+ * supplémentaires ouverts (`open` : zones et butins ouverts au départ). Une zone fermée, ou une
+ * table inconnue, ne donne rien.
+ */
+function tierTables(ctx: GameContext, tier: UndergroundTier, open: ReadonlySet<string>) {
+  if (!open.has(tier.id)) return [];
+  const ids = [
+    tier.lootTableId,
+    ...(tier.extraLoot ?? []).filter((e) => open.has(e.id)).map((e) => e.lootTableId),
+  ];
+  return ids.flatMap((id) => {
+    const table = ctx.lootTable(id);
+    return table ? [table] : [];
+  });
 }
 
 /** Cadences de l'équipe ; sans Pokémon, la cadence de base (0 %). */
@@ -282,9 +310,9 @@ export function zoneDigCounts(
 }
 
 /**
- * Objets rapportés par une fouille arrivée à son terme : chaque coup de pioche tire dans la table
- * de chaque zone ouverte de son étape, sur le parcours choisi (une zone fermée au joueur, ou sans
- * table, ne donne rien). Même graine, même contenu, même parcours, même butin.
+ * Objets rapportés par une fouille arrivée à son terme : chaque coup de pioche tire dans les tables
+ * de chaque zone ouverte de son étape (`tierTables`), sur le parcours choisi (une zone fermée au
+ * joueur, ou sans table, ne donne rien). Même graine, même contenu, même parcours, même butin.
  */
 export function resolveDig(ctx: GameContext, plan: DigPlan): ItemStack[] {
   const rng = createRng(plan.seed);
@@ -294,10 +322,7 @@ export function resolveDig(ctx: GameContext, plan: DigPlan): ItemStack[] {
   const found = new Map<string, number>();
   const zones = undergroundZones(ctx.balance.underground, plan.bonuses.descent, route);
   zones.forEach((zone, i) => {
-    const tables = zone.tiers.flatMap((t) => {
-      const table = open.has(t.id) ? ctx.lootTable(t.lootTableId) : undefined;
-      return table ? [table] : [];
-    });
+    const tables = zone.tiers.flatMap((t) => tierTables(ctx, t, open));
     for (let d = 0; d < counts[i]!; d++) {
       for (const table of tables) addStacks(found, rollLoot(rng, table));
     }
@@ -327,7 +352,7 @@ export function digPreview(
       const i = zones.findIndex((z) => z.tiers.includes(tier));
       const reached = i !== -1 && zones[i]!.from < minutes;
       const digs = i === -1 ? 0 : counts[i]!;
-      const table = ctx.lootTable(tier.lootTableId);
-      return { tier, reached, digs, items: table ? tableChances(table, digs) : [] };
+      const items = tierTables(ctx, tier, open).flatMap((table) => tableChances(table, digs));
+      return { tier, reached, digs, items };
     });
 }

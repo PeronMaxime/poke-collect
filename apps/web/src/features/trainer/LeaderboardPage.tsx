@@ -30,6 +30,18 @@ const BOARDS: { id: Board; label: string; unit: string; hint: string }[] = [
     hint: 'Espèces et formes (régionales, Méga…) différentes capturées au moins une fois en chromatique.',
   },
   {
+    id: 'championRenown',
+    label: 'Champions',
+    unit: 'Renommée',
+    hint: 'Renommée de champion : gagnée quand son arène repousse un challenger, perdue quand elle tombe.',
+  },
+  {
+    id: 'trainerRenown',
+    label: 'Challengers',
+    unit: 'Renommée',
+    hint: 'Renommée de dresseur : gagnée en battant l’arène d’un autre dresseur, perdue en y échouant.',
+  },
+  {
     id: 'guilds',
     label: 'Guildes',
     unit: 'Quêtes',

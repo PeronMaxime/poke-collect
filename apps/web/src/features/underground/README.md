@@ -9,7 +9,8 @@ l'équipe (`digBonuses`) : figés au départ par le serveur, ils arrivent avec l
 (`dig.bonuses`). Les zones sont rangées par palier ; chaque palier a plusieurs zones (palier 1 :
 Galeries ou Grotte Cristalline ; palier 2 : Profondeurs, Cavernes Oubliées ou Laboratoire de Charon,
 ouvert par la quête des appareils de Motisma ; palier 3 : Cœur de la Terre, Faille Magmatique ou
-Strates Originelles, ouvertes par la quête des Plaques d'Arceus) et en fait choisir une
+Strates Originelles, ouvertes par la quête des Plaques d'Arceus, ou Atelier Plasma, ouvert par
+celle des Modules de Genesect) et en fait choisir une
 au départ, en la touchant dans l'arbre des zones de la fenêtre : c'est le parcours de la fouille
 (`dig.route`, `digRoute`). Le résultat est calculé par le serveur à la réclamation (graine du
 départ) ; le jeu n'en montre qu'un aperçu.

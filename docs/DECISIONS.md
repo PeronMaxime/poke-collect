@@ -309,7 +309,9 @@ Méga-Évolutions, formes Gigamax, Primo-Résurgences et formes de combat se com
 collections : une par région pour les Méga et les Gigamax (les formes seules, sans leur Pokémon
 de base), une par espèce pour les Primo et les formes de combat (forme par défaut comprise), comme Deoxys parmi les
 formes naturelles (`specialFormCollections` du contenu de test, migrations 0149 et 0150). L'admin et le
-wiki gardent toutes les sections (`FORM_SECTIONS`).
+wiki gardent toutes les sections (`FORM_SECTIONS`). Dans l'onglet d'une région, les collections se
+suivent par catégorie (`COLLECTION_ORDER`, migration 0228) : formes des Pokémon ordinaires, formes
+de combat, formes des légendaires et fabuleux, Primo-Résurgences, Méga, Gigamax.
 
 **Pourquoi.** Ces formes sont des états passagers (objet tenu, combat) plutôt que des Pokémon à
 part : les ranger avec les collections laisse le Pokédex refléter les espèces, et récompense quand
@@ -766,6 +768,13 @@ chaque appareil un peu plus d'une chance sur trois : il n'en faut qu'un de chaqu
 double de celle des Plaques. Le choix se paie en objets tenus, que les deux autres zones du palier ne
 donnent pas pendant ce temps. Les joueurs qui avaient déjà terminé la quête gardent leurs appareils.
 
+**Les Modules de Genesect au palier 3** (demande de l'exploitant, 17 déc., migration 0219) : même
+modèle pour Unys, la quête « Les Modules de Genesect » ne donne ni les quatre Modules ni argent :
+elle ouvre l'**Atelier Plasma**, au palier 3 avec le Cœur de la Terre, la Faille Magmatique et les
+Strates Originelles (après 10 h), où les quatre Modules sont à 2 % chacun par coup de pioche. Une
+fouille de 24 h à trois Pokémon y donne 42 coups, soit environ 3 Modules, et chaque Module un peu
+plus d'une chance sur deux. Unys n'étant pas encore en production, aucun joueur n'avait de Module.
+
 ## Quêtes de guilde selon l'avancée des membres
 
 **Choix.** Une quête de guilde n'est tirée que si ses membres peuvent la faire avancer : chaque
@@ -881,7 +890,7 @@ et lisible partout ; la salle reste la vue par défaut, le choix est retenu dans
 de Kanto) ou Grotte Cristalline (les autres pierres) ; Profondeurs (objets de type, Peau Métal
 comprise) ou Cavernes Oubliées (les autres objets tenus, la Clé de Voûte) ; Cœur de la Terre
 (objets d'évolution des premières régions) ou Faille Magmatique (ceux de Sinnoh). Les zones d'une
-quête (Laboratoire de Charon, Strates Originelles) s'y ajoutent. Artefacts et fossiles n'ont pas
+quête (Laboratoire de Charon, Strates Originelles, Atelier Plasma) s'y ajoutent. Artefacts et fossiles n'ont pas
 de zone à eux : ils sont répartis au hasard entre les deux zones ouvertes à tous de chaque palier
 (`MIXED` dans `seed/underground.ts`, migration 0189). Palier 1 : les 8 artefacts les moins chers
 (6 %, 4 % à 1 000) et les fossiles courants (Nautile, Dôme, Racine, Griffe, 4 %, comme les sites
@@ -983,3 +992,163 @@ recalcule en direct, et une alerte de cohérence signale une machine qui rendrai
 gagnante dans 38 % des parties et le jackpot une partie sur 1 600 environ. Les jetons de bienvenue se récupèrent par une action, pas
 à la lecture de l'onglet : une lecture qui écrit perd son message si sa réponse se perd (requête
 annulée, page remontée), et le joueur reçoit ses jetons sans le savoir.
+
+## Unys : Noir et Blanc, N en super-boss, fossiles et lot du casino ouverts avec la région
+
+Unys (migrations `0214_unys`, `0216_unys_fossiles_zorua` et `0217_zoroark_hors_expeditions`,
+16-17 déc.) suit Sinnoh : même courbe
+de PE, de niveaux et d'argent, équipes limitées au Pokédex de la région (les 156 espèces de
+Victini à Genesect), Champions à effectif égal. Choix de l'utilisateur :
+
+- **Version Noir et Blanc** : Rachid, Armando et Noa (une seule arène, un dresseur « trio »), puis
+  Aloé, Artie, Inezia, Bardane, Carolina, Zhu et Watson ; Conseil 4 (Anis, Pieris, Percila, Kunz)
+  et le Maître Goyah. **N** au Château de N après la Ligue, sans dragon légendaire.
+- **Boréas et Fulguris fuyards** ; Démétéros, qui les apaise, est une quête classique ouverte
+  après les deux. Kyurem demande Zekrom et Reshiram ; Keldeo, les trois mousquetaires.
+- **Toutes les quêtes de formes** : un Miroir Sacré par force de la nature (un objet ne donne
+  qu'une forme), un Pointeau ADN par forme de Kyurem (chacun demande Kyurem et le héros dont il
+  prend l'ADN), la Lame Ointe de Keldeo ; les quatre Modules de Genesect se trouvent dans l'Atelier
+  Plasma des souterrains, que leur quête ouvre (comme Motisma et Arceus).
+- **Les fossiles d'une région vont aux souterrains, mais seulement une fois la région
+  débloquée** (règle pour toutes les régions suivantes) : Plaque aux Profondeurs, Plume aux
+  Cavernes Oubliées (fossiles rares, palier 2, 1,5 %), en plus du Désert Délassant (site de
+  fouilles). Les souterrains s'ouvrent avec Sinnoh : sans condition, ils auraient donné Carapagos
+  et Arkéapti avant Unys. D'où le **butin supplémentaire** d'une zone des souterrains
+  (`extraLoot` : table + condition, réglable dans l'admin) : sa table est tirée en plus à chaque
+  coup de pioche pour le joueur qui remplit la condition au départ. Ses identifiants ouverts sont
+  enregistrés avec la fouille, parmi les zones ouvertes (`tierIds`), comme une zone à condition :
+  pas de colonne de plus, et une fouille en cours garde ce qui était ouvert à son départ. Une
+  condition par entrée de table aurait touché tous les tirages du jeu (expéditions, dresseurs,
+  donjons) pour un besoin propre aux souterrains.
+- **Zorua est un lot du casino** (comme Qulbutoké, Kecleon et Motisma : au prix de Porygon, une
+  fois Unys débloquée) et ne se rencontre plus en expédition, **pas plus que Zoroark** (migration
+  `0217`) : la lignée entière ne s'obtient qu'au casino, comme Qulbutoké et Okéoké, absents des
+  zones.
+
+Écarts au modèle :
+
+- **Route 1, Désert Délassant, Kévin et Aloé existaient déjà** (contenu d'essai) : mis à jour
+  champ par champ, si l'admin n'y a pas touché ; Bargantua Blanc reste au Désert Délassant, où il
+  était déjà.
+
+## Arènes des joueurs : deux renommées Elo, équipe réservée et secrète, Points Combat
+
+**Choix.** Onglet `arenas` (Aventure), débloqué avec Unys (`tabUnlocks.arenas`, migration 0221).
+Chaque joueur a au plus une arène (`arenas`, une ligne par propriétaire) : jusqu'à
+`balance.arenas.maxTeamSize` Pokémon dans l'ordre, avec leur attaque (`dungeonMove`), ouverte ou
+non. Ses Pokémon sont **réservés** (activité `arena`, `pokemonActivities`) tant qu'ils sont dans
+l'équipe, ouverte ou fermée : ni expédition, ni combat, ni pension. Le challenger ne voit jamais
+l'équipe adverse avant le combat (`ArenaListEntryDto` n'en dit rien) : il ne peut pas s'y
+préparer. Le combat reprend le moteur des donjons (`buildArenaSetup` : les Pokémon de l'arène,
+avec leurs talents, deviennent les adversaires joués par l'ordinateur, sans météo), figé au
+départ (`arena_battles.setup`) ; le serveur rejoue les commandes à la réclamation. L'équipe du
+challenger gagne l'XP d'un combat de dresseur et ses K.O. attendent le Centre Pokémon ; pas
+d'argent ni de butin. Fuite ou temps écoulé valent défaite.
+
+Deux renommées, chacune avec son classement (`player_profiles.trainer_renown` et
+`champion_renown`, vides jusqu'au premier combat, `balance.arenas.startingRenown` sinon) : le
+challenger joue sa renommée de dresseur contre la renommée de champion du propriétaire, en Elo
+(`renownWinChance`, coefficient `renownK`, au moins 1 point, plancher 0). Le vainqueur gagne ce
+que le vaincu perd. Une victoire rapporte aussi des Points Combat :
+`battlePoints × 2 × (1 − chance de victoire)`, de 0 à 2 fois le réglage selon l'écart.
+Limites contre le farm : pas sa propre arène, `cooldownMinutes` entre deux combats d'arène, `sameArenaHours` avant de
+redéfier la même arène, Points Combat d'autant plus faibles que l'arène est faible. Le
+propriétaire est prévenu par le journal de son arène (pastille de l'onglet) et par une
+notification (`arenas` dans les réglages des notifications, `arena_battles.champion_notified_at`).
+Les Points Combat se dépensent dans l'onglet Combat de la Boutique : un article de la boutique a
+sa monnaie (`shop_entries.currency`, `money` par défaut). Les articles en PC (catégorie `combat`,
+migration 0223 : Aromates, Pilule et Patch Talent, Capsule d'Argent, objets tenus sauf les
+Plaques) ne comptent pas dans le prix de revente suggéré ni dans le contrôle « revendu plus cher
+qu'acheté » (`lowestUnitPrice`) : leur prix n'est pas en Poké Dollars.
+
+**Pourquoi.** Une seule renommée ne marche pas : un joueur qui ne fait qu'attaquer garderait une
+cote de départ (ou nulle) et fausserait les gains de tous les champions qu'il affronte. Avec deux
+jauges, chaque combat oppose deux cotes qui mesurent la même chose des deux côtés (l'attaque
+contre la défense), et le calcul Elo reste juste. L'équipe réservée empêche de vider son arène le
+temps d'un combat et de la regarnir ensuite ; l'équipe secrète oblige à composer une équipe solide
+plutôt qu'un contre parfait. Les Points Combat suivent la force de l'arène pour qu'aucune arène
+faible ne serve de source de points.
+Les profils secondaires (bêta) d'un même compte peuvent s'affronter : demande de l'utilisateur,
+pour essayer les arènes seul ; ces profils disparaîtront après la bêta, et la règle avec eux.
+
+## Équipes enregistrées : une fenêtre du PC, plus un onglet
+
+Les équipes enregistrées se gèrent dans une fenêtre ouverte par le bouton « Équipes Pkmn » du PC
+(`features/pc/teams/`), à côté de « Gérer les étiquettes » ; l'onglet `teams` a quitté
+`MENU_TABS`. La migration 0226 retire `teams` des groupes du menu et des conditions de
+déblocage enregistrés en base (sinon l'intégrité du contenu signalerait un onglet inconnu). Le
+contenu de la fenêtre n'est monté qu'ouverte : une équipe en cours non enregistrée est perdue à
+la fermeture, comme en quittant l'ancien onglet.
+
+**Pourquoi.** Demande de l'utilisateur : une entrée de menu de moins. Composer une équipe, c'est
+parcourir le PC avec ses filtres : la fenêtre reprend la même grille (`usePcBrowser`), à l'endroit
+où le joueur range déjà ses Pokémon.
+
+## Formes et évolutions selon le sexe
+
+Une espèce qui a une forme `<espèce>-female` (Viskuse, Moyade, Némélios, Mistigrix…) a
+l'apparence de son sexe : `generatePokemon` donne la forme femelle à une femelle, et une femelle
+à qui demande la forme femelle (rencontre « Viskuse Femelle ») ; l'œuf ne transmet plus la forme
+femelle de la mère, le petit prend celle de son sexe à l'éclosion (`eggOf`, `resolveEgg`).
+`evolutionOptions` reçoit le sexe du Pokémon (PC, Sac, serveur) : il écarte les évolutions dont
+tous les détails PokéAPI exigent l'autre sexe (`evolutionGender` : Cheniti → Cheniselle femelle,
+→ Papilord mâle ; Apitrini, Kirlia, Stalgamin) et met la cible dans la forme du sexe. Sans sexe
+(Wiki, Pokédex, admin), toutes les évolutions restent, avec « · femelle » ou « · mâle » dans les
+arbres. Le sexe exigé vient de PokéAPI, pas des surcharges de l'admin. Les Pokémon déjà capturés
+gardent leur forme. La migration 0227 retire Tritosor, Haydaim et Moyade des zones et Paragruel
+(qui n'évolue pas de Bargantua dans le jeu) de la collection de Bargantua.
+
+**Pourquoi.** Demande de l'utilisateur (17 décembre) : un Cheniti mâle de n'importe quelle cape
+évolue en Papilord, une femelle en Cheniselle de sa cape ; un Viskuse évolue en Moyade de son
+sexe, et un œuf a la forme de son sexe. Lire le sexe exigé dans PokéAPI plutôt que de l'ajouter
+aux méthodes d'évolution évite de changer le schéma du contenu et les surcharges enregistrées.
+
+## Formes de combat : prises en combat, comptées comme capturées
+
+Morphéo, Ceriflor, Darumacho (normal et de Galar) et Meloetta changent de forme pendant un combat
+en temps réel. Les règles sont celles de la série : une table fixe, `BATTLE_FORM_RULES`
+(`@poke/content`, par nom PokéAPI de la forme de départ), que ni l'admin ni la base ne modifient,
+placée là pour que le contrôle de cohérence des collections sache que ces formes s'obtiennent ; le
+déroulement est dans `game-core/dungeon/forms.ts`. Morphéo prend
+la forme de la météo du combat (soleil, pluie, grêle ; rien dans le sable), Ceriflor celle du
+soleil, Darumacho avec le talent Mode Transe passe en Transe à la moitié de ses PV ou moins et en
+sort au-dessus, Meloetta a une chance sur 4 de changer de forme après chacune de ses attaques.
+
+À la mise en place, `withBattleForms` calcule chaque forme (types, statistiques au même niveau,
+IV et nature) dans `DungeonFighter.battleForms` ; l'objet tenu, les talents et le renfort d'un
+légendaire s'y appliquent comme aux statistiques du Pokémon (`mapBattleFormStats`). La
+simulation garde la forme de chaque combattant (`state.forms`, `state.enemyForm`) et émet un
+événement `form` à chaque changement ; un Pokémon qui quitte le terrain reprend sa forme de
+départ. La météo étant fixe pendant tout le combat, Morphéo et Ceriflor changent de forme à leur
+entrée. Le tirage de Meloetta vient après tous ceux de l'attaque et n'existe que pour elle : les
+autres combats enregistrés se rejouent à l'identique. Les PV max ne changent pas (mêmes PV de
+base). Le type d'attaque suit la forme (le type de même rang : Psy devient Combat chez Meloetta,
+Normal devient Feu chez Morphéo Solaire ; un type que la forme garde reste), la catégorie suit la
+meilleure statistique offensive de la forme si elle diffère (Darumacho Transe attaque en spécial).
+Les adversaires changent de forme aussi. Morphéo, Ceriflor et Meloetta n'ont pas besoin d'un
+talent (un Pokémon tout juste capturé n'en a pas), Darumacho si.
+
+À la réclamation d'un combat (donjon, dresseur, légendaire, arène), `reachedBattleForms` rejoue
+le combat si un membre de l'équipe peut changer de forme et passe les formes prises à
+`recordPokedex` comme des formes capturées (chromatiques si le Pokémon l'est) : les collections
+« Formes de combat » se remplissent sans nouvelle table. Un combat lancé avant cette version n'a
+pas de `battleForms` et se rejoue comme avant.
+
+**Pourquoi.** Demande de l'utilisateur (17 décembre) : ces formes n'étaient pas accessibles ; les
+obtenir en combattant dans les bonnes conditions, avec les types et les statistiques de la forme
+(choix de l'utilisateur), et le sprite du combat qui suit la forme. Une règle par espèce plutôt
+qu'un champ de contenu : ce sont quatre mécaniques de la série, sans réglage à faire dans l'admin.
+La forme Transe de Galar fait partie de la collection de Darumacho mais Darumacho de Galar ne
+s'obtient pas encore : la collection reste incomplète jusqu'à Galar.
+
+## Centre Pokémon : soins courts avant le premier badge
+
+Tant que le joueur n'a gagné aucun badge (toutes régions confondues, `earnedBadges`), les soins
+au Centre durent `balance.center.beginnerHealMinutes` (2 min par défaut) au lieu de
+`healMinutes` (30 min) ; les talents s'appliquent ensuite comme d'habitude (`baseHealMinutes`
+puis `healMinutes` dans `game-core/center.ts`). La durée est fixée au dépôt : un Pokémon déposé
+juste avant le premier badge garde ses soins courts.
+
+**Pourquoi.** Demande de l'utilisateur (18 décembre) : un joueur qui tente un combat au tout
+début et perd avec son seul Pokémon ne doit pas rester bloqué une demi-heure. Un réglage de
+contenu (valeur par défaut dans le schéma, modifiable dans l'admin) plutôt qu'une constante.

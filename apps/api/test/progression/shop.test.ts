@@ -15,7 +15,16 @@ import type {
   SellResponse,
   ShopResponse,
 } from '@poke/shared';
+import { seedContent } from '@poke/content/seed';
 import { testApi } from '../support/api';
+
+// La Poké Ball à l'unité se paie en Points Combat dans une copie du contenu (boutique de combat).
+const combatContent = {
+  ...seedContent,
+  shopEntries: seedContent.shopEntries.map((e) =>
+    e.id === 'poke-ball' ? { ...e, currency: 'battlePoints' as const } : e,
+  ),
+};
 
 const api = testApi({ start: '2026-10-07T10:00:00Z' });
 const { handle, advance, signUp, client } = api;
@@ -43,7 +52,14 @@ describe('boutique', () => {
   it('liste les articles visibles : verrouillés affichés, cachés absents, nouveautés', async () => {
     const s = await shop();
     expect(s.currency).toBe(0);
-    expect(s.entries.map((e) => `${e.entryId}:${e.state}${e.isNew ? '*' : ''}`)).toEqual([
+    // Les articles en Points Combat (onglet Combat) se vérifient à part : il y en a 51.
+    const [combat, money] = [
+      s.entries.filter((e) => e.entryId.startsWith('combat-')),
+      s.entries.filter((e) => !e.entryId.startsWith('combat-')),
+    ];
+    expect(combat).toHaveLength(51);
+    expect(combat.every((e) => e.state === 'available')).toBe(true);
+    expect(money.map((e) => `${e.entryId}:${e.state}${e.isNew ? '*' : ''}`)).toEqual([
       'poke-ball:available*',
       'poke-ball-x10:available*',
       'great-ball:locked',
@@ -88,7 +104,11 @@ describe('boutique', () => {
     });
     expect(seen.status).toBe(204);
     const after = await shop();
-    expect(after.entries.filter((e) => e.isNew).map((e) => e.entryId)).toEqual(['poke-ball-x10']);
+    expect(
+      after.entries
+        .filter((e) => e.isNew && !e.entryId.startsWith('combat-'))
+        .map((e) => e.entryId),
+    ).toEqual(['poke-ball-x10']);
   });
 
   it('achète : débit, crédit de l’inventaire, historique', async () => {
@@ -113,6 +133,7 @@ describe('boutique', () => {
       currency: 1400,
       inventoryQuantity: 40,
       farmPlots: null,
+      battlePoints: 0,
     });
     const inventory = await call<InventoryEntryDto[]>('GET', '/api/inventory');
     expect(inventory.body).toContainEqual({ itemId: 'poke-ball', quantity: 40 });
@@ -244,5 +265,34 @@ describe('boutique', () => {
     });
     expect((await sell('poke-ball', 0)).status).toBe(400);
     expect((await shop()).currency).toBe(currency + 450);
+  });
+});
+
+describe('boutique de combat', () => {
+  const combat = testApi({ start: '2026-10-07T10:00:00Z', content: combatContent });
+
+  it('se paie en Points Combat, sans toucher aux Poké Dollars', async () => {
+    const signed = await combat.signUp('combat-shop@example.com');
+    const call = combat.client(signed.cookie);
+    expect((await call('POST', '/api/profile', { trainerName: 'Challenger' })).status).toBe(201);
+    expect((await call<PokemonDto>('POST', '/api/starter', { speciesId: 4 })).status).toBe(201);
+    const profile = eq(playerProfiles.userId, signed.userId);
+    await combat.handle.db.update(playerProfiles).set({ currency: 5000 }).where(profile);
+    const buy = () =>
+      call<PurchaseResponse>('POST', '/api/shop/purchase', { entryId: 'poke-ball', lots: 1 });
+
+    expect(await buy()).toMatchObject({
+      status: 409,
+      body: { error: 'NOT_ENOUGH_BATTLE_POINTS', totalPrice: 200, currency: 0 },
+    });
+
+    await combat.handle.db.update(playerProfiles).set({ battlePoints: 250 }).where(profile);
+    const res = await buy();
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body).toMatchObject({ totalPrice: 200, battlePoints: 50, currency: 5000 });
+    expect((await call<ShopResponse>('GET', '/api/shop')).body).toMatchObject({
+      currency: 5000,
+      battlePoints: 50,
+    });
   });
 });

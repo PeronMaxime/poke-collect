@@ -3,7 +3,7 @@ import { forms } from '@poke/data';
 import type { Zone } from '@poke/content';
 import { checkBreedingPair, resolveEgg } from './breeding';
 import { dungeonTypeEffectiveness } from './dungeon';
-import { evolutionOptions, evolvePokemon } from './evolution';
+import { evolutionGender, evolutionOptions, evolvePokemon } from './evolution';
 import { resolveExpedition } from './expedition';
 import { canEvolveInForm, counterpartFormId } from './forms';
 import { generatePokemon, pokemonPower } from './pokemon';
@@ -145,5 +145,72 @@ describe('formes alternatives et régionales', () => {
       motherIndex: 0,
     });
     expect(child.formId).toBe(alolanVulpix);
+  });
+});
+
+describe('formes et évolutions selon le sexe', () => {
+  const ctx = testContext();
+  const frillishFemale = formId('frillish-female');
+  const jellicentFemale = formId('jellicent-female');
+
+  it('donne à un Viskuse sauvage la forme de son sexe', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const p = generatePokemon(ctx, createRng(seed), 592, 20, { shinyProbability: 0 });
+      expect(p.formId).toBe(p.gender === 'female' ? frillishFemale : null);
+    }
+    // La forme femelle demandée par une zone donne une femelle.
+    const pink = generatePokemon(ctx, createRng(3), 592, 20, {
+      shinyProbability: 0,
+      formId: frillishFemale,
+    });
+    expect(pink).toMatchObject({ gender: 'female', formId: frillishFemale });
+  });
+
+  it('fait évoluer Viskuse en Moyade de son sexe, quelle que soit sa forme', () => {
+    const targets = (form: number | null, gender: 'male' | 'female') =>
+      evolutionOptions(ctx, 592, form, gender).map((o) => o.toFormId);
+    expect(targets(frillishFemale, 'male')).toEqual([null]);
+    expect(targets(null, 'female')).toEqual([jellicentFemale]);
+    expect(targets(frillishFemale, 'female')).toEqual([jellicentFemale]);
+  });
+
+  it('fait évoluer Cheniti femelle en Cheniselle de sa cape, mâle en Papilord', () => {
+    expect(evolutionGender(412, 413)).toBe('female');
+    expect(evolutionGender(412, 414)).toBe('male');
+    expect(evolutionGender(592, 593)).toBeNull();
+    const sandy = formId('burmy-sandy');
+    const female = evolutionOptions(ctx, 412, sandy, 'female');
+    expect(female.map((o) => [o.toSpeciesId, o.toFormId])).toEqual([
+      [413, formId('wormadam-sandy')],
+    ]);
+    const male = evolutionOptions(ctx, 412, sandy, 'male');
+    expect(male.map((o) => o.toSpeciesId)).toEqual([414]);
+    // Sans sexe (Wiki, Pokédex) : les deux évolutions.
+    expect(evolutionOptions(ctx, 412, sandy).map((o) => o.toSpeciesId)).toHaveLength(2);
+  });
+
+  it('fait éclore un œuf dans la forme du sexe du petit', () => {
+    const mother = { speciesId: 593, formId: jellicentFemale, gender: 'female' as const };
+    const check = checkBreedingPair(ctx, mother, { speciesId: 593, gender: 'male' });
+    expect(check).toMatchObject({ ok: true, eggSpeciesId: 592, eggFormId: null });
+
+    const parent = (p: Partial<ReturnType<typeof member>>) => ({
+      ...member('p', 593, 40, p),
+      heldItemId: null,
+    });
+    for (let seed = 1; seed <= 20; seed++) {
+      // Œuf pondu en forme femelle avant la règle : le petit prend quand même la forme de son sexe.
+      const child = resolveEgg(ctx, {
+        seed,
+        speciesId: 592,
+        formId: frillishFemale,
+        parents: [
+          parent({ formId: jellicentFemale, gender: 'female' }),
+          parent({ gender: 'male' }),
+        ],
+        motherIndex: 0,
+      });
+      expect(child.formId).toBe(child.gender === 'female' ? frillishFemale : null);
+    }
   });
 });

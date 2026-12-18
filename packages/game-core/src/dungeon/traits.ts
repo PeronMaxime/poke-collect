@@ -1,5 +1,5 @@
 import type { AbilityCondition, AbilityParam, DungeonStat } from '@poke/content';
-import type { StatName } from '@poke/data';
+import type { StatName, Stats } from '@poke/data';
 import type { GameContext, GameSpecies } from '../context';
 import { computeStats } from '../pokemon';
 import type { PokemonInstance } from '../pokemon';
@@ -10,6 +10,7 @@ import {
   STATE_CONDITION_TYPES,
 } from '../abilities';
 import type { AbilityEnv } from '../abilities';
+import { mapBattleFormStats } from './forms';
 import type { MoveCategory } from './moves';
 import type {
   DamageModifier,
@@ -290,7 +291,6 @@ function withTraits(
   traits: DungeonTraits,
   statPercent: Map<StatName, number>,
 ): DungeonFighter {
-  const stats = { ...f.stats };
   let { maxHp, percentHp } = f;
   let statsChanged = false;
   const abilityStatPercents: Partial<Record<DungeonStat, number>> = {};
@@ -300,11 +300,21 @@ function withTraits(
       maxHp = Math.max(1, Math.round(maxHp * mult));
       if (percentHp !== undefined) percentHp = Math.max(1, Math.round(percentHp * mult));
     } else {
-      stats[stat] = Math.max(1, Math.round(stats[stat] * mult));
       abilityStatPercents[stat] = (mult - 1) * 100;
       statsChanged = true;
     }
   }
+  // Mêmes bonus sur chaque statistique de ses formes de combat que sur les siennes.
+  const boosted = (base: Stats): Stats => {
+    const out = { ...base };
+    for (const [stat, percent] of statPercent) {
+      if (stat !== 'hp')
+        out[stat] = Math.max(1, Math.round(base[stat] * Math.max(0, 1 + percent / 100)));
+    }
+    return out;
+  };
+  const stats = boosted(f.stats);
+  const battleForms = statsChanged ? mapBattleFormStats(f.battleForms, boosted, true) : undefined;
   // Statistiques d'origine gardées pour le Gaz Inhibiteur (PV max inchangés), bonus exacts des
   // talents pour l'affichage.
   return {
@@ -315,6 +325,7 @@ function withTraits(
     ability,
     traits,
     ...(statsChanged && { baseStats: f.stats, abilityStatPercents }),
+    ...(battleForms && { battleForms }),
   };
 }
 

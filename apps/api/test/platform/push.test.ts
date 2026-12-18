@@ -5,7 +5,15 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { seedContent } from '@poke/content/seed';
 import { getSpecies } from '@poke/data';
-import { dungeonProgress, inventory, pokemon, pushSubscriptions } from '@poke/db';
+import {
+  arenaBattles,
+  arenas,
+  dungeonProgress,
+  inventory,
+  pokemon,
+  pushSubscriptions,
+  users,
+} from '@poke/db';
 import type {
   AdminPlayerDetailResponse,
   AdminPlayerDto,
@@ -69,7 +77,7 @@ describe('notifications push', () => {
     const config = await player.call<PushConfigResponse>('GET', '/api/push');
     expect(config.body).toEqual({
       publicKey: env.vapid!.publicKey,
-      settings: { expeditions: true, eggs: true, fossils: true },
+      settings: { expeditions: true, eggs: true, fossils: true, arenas: true },
       subscriptions: 0,
     });
   });
@@ -99,13 +107,35 @@ describe('notifications push', () => {
   });
 
   it('respecte les réglages du joueur', async () => {
-    const settings = { expeditions: false, eggs: true, fossils: true };
+    const settings = { expeditions: false, eggs: true, fossils: true, arenas: true };
     expect((await player.call('PUT', '/api/push/settings', settings)).body).toEqual(settings);
     const exp = await expedition();
     advance(1440);
     expect(await round()).toBe(0);
     await player.call('POST', `/api/expeditions/${exp.id}/claim`);
     await player.call('PUT', '/api/push/settings', { ...settings, expeditions: true });
+  });
+
+  it('prévient le champion des combats livrés dans son arène', async () => {
+    // Combat écrit directement (son challenger importe peu : un nouveau joueur fausserait la
+    // télémétrie plus bas).
+    const [arena] = await handle.db.insert(arenas).values({ ownerId: player.userId }).returning();
+    await handle.db.insert(arenaBattles).values({
+      ownerId: player.userId,
+      arenaId: arena!.id,
+      team: [],
+      setup: {} as never,
+      contentVersionId: 1,
+      endsAt: api.clock,
+      claimedAt: api.clock,
+      outcome: 'loss',
+    });
+    expect(await round()).toBe(1);
+    expect(sent.at(-1)!.payload).toMatchObject({
+      title: 'Ton arène a repoussé un challenger',
+      url: '/#arenas',
+    });
+    expect(await round()).toBe(0);
   });
 
   it('supprime les abonnements expirés et envoie une notification de test', async () => {
@@ -275,7 +305,7 @@ describe('joueurs (admin)', () => {
     expect(left.map((r) => r.origin)).toEqual(['starter']);
   });
 
-  it('donne un lot de tous les objets à un administrateur seulement', async () => {
+  it('donne un lot de tous les objets à un administrateur et à ses profils seulement', async () => {
     const admin = await newPlayer('chen-objets@example.com', 'Chenobjets');
     admin.call = (await promoteAdmin(admin.userId, admin.cookie)).call;
     const player = await newPlayer('sacha-objets@example.com', 'Sachaobjets');
@@ -290,6 +320,22 @@ describe('joueurs (admin)', () => {
     const revive = bag.body.find((i) => i.itemId === 'revive');
     expect(revive?.quantity).toBe(5);
     expect(bag.body.filter((i) => i.quantity >= 5)).toHaveLength(seedContent.items.length);
+
+    // Un profil secondaire (bêta) d'un administrateur reçoit aussi les lots de test.
+    const profileDetail = async () =>
+      (await admin.call<AdminPlayerDetailResponse>('GET', `/api/admin/players/${player.userId}`))
+        .body;
+    expect((await profileDetail()).testAccount).toBe(false);
+    await handle.db
+      .update(users)
+      .set({ parentUserId: admin.userId })
+      .where(eq(users.id, player.userId));
+    expect((await profileDetail()).testAccount).toBe(true);
+    const secondary = await admin.call<AdminTestItemsResponse>('POST', url(player.userId), {
+      quantity: 2,
+    });
+    expect(secondary.status, JSON.stringify(secondary.body)).toBe(200);
+    expect(secondary.body).toEqual({ items: seedContent.items.length, quantity: 2 });
   });
 
   it('débloque tous les dresseurs et toutes les quêtes d’un administrateur seulement', async () => {

@@ -11,13 +11,27 @@ import { unlockConditionSchema } from './unlock';
  */
 
 /**
+ * Butin supplémentaire d'une zone des souterrains : sa table s'ajoute à celle de la zone (un tirage
+ * de plus par coup de pioche) quand sa condition est remplie au départ de la fouille. Sert aux objets
+ * d'une région qui ne doivent pas sortir avant elle : les fossiles d'Unys, une fois Unys débloquée.
+ * `id` : unique parmi les zones et les butins supplémentaires (enregistré avec la fouille).
+ */
+export const undergroundExtraLootSchema = z.object({
+  id: slugSchema,
+  lootTableId: slugSchema,
+  unlock: unlockConditionSchema,
+});
+
+export type UndergroundExtraLoot = z.infer<typeof undergroundExtraLootSchema>;
+
+/**
  * Zone des souterrains, sur son palier (`level` : 1 = le premier traversé) : les Pokémon y
  * arrivent après `minMinutes` de fouille (0 = dès le départ ; la même pour toutes les zones d'un
  * palier) et y restent jusqu'au palier suivant. Chaque coup de pioche donné dans la zone tire dans
  * sa table. Un palier à plusieurs zones en fait choisir une au départ ; la première de la liste est
  * celle par défaut. `unlock` : condition pour que la zone soit ouverte au joueur, évaluée au
  * départ ; absente = toujours ouverte. Fermée, elle ne se choisit pas, sauf la zone par défaut de
- * son palier, qui ne rapporte alors rien.
+ * son palier, qui ne rapporte alors rien. `extraLoot` : butins supplémentaires à condition.
  */
 export const undergroundTierSchema = z.object({
   id: slugSchema,
@@ -26,6 +40,7 @@ export const undergroundTierSchema = z.object({
   minMinutes: z.int().min(0).max(10_080),
   lootTableId: slugSchema,
   unlock: unlockConditionSchema.optional(),
+  extraLoot: z.array(undergroundExtraLootSchema).optional(),
 });
 
 export type UndergroundTier = z.infer<typeof undergroundTierSchema>;
@@ -44,7 +59,10 @@ export const undergroundSettingsSchema = z
     /** Zones, de préférence dans l'ordre des paliers (la première d'un palier : par défaut). */
     tiers: z
       .array(undergroundTierSchema)
-      .refine((list) => new Set(list.map((t) => t.id)).size === list.length, 'Zone en double')
+      .refine((list) => {
+        const ids = list.flatMap((t) => [t.id, ...(t.extraLoot ?? []).map((e) => e.id)]);
+        return new Set(ids).size === ids.length;
+      }, 'Zone ou butin supplémentaire en double')
       .refine(
         (list) =>
           list.every((a) =>

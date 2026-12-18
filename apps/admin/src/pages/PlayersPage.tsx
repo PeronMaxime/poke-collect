@@ -1,6 +1,6 @@
 /**
  * Page « Joueurs » : inscrits (présence, recherche, tri), la fiche de chacun avec sa modération
- * (suspension, renommage), et les outils de test des comptes admin.
+ * (suspension, renommage), et les outils de test des comptes admin (et de leurs profils secondaires).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -468,7 +468,7 @@ export function PlayerCardDialog({ userId, onClose }: { userId: string; onClose:
             )}
 
             {d.player.role !== 'admin' && <PlayerModerationSection detail={d} />}
-            {d.player.role === 'admin' && d.profile && <TestPokemonSection userId={userId} />}
+            {d.testAccount && d.profile && <TestPokemonSection userId={userId} />}
           </>
         )}
       </div>
@@ -477,7 +477,7 @@ export function PlayerCardDialog({ userId, onClose }: { userId: string; onClose:
 }
 
 const TEST_ERRORS: Record<string, string> = {
-  NOT_ADMIN: 'Réservé aux comptes administrateurs.',
+  NOT_ADMIN: 'Réservé aux comptes administrateurs et à leurs profils secondaires.',
   NO_PROFILE: 'Le profil de dresseur n’est pas encore créé.',
   REGION_NOT_FOUND: 'Région absente du contenu publié.',
   LAST_POKEMON: 'Il ne resterait aucun Pokémon au joueur.',
@@ -569,7 +569,7 @@ function useTestPokemon({ userId }: { userId: string }) {
 type TestPokemonSectionModel = ReturnType<typeof useTestPokemon>;
 
 /**
- * Lot de Pokémon de test (comptes admin seulement) : un exemplaire de chaque espèce du Pokédex de
+ * Lot de Pokémon de test (comptes admin et leurs profils secondaires) : un exemplaire de chaque espèce du Pokédex de
  * la région (légendaires sur demande), inscrits au Pokédex.
  */
 function TestPokemonSection({ userId }: { userId: string }) {

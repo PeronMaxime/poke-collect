@@ -57,6 +57,7 @@ Un dossier s'importe par son nom (`../game/store`) : son `index.ts` réexporte c
 | `expeditions/claim.ts`                      | Arrêt et réclamation : résultat rejoué à partir de la graine                        |
 | `expeditions/state.ts`, `views.ts`          | Chaînes chromatiques, fuyards, rythmes ; affichage et historique                    |
 | `battles.ts`, `dungeons.ts`, `legendary.ts` | Combats en temps réel : départ, ordres, fin, réclamation                            |
+| `arenas/`                                   | Arènes des joueurs : équipe, liste, journal, combats, renommées et Points Combat    |
 | `daycare.ts`                                | Pension, œufs, couveuses, transfert et Bonbons                                      |
 | `laboratory.ts`, `center.ts`, `farm.ts`     | Fossiles, soins, baies                                                              |
 | `museum.ts`                                 | Musée : dépôt d'un objet, page remplie inscrite (`reward_claims`, `museum`)         |
@@ -96,33 +97,34 @@ processus écrivant les siens.
 
 Toutes sous `/api`. Sauf mention, elles exigent une session (`requireUser`).
 
-| Fichier (`src/routes/`)                                  | Chemins                                                                                                     |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `player.ts`                                              | `/content` (public), `/me`, `/presence`, `/profile`, `/starter`                                             |
-| `game.ts`                                                | `/pokemon`, `/pokedex`, `/inventory`, `/expeditions`                                                        |
-| `battles.ts`                                             | `/battles`                                                                                                  |
-| `dungeons.ts`                                            | `/dungeons`                                                                                                 |
-| `legendary.ts`                                           | `/legendary-battles`, `/quests/:id/battle`, `/items/:id/summon`, `/pokemon/:id/release`                     |
-| `breeding.ts`                                            | `/daycare`, `/eggs`, `/pokemon/transfer`, `/candies`                                                        |
-| `laboratory.ts`, `center.ts`, `farm.ts`, `assistants.ts` | `/laboratory`, `/center`, `/farm`, `/assistants`                                                            |
-| `museum.ts`                                              | `/museum`, `/museum/deposit`                                                                                |
-| `casino.ts`                                              | `/casino`, `/casino/welcome`, `/casino/coins`, `/casino/spin`, `/casino/prizes`                             |
-| `underground.ts`                                         | `/underground`                                                                                              |
-| `held-items.ts`                                          | `/held-items`, `/pokemon/:id/held-item`                                                                     |
-| `progression.ts`                                         | `/pokemon/:id/evolve`, `/mega`, `/use-item`, `/progression`, `/trainer-card`, `/quests`                     |
-| `shop.ts`                                                | `/shop`                                                                                                     |
-| `guilds.ts`                                              | `/guild` (dont `/guild/messages/:id/report`), `/guilds`, `/items/open-chest`                                |
-| `tags.ts`, `teams.ts`                                    | `/tags`, `/teams`                                                                                           |
-| `trainers.ts`, `leaderboard.ts`                          | `/trainers` (fiches des autres dresseurs, signalement), `/trainer-card/…` (vitrine, favori), `/leaderboard` |
-| `push.ts`                                                | `/push`                                                                                                     |
-| `sprites.ts`                                             | `/sprites` (public, fichiers de `apps/api/sprites`)                                                         |
-| `admin/content.ts`                                       | `/admin/*` : brouillon, publication et versions du contenu                                                  |
-| `admin/players.ts`                                       | `/admin/*` : joueurs, fiche d'un joueur, outils de test                                                     |
-| `admin/moderation.ts`                                    | `/admin/moderation/*` : suspension, renommage, guildes, discussion, signalements                            |
-| `admin/supervision.ts`                                   | `/admin/*` : télémétrie, statistiques d'espèces, santé de l'API, journal                                    |
-| `admin/tasks.ts`                                         | `/admin/tasks` : tâches de suivi (à faire, à surveiller), journalisées                                      |
-| `plugins/auth-routes.ts`                                 | `/auth/*` (Better Auth)                                                                                     |
-| `beta-profiles.ts`                                       | `/beta/profiles`                                                                                            |
+| Fichier (`src/routes/`)                                  | Chemins                                                                                                      |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `player.ts`                                              | `/content` (public), `/me`, `/presence`, `/profile`, `/starter`                                              |
+| `game.ts`                                                | `/pokemon`, `/pokedex`, `/inventory`, `/expeditions`                                                         |
+| `battles.ts`                                             | `/battles`                                                                                                   |
+| `arenas.ts`                                              | `/arenas`, `/arenas/mine`, `/arenas/list`, `/arenas/journal`, `/arenas/:id/battles`, `/arenas/battles/:id/*` |
+| `dungeons.ts`                                            | `/dungeons`                                                                                                  |
+| `legendary.ts`                                           | `/legendary-battles`, `/quests/:id/battle`, `/items/:id/summon`, `/pokemon/:id/release`                      |
+| `breeding.ts`                                            | `/daycare`, `/eggs`, `/pokemon/transfer`, `/candies`                                                         |
+| `laboratory.ts`, `center.ts`, `farm.ts`, `assistants.ts` | `/laboratory`, `/center`, `/farm`, `/assistants`                                                             |
+| `museum.ts`                                              | `/museum`, `/museum/deposit`                                                                                 |
+| `casino.ts`                                              | `/casino`, `/casino/welcome`, `/casino/coins`, `/casino/spin`, `/casino/prizes`                              |
+| `underground.ts`                                         | `/underground`                                                                                               |
+| `held-items.ts`                                          | `/held-items`, `/pokemon/:id/held-item`                                                                      |
+| `progression.ts`                                         | `/pokemon/:id/evolve`, `/mega`, `/use-item`, `/progression`, `/trainer-card`, `/quests`                      |
+| `shop.ts`                                                | `/shop`                                                                                                      |
+| `guilds.ts`                                              | `/guild` (dont `/guild/messages/:id/report`), `/guilds`, `/items/open-chest`                                 |
+| `tags.ts`, `teams.ts`                                    | `/tags`, `/teams`                                                                                            |
+| `trainers.ts`, `leaderboard.ts`                          | `/trainers` (fiches des autres dresseurs, signalement), `/trainer-card/…` (vitrine, favori), `/leaderboard`  |
+| `push.ts`                                                | `/push`                                                                                                      |
+| `sprites.ts`                                             | `/sprites` (public, fichiers de `apps/api/sprites`)                                                          |
+| `admin/content.ts`                                       | `/admin/*` : brouillon, publication et versions du contenu                                                   |
+| `admin/players.ts`                                       | `/admin/*` : joueurs, fiche d'un joueur, outils de test                                                      |
+| `admin/moderation.ts`                                    | `/admin/moderation/*` : suspension, renommage, guildes, discussion, signalements                             |
+| `admin/supervision.ts`                                   | `/admin/*` : télémétrie, statistiques d'espèces, santé de l'API, journal                                     |
+| `admin/tasks.ts`                                         | `/admin/tasks` : tâches de suivi (à faire, à surveiller), journalisées                                       |
+| `plugins/auth-routes.ts`                                 | `/auth/*` (Better Auth)                                                                                      |
+| `beta-profiles.ts`                                       | `/beta/profiles`                                                                                             |
 
 Un compte suspendu par la modération (ou le profil secondaire actif, s'il l'est seul) reçoit
 `403 ACCOUNT_SUSPENDED` sur toute route qui exige une session, avec la fin et le motif ; un compte

@@ -133,6 +133,17 @@ export {
   trainerStatus,
 } from './battle';
 export type { BattleError, BattleResult, TrainerStatus } from './battle';
+export {
+  applyRenown,
+  arenaChallengeStatus,
+  arenaStakes,
+  arenaTimeLimitSeconds,
+  buildArenaSetup,
+  checkArenaTeam,
+  renownWinChance,
+  resolveArenaBattle,
+} from './arena';
+export type { ArenaBattleResult, ArenaChallengeStatus, ArenaFighter, ArenaStakes } from './arena';
 export { simulateZone } from './simulate';
 export type { ZoneSimulation } from './simulate';
 export {
@@ -147,6 +158,7 @@ export {
 export type { ShopEntryState, ShopPurchaseRecord } from './shop';
 export {
   checkEvolution,
+  evolutionGender,
   evolutionOptions,
   evolvePokemon,
   localHour,
@@ -244,7 +256,7 @@ export {
   spinSlots,
 } from './casino';
 export type { SlotGrid, SlotLineId, SlotSpin, SlotWin } from './casino';
-export { healMinutes, isHealing } from './center';
+export { baseHealMinutes, healMinutes, isHealing } from './center';
 export {
   berryGrowthSpeed,
   berryPlantEffect,
@@ -267,6 +279,7 @@ export {
   resolveDig,
   strokeMinutes,
   undergroundLevels,
+  undergroundNeedsProgress,
   undergroundZones,
   zoneDigCounts,
   zoneIndexAt,
@@ -288,14 +301,21 @@ export {
   dungeonStatus,
   dungeonTypeEffectiveness,
   dungeonWeather,
+  battleFormCondition,
   effectiveDungeonMove,
+  fighterInForm,
+  hasBattleForms,
   healCommand,
   healReadyAt,
   MOVE_CATEGORIES,
+  reachedBattleForms,
   resolveDungeonRun,
   simulateDungeon,
 } from './dungeon';
 export type {
+  BattleFormCondition,
+  BattleForms,
+  BattleFormVariant,
   DungeonCommand,
   DungeonEvent,
   DungeonFighter,
@@ -305,6 +325,7 @@ export type {
   DungeonSetup,
   DungeonStatus,
   DungeonTeamError,
+  ReachedBattleForm,
 } from './dungeon';
 export {
   checkHeldItemForm,

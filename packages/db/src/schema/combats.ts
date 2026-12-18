@@ -231,3 +231,73 @@ export const trainerProgress = pgTable(
   },
   (t) => [primaryKey({ columns: [t.ownerId, t.trainerId] })],
 );
+
+/**
+ * Arène d'un joueur (une au plus) : les Pokémon qui la défendent, dans l'ordre où ils combattent,
+ * réservés tant qu'ils y sont (comme en expédition). La ligne reste quand l'équipe est vidée : elle
+ * garde le bilan des défenses. Seule une arène ouverte (`open`) peut être défiée.
+ */
+export const arenas = pgTable(
+  'arenas',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: ownerId(),
+    team: jsonb('team').$type<string[]>().notNull().default([]),
+    open: boolean('open').notNull().default(false),
+    /** Défenses gagnées et perdues. */
+    wins: integer('wins').notNull().default(0),
+    losses: integer('losses').notNull().default(0),
+    /** Dernière lecture du journal des défenses (pastille de l'onglet). */
+    journalSeenAt: timestamp('journal_seen_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('arenas_owner').on(t.ownerId), index('arenas_open').on(t.open)],
+);
+
+/**
+ * Combats d'arène : un challenger (`ownerId`) contre l'arène d'un autre joueur, en temps réel comme
+ * un combat de dresseur. L'équipe du champion est figée dans `setup` au départ ; renommées et
+ * Points Combat se règlent à la réclamation (`result`).
+ */
+export const arenaBattles = pgTable(
+  'arena_battles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: ownerId(),
+    arenaId: uuid('arena_id')
+      .notNull()
+      .references(() => arenas.id, { onDelete: 'cascade' }),
+    team: jsonb('team').$type<string[]>().notNull(),
+    setup: jsonb('setup').$type<DungeonSetup>().notNull(),
+    commands: jsonb('commands').$type<DungeonCommand[]>().notNull().default([]),
+    contentVersionId: integer('content_version_id')
+      .notNull()
+      .references(() => contentVersions.id),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Fin au plus tard (temps imparti). */
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    /** Fuite : millisecondes écoulées depuis le départ. */
+    fledAtMs: integer('fled_at_ms'),
+    claimedAt: timestamp('claimed_at', { withTimezone: true }),
+    /** Le challenger a fermé la fenêtre du résultat. */
+    resultSeenAt: timestamp('result_seen_at', { withTimezone: true }),
+    outcome: text('outcome', { enum: ['win', 'loss', 'timeout', 'fled'] }),
+    result: jsonb('result'),
+    /** Notification push « ton arène a été défiée » envoyée au champion. */
+    championNotifiedAt: timestamp('champion_notified_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('arena_battles_owner_arena').on(t.ownerId, t.arenaId, t.startedAt),
+    index('arena_battles_owner_claimed').on(t.ownerId, t.claimedAt),
+    // Journal des défenses d'une arène (et clé étrangère).
+    index('arena_battles_arena_claimed').on(t.arenaId, t.claimedAt),
+    index('arena_battles_to_notify')
+      .on(t.claimedAt)
+      .where(sql`${t.claimedAt} is not null and ${t.championNotifiedAt} is null`),
+    // Un seul combat d'arène en cours à la fois.
+    uniqueIndex('arena_battles_owner_active')
+      .on(t.ownerId)
+      .where(sql`${t.claimedAt} is null`),
+  ],
+);

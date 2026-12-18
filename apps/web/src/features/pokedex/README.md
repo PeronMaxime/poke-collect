@@ -8,7 +8,7 @@ aussi au Pokédex d'un autre dresseur, en lecture seule.
 ## Fichiers
 
 - `PokedexPage.tsx` : l'onglet et la grille (`DexView`) ; `DexSheet.tsx` : fiche d'une espèce ;
-  `pokemonSources.ts` : où l'obtenir ; `ProgressionViews.tsx` : collections et complétions.
+  `pokemonSources.ts` : où l'obtenir (dont la condition d'une forme de combat) ; `ProgressionViews.tsx` : collections et complétions.
 
 ## Données
 

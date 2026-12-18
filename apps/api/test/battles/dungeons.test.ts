@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import { seedContent } from '@poke/content/seed';
 import { dungeonRuns, pokedex } from '@poke/db';
-import { createRng, simulateDungeon } from '@poke/game-core';
-import type { PokemonInstance } from '@poke/game-core';
+import { buildDungeonSetup, createGameContext, createRng, simulateDungeon } from '@poke/game-core';
+import type { DungeonSetup, PokemonInstance } from '@poke/game-core';
 import type {
   ClaimDungeonResponse,
   DungeonRunDto,
@@ -12,7 +12,7 @@ import type {
   MeResponse,
   PokemonDto,
 } from '@poke/shared';
-import { insertPokemon } from '../../src/game/store';
+import { insertPokemon, toInstance } from '../../src/game/store';
 import { testApi } from '../support/api';
 
 // Onglets tous ouverts : leurs conditions de déblocage sont testées à part (laboratory.test.ts).
@@ -24,6 +24,7 @@ const api = testApi({
   },
 });
 const { handle, signUp, client } = api;
+const ctx = createGameContext({ versionId: 1, ...seedContent });
 
 const advance = (ms: number) => {
   api.clock = new Date(api.clock.getTime() + ms);
@@ -253,5 +254,42 @@ describe('donjons', () => {
     expect(seen.status).toBe(204);
     const list = await call<DungeonsResponse>('GET', '/api/dungeons');
     expect(list.body.last?.resultSeenAt).not.toBeNull();
+  });
+});
+
+describe('formes de combat', () => {
+  it('une forme prise en combat compte comme capturée (collection)', async () => {
+    const signed = await signUp('castform@example.com');
+    const user = client(signed.cookie);
+    expect((await user('POST', '/api/profile', { trainerName: 'Morph' })).status).toBe(201);
+    const starter = (await user<PokemonDto>('POST', '/api/starter', { speciesId: 1 })).body;
+    await caught(signed.userId, [1, 2, 3]);
+    const start = await user<DungeonRunDto>('POST', '/api/dungeons', {
+      dungeonId: 'mega-florizarre',
+      team: [starter.id],
+      moves: [{ type: 'grass', category: 'special' }],
+    });
+    expect(start.status, JSON.stringify(start.body)).toBe(201);
+    // Le donjon de Kanto refuse Morphéo (Hoenn) : la mise en place enregistrée en fait un Morphéo,
+    // sous la pluie, qui prend sa forme Eau de Pluie dès son entrée.
+    const row = await give(signed.userId, 351, 60);
+    const castform = buildDungeonSetup(
+      ctx,
+      ctx.dungeon('mega-florizarre')!,
+      [{ ...toInstance(row), move: null }],
+      1,
+    ).team[0]!;
+    expect(castform.battleForms?.trigger).toBe('weather');
+    const setup = { ...start.body.setup, weather: 'rain', team: [castform] };
+    await handle.db
+      .update(dungeonRuns)
+      .set({ setup: setup as DungeonSetup })
+      .where(eq(dungeonRuns.id, start.body.id));
+
+    advance(10 * 60_000);
+    const claim = await user('POST', `/api/dungeons/${start.body.id}/claim`);
+    expect(claim.status, JSON.stringify(claim.body)).toBe(200);
+    const forms = await user<{ formId: number }[]>('GET', '/api/pokedex/forms');
+    expect(forms.body.map((f) => f.formId)).toEqual([10014]);
   });
 });

@@ -4,6 +4,7 @@
 import { Suspense } from 'react';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import {
+  ArenasPage,
   BattlesPage,
   CasinoPage,
   CenterPage,
@@ -20,7 +21,6 @@ import {
   PokedexPage,
   QuestsPage,
   ShopPage,
-  TeamsPage,
   TrainerCardPage,
   UndergroundPage,
   WikiPage,
@@ -48,6 +48,7 @@ export function GameMain({ h }: { h: HomeModel }) {
               <div className={WINDOWED_TABS.has(tab) ? '' : 'card p-3 md:p-5'}>
                 {tab === 'expeditions' && <ExpeditionsPage ctx={ctx} profile={profile} />}
                 {tab === 'battles' && <BattlesPage ctx={ctx} />}
+                {tab === 'arenas' && <ArenasPage ctx={ctx} />}
                 {tab === 'dungeons' && <DungeonsPage ctx={ctx} />}
                 {tab === 'center' && <CenterPage ctx={ctx} />}
                 {tab === 'daycare' && <DaycarePage ctx={ctx} />}
@@ -58,7 +59,6 @@ export function GameMain({ h }: { h: HomeModel }) {
                 {tab === 'quests' && <QuestsPage ctx={ctx} />}
                 {tab === 'shop' && <ShopPage ctx={ctx} />}
                 {tab === 'pc' && <PcPage ctx={ctx} />}
-                {tab === 'teams' && <TeamsPage ctx={ctx} />}
                 {tab === 'pokedex' && <PokedexPage ctx={ctx} />}
                 {tab === 'museum' && <MuseumPage ctx={ctx} />}
                 {tab === 'bag' && <InventoryPage ctx={ctx} />}

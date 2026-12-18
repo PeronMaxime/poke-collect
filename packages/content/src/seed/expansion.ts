@@ -14,9 +14,9 @@ import { defaultTrainerTimeLimitSeconds, zoneAffinityTypes } from '../schemas';
 import { ZONE_WEATHER_CHANGE_CHANCE, seedZoneWeathers } from './weather';
 
 /**
- * Contenu de test de l'expansion : les régions d'Unys à Paldea (et Hisui), débloquées l'une
- * après l'autre par le Pokédex de la région précédente (Johto, Hoenn et Sinnoh ont leur propre
- * fichier), l'Archipel Lointain de Kanto, peuplé de
+ * Contenu de test de l'expansion : les régions de Kalos à Paldea (et Hisui), débloquées l'une
+ * après l'autre par le Pokédex de la région précédente (Johto, Hoenn, Sinnoh et Unys ont leur
+ * propre fichier), l'Archipel Lointain de Kanto, peuplé de
  * formes régionales, et des zones à Méga-Évolutions (Kalos) et à Gigamax (Galar). Les légendaires
  * et mythiques des nouvelles régions sont exclus de leur Pokédex tant qu'aucune quête ne permet
  * de les obtenir.
@@ -99,7 +99,6 @@ const region = (
 });
 
 export const expansionRegions: Region[] = [
-  region('unys', 4, 'Unys', dexRange(494, 649), 'sinnoh'),
   region('kalos', 5, 'Kalos', dexRange(650, 721), 'unys'),
   region('alola', 6, 'Alola', dexRange(722, 809), 'kalos'),
   region('galar', 7, 'Galar', dexRange(810, 898), 'alola'),
@@ -167,45 +166,6 @@ export const expansionZones: Zone[] = [
     ],
     lootTableId: 'butin-mer',
     unlock: { type: 'regionDexPercent', regionId: 'kanto', percent: 50 },
-  }),
-  zone({
-    id: 'route-1-unys',
-    regionId: 'unys',
-    order: 0,
-    name: 'Route 1 d’Unys',
-    description: 'Le chemin qui part de Renouet, entre la mer et les grands arbres.',
-    habitat: 'grassland',
-    minPower: 0,
-    weatherTypes: ['normal', 'grass', 'dark'],
-    encounters: [
-      enc(504, 30, 4, 7),
-      enc(506, 30, 4, 7),
-      enc(519, 20, 4, 7),
-      enc(509, 15, 5, 8),
-      enc(511, 5, 5, 8),
-    ],
-    lootTableId: 'butin-route',
-    unlock: { type: 'always' },
-  }),
-  zone({
-    id: 'desert-delassant',
-    regionId: 'unys',
-    order: 1,
-    name: 'Désert Délassant',
-    description: 'Une tempête de sable permanente souffle sur ce désert et ses ruines anciennes.',
-    habitat: 'rough-terrain',
-    minPower: 1400,
-    weatherTypes: ['ground', 'rock', 'fire'],
-    encounters: [
-      enc(551, 25, 22, 26),
-      enc(554, 20, 22, 26),
-      enc(557, 20, 22, 26),
-      enc(562, 15, 22, 26),
-      enc(556, 15, 22, 26),
-      enc(550, 5, 22, 26, 'basculin-white-striped'),
-    ],
-    lootTableId: 'butin-grotte',
-    unlock: { type: 'trainerDefeated', trainerId: 'aloe' },
   }),
   zone({
     id: 'route-2-kalos',
@@ -460,32 +420,6 @@ export const expansionTrainers: Trainer[] = [
     unlock: { type: 'regionDexPercent', regionId: 'kanto', percent: 50 },
   }),
   trainer({
-    id: 'gamin-unys',
-    regionId: 'unys',
-    zoneId: 'route-1-unys',
-    order: 0,
-    name: 'Kévin',
-    trainerClass: 'Gamin',
-    sprite: `${TRAINER_SPRITES}/youngster.png`,
-    team: [mon(504, 8), mon(506, 9)],
-    money: 450,
-  }),
-  trainer({
-    id: 'aloe',
-    regionId: 'unys',
-    zoneId: null,
-    order: 1,
-    name: 'Aloé',
-    trainerClass: 'Championne d’arène',
-    sprite: `${TRAINER_SPRITES}/lenora.png`,
-    team: [mon(506, 21), mon(505, 23)],
-    money: 5250,
-    lootRolls: 3,
-    badge: { name: 'Badge Basique', image: badgeSprite('aloe') },
-    repeatable: false,
-    unlock: { type: 'trainerDefeated', trainerId: 'gamin-unys' },
-  }),
-  trainer({
     id: 'violette',
     regionId: 'kalos',
     zoneId: null,
@@ -653,6 +587,7 @@ export const expansionShopEntries: ShopEntry[] = expansionItems
       categoryId: 'evolution',
       order: 20 + i,
       price: stone ? 3000 : 6000,
+      currency: 'money',
       lotSize: 1,
       unlock: { type: 'speciesCaught', count: stone ? 60 : 150 },
       lockedVisibility: 'hidden',

@@ -29,6 +29,12 @@ export const keys = {
   candies: ['candies'],
   battles: ['battles'],
   legendaryBattles: ['legendary-battles'],
+  /** Arènes : renommées, son arène, combat d'arène en cours. */
+  arenas: ['arenas'],
+  /** Arènes des autres joueurs à défier. */
+  arenaList: ['arena-list'],
+  /** Journal des défenses de son arène. */
+  arenaJournal: ['arena-journal'],
   dungeons: ['dungeons'],
   shop: ['shop'],
   progression: ['progression'],
@@ -88,7 +94,7 @@ type QueryKey = readonly unknown[];
 
 /**
  * Recharge seulement les données qu'une action a modifiées (voir `PROGRESS_KEYS`). `keys.me`
- * n'est à lister que si l'argent ou la région change : ni transfert, ni favori, ni objet.
+ * n'est à lister que si l'argent, les Points Combat ou la région changent : ni transfert, ni favori, ni objet.
  * Une donnée que personne n'affiche n'est pas rechargée tout de suite, seulement marquée
  * périmée pour son prochain affichage.
  */

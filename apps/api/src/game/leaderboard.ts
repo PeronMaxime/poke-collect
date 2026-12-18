@@ -1,4 +1,4 @@
-import { asc, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, isNotNull, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { playerProfiles, pokedex, trainerProgress } from '@poke/db';
 import type { Db } from '@poke/db';
@@ -33,6 +33,10 @@ function rankedValue(ctx: GameContext, kind: LeaderboardKind): SQL {
       return caughtCount(true);
     case 'money':
       return sql`${playerProfiles.currency}`;
+    case 'championRenown':
+      return sql`${playerProfiles.championRenown}`;
+    case 'trainerRenown':
+      return sql`${playerProfiles.trainerRenown}`;
     case 'badges': {
       // Un badge = un dresseur à badge battu au moins une fois (comme `earnedBadges`).
       const ids = ctx.trainers.filter((t) => t.badge).map((t) => t.id);
@@ -46,6 +50,13 @@ function rankedValue(ctx: GameContext, kind: LeaderboardKind): SQL {
           )}))`;
     }
   }
+}
+
+/** Renommées : seuls les joueurs qui ont déjà combattu en arène (renommée enregistrée). */
+function rankedOnly(kind: LeaderboardKind): SQL | undefined {
+  if (kind === 'championRenown') return isNotNull(playerProfiles.championRenown);
+  if (kind === 'trainerRenown') return isNotNull(playerProfiles.trainerRenown);
+  return undefined;
 }
 
 /** Classement des dresseurs ayant commencé l'aventure (starter choisi). */
@@ -66,7 +77,7 @@ export async function leaderboard(
         rank: sql<number>`rank() over (order by ${value} desc)`.mapWith(Number).as('rank'),
       })
       .from(playerProfiles)
-      .where(isNotNull(playerProfiles.starterSpeciesId)),
+      .where(and(isNotNull(playerProfiles.starterSpeciesId), rankedOnly(kind))),
   );
   const rows = await db
     .with(ranked)

@@ -26,6 +26,7 @@ export * from './farm';
 export * from './underground';
 export * from './expeditions';
 export * from './battles';
+export * from './arenas';
 export * from './legendary';
 export * from './dungeons';
 export * from './shop';

@@ -33,6 +33,7 @@ export const PAGE_LABELS: Record<PageId, string> = { ...TAB_LABELS, [WIKI_HASH]:
 export const WINDOWED_TABS = new Set<PageId>([
   'expeditions',
   'battles',
+  'arenas',
   'center',
   'daycare',
   'laboratory',
@@ -125,6 +126,8 @@ export function daycareReadyCount(
 export interface TabCounts {
   finished: number;
   battleActive: boolean;
+  /** Combat d'arène en cours, ou combats livrés dans son arène pas encore lus. */
+  arenaPending: boolean;
   dungeonActive: boolean;
   daycareReady: number;
   koWaiting: number;
@@ -144,6 +147,8 @@ export function tabPending(id: TabId, c: TabCounts): boolean {
       return c.finished > 0;
     case 'battles':
       return c.battleActive;
+    case 'arenas':
+      return c.arenaPending;
     case 'dungeons':
       return c.dungeonActive;
     case 'daycare':
@@ -184,6 +189,7 @@ export function anyPending(c: TabCounts): boolean {
       c.evolutionsReady >
       0 ||
     c.dungeonActive ||
-    c.battleActive
+    c.battleActive ||
+    c.arenaPending
   );
 }

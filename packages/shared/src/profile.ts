@@ -52,6 +52,8 @@ export interface PlayerProfileDto {
   /** Pokémon favori choisi ; null : le starter. */
   favorite: FavoritePokemonDto | null;
   currency: number;
+  /** Points Combat : gagnés contre les arènes des joueurs, dépensés à la Boutique. */
+  battlePoints: number;
   createdAt: string;
 }
 

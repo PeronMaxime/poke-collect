@@ -4,7 +4,7 @@ import type { SpecialEncounter, Zone } from '../schemas';
 /**
  * Rencontres spéciales des formes événementielles (Pikachu Partenaire et à casquette, Pikachu
  * Cosplay, Évoli Partenaire, Pichu Troizépi), par zone : chacune n'apparaît que si l'équipe compte
- * le Pokémon requis exact. Même liste que la migration 0096 (à garder en phase).
+ * le Pokémon requis exact. Mêmes listes que les migrations 0096 et 0218 (à garder en phase).
  */
 const special = (
   speciesId: number,
@@ -140,6 +140,25 @@ const SPECIAL_ENCOUNTERS: Record<string, SpecialEncounter[]> = {
       [45, 52],
       297,
       'Un masque de catcheur traîne au bord du ring. Son propriétaire ne défie que les lutteurs de sumo.',
+    ),
+  ],
+  // --- Sinnoh et Unys : leurs casquettes -------------------------------------------------------
+  'route-201': [
+    special(
+      25,
+      10096,
+      [3, 5],
+      387,
+      'Une casquette noire et bleue repose au bord du chemin, là où un dresseur gagna la confiance d’une petite tortue au bourgeon sur la tête.',
+    ),
+  ],
+  'route-1-unys': [
+    special(
+      25,
+      10097,
+      [3, 5],
+      498,
+      'Une casquette rouge et blanche traîne près des cendres d’un feu de camp, là où un dresseur recueillit un petit cochon de feu abandonné.',
     ),
   ],
 };

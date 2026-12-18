@@ -225,10 +225,11 @@ describe('combats de dresseurs', () => {
     expect(ko.body).toMatchObject({ error: 'POKEMON_KO' });
     const healed = await call<PokemonDto[]>('POST', '/api/center', { pokemonIds: [weak!.id] });
     expect(healed.status, JSON.stringify(healed.body)).toBe(200);
+    // Aucun badge encore : des soins courts, pour ne pas bloquer un débutant.
     expect(healed.body).toMatchObject([
       {
         knockedOut: false,
-        healUntil: new Date(api.clock.getTime() + 30 * 60_000).toISOString(),
+        healUntil: new Date(api.clock.getTime() + 2 * 60_000).toISOString(),
         healSlot: 0,
       },
     ]);
@@ -243,8 +244,11 @@ describe('combats de dresseurs', () => {
     await handle.db.update(pokemon).set({ knockedOut: true }).where(inArray(pokemon.id, ids));
     const full = await call('POST', '/api/center', { pokemonIds: ids });
     expect(full).toMatchObject({ status: 409, body: { error: 'CENTER_FULL' } });
+    // Premier badge gagné : les soins durent la durée normale.
+    await defeated(userId, ['pierre']);
     const five = await call<PokemonDto[]>('POST', '/api/center', { pokemonIds: ids.slice(0, 5) });
     expect(five.body.map((p) => p.healSlot)).toEqual([1, 2, 3, 4, 5]);
+    expect(five.body[0]!.healUntil).toBe(new Date(api.clock.getTime() + 30 * 60_000).toISOString());
 
     // Soins terminés : de nouveau libre, et sa place se libère.
     advance(30);
@@ -253,6 +257,7 @@ describe('combats de dresseurs', () => {
     await call('DELETE', '/api/assistants/daycare/0');
     const last = await call<PokemonDto[]>('POST', '/api/center', { pokemonIds: [ids[5]] });
     expect(last.body).toMatchObject([{ healSlot: 0 }]);
+    await handle.db.delete(trainerProgress).where(eq(trainerProgress.trainerId, 'pierre'));
   });
 
   it('ranime des Pokémon K.O. avec un Rappel chacun', async () => {

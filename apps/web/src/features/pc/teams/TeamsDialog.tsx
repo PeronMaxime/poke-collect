@@ -1,23 +1,45 @@
+/**
+ * Fenêtre « Équipes Pkmn » du PC : les équipes enregistrées du joueur, construites depuis sa
+ * collection (mêmes filtres que le PC), puis choisies d'un clic au départ d'une expédition, d'un
+ * combat ou d'un donjon.
+ */
 import { useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { motion } from 'motion/react';
 import type { GameContext } from '@poke/game-core';
 import { MAX_TEAMS, TEAM_MAX_SIZE, TEAM_NAME_MAX } from '@poke/shared';
 import type { PokemonDto } from '@poke/shared';
-import { PokemonSprite, ShinyStar } from '../../components/ui';
-import { errorText } from '../../lib/labels';
-import { ProgressiveItems } from '../../components/ProgressiveGrid';
-import { PcFilterBar, PcPokemonCard } from '../pc/PcBrowser';
-import { MEGA_LOCKED_TITLE, megaLocked } from '../common/teamPicker/filters';
-import { useTeamsPage } from './useTeamsPage';
-import type { TeamsModel } from './useTeamsPage';
+import { Modal, PokemonSprite, ShinyStar } from '../../../components/ui';
+import { errorText } from '../../../lib/labels';
+import { ProgressiveItems } from '../../../components/ProgressiveGrid';
+import { PcFilterBar, PcPokemonCard } from '../PcBrowser';
+import { MEGA_LOCKED_TITLE, megaLocked } from '../../common/teamPicker/filters';
+import { useTeamsDialog } from './useTeamsDialog';
+import type { TeamsModel } from './useTeamsDialog';
 
 /**
- * Équipes enregistrées : construites ici depuis le PC (mêmes filtres), puis choisies d'un clic au
- * départ d'une expédition, d'un combat ou d'un donjon. Un Pokémon n'est que dans une équipe.
+ * Fenêtre des équipes enregistrées, ouverte par le bouton « Équipes Pkmn » du PC. Son contenu n'est
+ * monté qu'ouvert : l'équipe en cours non enregistrée est perdue à la fermeture.
  */
-export function TeamsPage({ ctx }: { ctx: GameContext }) {
-  const m = useTeamsPage(ctx);
+export function TeamsDialog({
+  ctx,
+  open,
+  onClose,
+}: {
+  ctx: GameContext;
+  open: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <Modal open={open} onClose={onClose} wide="2xl">
+      {open && <TeamsEditor ctx={ctx} />}
+    </Modal>
+  );
+}
+
+/** Contenu de la fenêtre : équipes, équipe en cours et collection du PC. */
+function TeamsEditor({ ctx }: { ctx: GameContext }) {
+  const m = useTeamsDialog(ctx);
   return (
     <div>
       <TeamsHeader m={m} />
@@ -28,13 +50,13 @@ export function TeamsPage({ ctx }: { ctx: GameContext }) {
   );
 }
 
-/** Titre de l'onglet et bouton « Nouvelle équipe ». */
+/** Titre de la fenêtre et bouton « Nouvelle équipe ». */
 function TeamsHeader({ m }: { m: TeamsModel }) {
   const { saved, open, newDraft } = m;
   return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 pr-8">
       <div>
-        <h2 className="text-lg font-bold">Équipes enregistrées</h2>
+        <h2 className="text-lg font-bold">Équipes Pkmn</h2>
         <p className="text-sm text-slate-500">
           Choisis une équipe d'un clic au départ d'une expédition, d'un combat ou d'un donjon. Un
           Pokémon ne fait partie que d'une équipe à la fois.
@@ -103,7 +125,8 @@ function SavedTeams({ m }: { m: TeamsModel }) {
       )}
       {saved.length === 0 && !draft && !teams.isPending && (
         <p className="mb-4 text-sm text-slate-500">
-          Aucune équipe enregistrée : crée-en une, ou touche un Pokémon du PC pour commencer.
+          Aucune équipe enregistrée : crée-en une, ou touche un de tes Pokémon ci-dessous pour
+          commencer.
         </p>
       )}
     </>
@@ -130,7 +153,7 @@ function DraftEditor({ m }: { m: TeamsModel }) {
   return (
     <>
       {draft && (
-        <div className="card sticky top-[calc(var(--hud-h,0px)+0.5rem)] z-10 mb-4 p-3 shadow-lg">
+        <div className="card sticky top-0 z-10 mb-4 p-3 shadow-lg">
           <div className="flex flex-wrap items-center gap-2">
             <input
               className="input max-w-56"
@@ -189,12 +212,12 @@ function DraftEditor({ m }: { m: TeamsModel }) {
   );
 }
 
-/** Le PC, avec ses filtres : un clic ajoute un Pokémon à l'équipe en cours ou l'en retire. */
+/** Les Pokémon du PC, avec ses filtres : un clic ajoute un Pokémon à l'équipe en cours ou l'en retire. */
 function PcGrid({ m }: { m: TeamsModel }) {
   const { ctx, pokemon, browser, draft, teamOf, members, toggle } = m;
   return (
     <>
-      <h3 className="mb-2 font-semibold">PC</h3>
+      <h3 className="mb-2 font-semibold">Tes Pokémon</h3>
       <PcFilterBar ctx={ctx} browser={browser} />
       {/* Mêmes cases bornées que le PC : le nombre de colonnes suit la largeur de l'écran. */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]">
@@ -388,7 +411,7 @@ function TeamSlots({
           key={`empty-${k}`}
           className="flex min-h-24 items-center justify-center rounded-xl border border-dashed border-slate-300 p-1 text-center text-xs text-slate-400 dark:border-slate-700"
         >
-          {k === 0 ? 'Touche un Pokémon du PC' : ''}
+          {k === 0 ? 'Touche un Pokémon ci-dessous' : ''}
         </div>
       ))}
     </div>

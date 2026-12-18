@@ -2,7 +2,7 @@
  * État de l'onglet du Musée, commun à la salle et à la vitrine : pages, page et alcôve affichées,
  * objets exposés, dépôt (confirmé pour le dernier exemplaire), et vue choisie par le joueur.
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { museumMoneyBonus, museumPages } from '@poke/game-core';
 import type { GameContext } from '@poke/game-core';
@@ -13,6 +13,7 @@ import {
   useItemQuantities,
   useMuseum,
 } from '../../lib/queries';
+import { itemName } from '../../lib/labels';
 import { readStoredText, writeStoredText } from '../../lib/storage';
 import type { SignModel } from './MuseumSign';
 import { pageAlcoves } from './roomGeometry';
@@ -49,7 +50,19 @@ export function useMuseumPage(ctx: GameContext) {
   const queryClient = useQueryClient();
   const museum = useMuseum();
   const held = useItemQuantities();
-  const pages = museumPages(ctx).filter((p) => p.itemIds.length > 0);
+  // Objets de chaque page par ordre alphabétique (salle, vitrine et plan).
+  const pages = useMemo(
+    () =>
+      museumPages(ctx)
+        .filter((p) => p.itemIds.length > 0)
+        .map((p) => ({
+          ...p,
+          itemIds: [...p.itemIds].sort((a, b) =>
+            itemName(ctx, a).localeCompare(itemName(ctx, b), 'fr'),
+          ),
+        })),
+    [ctx],
+  );
   // Dernier exemplaire du sac : un premier clic demande confirmation, le second dépose.
   const [confirming, setConfirming] = useState<string | null>(null);
   const place = useMuseumPlace(pages.length, () => setConfirming(null));

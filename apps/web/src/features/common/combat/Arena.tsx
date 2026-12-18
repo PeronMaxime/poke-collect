@@ -20,7 +20,7 @@ import {
   suppressorAbility,
 } from './texts';
 import { FighterCard } from './FighterCard';
-import { AbilityPopup, DamagePopup, ItemPopup, Projectile, StatusPopup } from './popups';
+import { AbilityPopup, DamagePopup, FormPopup, ItemPopup, Projectile, StatusPopup } from './popups';
 import type { CombatModel } from './useDungeonCombat';
 
 /** L'arène : notre Pokémon en bas à gauche, l'adversaire en haut à droite. */
@@ -193,7 +193,8 @@ function Fighters({ d }: { d: CombatModel }) {
         />
       </div>
       <div
-        key={`enemy-${shown.enemyIndex}`}
+        // Changement de forme : le sprite réapparaît, comme à son entrée.
+        key={`enemy-${shown.enemyIndex}-${enemy.formId}`}
         className={`absolute top-[38%] left-[76%] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300 ${
           shown.enemyHp === 0 ? 'opacity-0' : 'animate-[dungeon-enter_400ms_ease-out]'
         }`}
@@ -234,7 +235,7 @@ function Fighters({ d }: { d: CombatModel }) {
         />
       </div>
       <div
-        key={`player-${shown.active}`}
+        key={`player-${shown.active}-${player.formId}`}
         className={`absolute top-[66%] left-[22%] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300 ${
           playerHp === 0 ? 'opacity-0' : 'animate-[dungeon-enter_300ms_ease-out]'
         }`}
@@ -253,9 +254,10 @@ function Fighters({ d }: { d: CombatModel }) {
   );
 }
 
-/** Projectiles en vol et bulles (statuts, talents, dégâts, baies). */
+/** Projectiles en vol et bulles (statuts, talents, dégâts, baies, changements de forme). */
 function CombatEffects({ d }: { d: CombatModel }) {
-  const { ctx, displayMs, inFlight, popups, statusPopups, abilityPopups, itemPopups } = d;
+  const { ctx, displayMs, inFlight, popups, statusPopups, abilityPopups, itemPopups, formPopups } =
+    d;
   return (
     <>
       {inFlight.map((e) => (
@@ -273,6 +275,9 @@ function CombatEffects({ d }: { d: CombatModel }) {
       ))}
       {popups.map((e) => (
         <DamagePopup key={`${e.side}-${e.atMs}`} event={e} age={displayMs - e.atMs} />
+      ))}
+      {formPopups.map((e, i) => (
+        <FormPopup key={`f-${e.side}-${e.atMs}-${i}`} event={e} age={displayMs - e.atMs} />
       ))}
       {itemPopups.map((e, i) => (
         <ItemPopup key={`i-${e.atMs}-${i}`} ctx={ctx} event={e} age={displayMs - e.atMs} />

@@ -8,12 +8,13 @@
  * départ) : le serveur et le navigateur calculent le même état à n'importe quel instant.
  *
  * Ordre de lecture : `types.ts` (ce qu'est un combat), `setup.ts` (comment on le prépare),
- * `rules.ts` (cadence et dégâts), `simulation.ts` (le déroulement), `result.ts` (ce qu'il
+ * `rules.ts` (cadence et dégâts), `forms.ts` (formes de combat), `simulation.ts` (le déroulement), `result.ts` (ce qu'il
  * rapporte). `traits.ts`, `status.ts` et `combat.ts` sont internes au dossier.
  */
 
 export * from './moves';
 export * from './types';
+export * from './forms';
 export * from './commands';
 export * from './setup';
 export * from './rules';

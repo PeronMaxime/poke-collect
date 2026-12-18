@@ -13,7 +13,7 @@ import type { RouteDeps } from './deps';
 
 const uuidParams = z.object({ id: z.uuid() });
 
-/** Équipes enregistrées du joueur : construites depuis la page « Équipe Pkmn ». */
+/** Équipes enregistrées du joueur : construites depuis la fenêtre « Équipes Pkmn » du PC. */
 export async function teamRoutes(app: FastifyInstance, { db, hooks }: RouteDeps) {
   app.addHook('preHandler', hooks.requireUser);
 

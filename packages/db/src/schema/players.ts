@@ -61,6 +61,12 @@ export const playerProfiles = pgTable(
     casinoCoins: bigint('casino_coins', { mode: 'number' }).notNull().default(0),
     /** Première visite du casino débloqué, quand les jetons de bienvenue ont été donnés. */
     casinoOpenedAt: timestamp('casino_opened_at', { withTimezone: true }),
+    /** Points Combat, gagnés en battant l'arène d'un autre joueur (boutique de combat). */
+    battlePoints: bigint('battle_points', { mode: 'number' }).notNull().default(0),
+    /** Renommée de dresseur (défier les arènes) ; null = aucun combat, renommée de départ. */
+    trainerRenown: integer('trainer_renown'),
+    /** Renommée de champion (défendre son arène) ; null = aucune défense, renommée de départ. */
+    championRenown: integer('champion_renown'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -70,5 +76,8 @@ export const playerProfiles = pgTable(
     check('player_profiles_currency_nonnegative', sql`${t.currency} >= 0`),
     check('player_profiles_farm_plots_nonnegative', sql`${t.farmPlots} >= 0`),
     check('player_profiles_casino_coins_nonnegative', sql`${t.casinoCoins} >= 0`),
+    check('player_profiles_battle_points_nonnegative', sql`${t.battlePoints} >= 0`),
+    check('player_profiles_trainer_renown_nonnegative', sql`${t.trainerRenown} >= 0`),
+    check('player_profiles_champion_renown_nonnegative', sql`${t.championRenown} >= 0`),
   ],
 );

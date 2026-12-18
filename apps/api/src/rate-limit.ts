@@ -25,6 +25,7 @@ const HEAVY_READS = new Set([
   'GET /api/guilds',
   'GET /api/guilds/leaderboard',
   'GET /api/leaderboard/:kind',
+  'GET /api/arenas/list',
 ]);
 
 /** Méthodes comptées dans le budget d'écritures. */

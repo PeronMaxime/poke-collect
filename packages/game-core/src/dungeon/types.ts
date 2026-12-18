@@ -1,5 +1,6 @@
 import type { CombatSettings, DungeonStat, Status, Weather } from '@poke/content';
 import type { Stats } from '@poke/data';
+import type { BattleForms } from './forms';
 import type { MoveCategory } from './moves';
 
 /**
@@ -143,6 +144,11 @@ export interface DungeonFighter {
    * combats lancés avant : rapport de `stats` et `baseStats`.
    */
   abilityStatPercents?: Partial<Record<DungeonStat, number>>;
+  /**
+   * Formes que le Pokémon prend en combat (Morphéo, Ceriflor, Darumacho, Meloetta : voir
+   * `forms.ts`) ; absent = jamais (combats lancés avant compris).
+   */
+  battleForms?: BattleForms;
 }
 
 /** Réglages de combat figés au départ (une modification de l'équilibrage n'affecte pas un combat en cours). */

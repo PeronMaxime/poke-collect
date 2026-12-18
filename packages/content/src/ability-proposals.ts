@@ -9,7 +9,7 @@ import type {
 } from './schemas';
 
 /**
- * Proposition d'effet pour les talents des Pokémon de Kanto à Sinnoh, inspirée de leur effet
+ * Proposition d'effet pour les talents des Pokémon de Kanto à Unys, inspirée de leur effet
  * d'origine. Sert de point de départ dans l'admin (« Pré-remplir ») : seuls les talents encore
  * sans réglage dans le brouillon sont ajoutés, rien n'est écrasé.
  */
@@ -276,6 +276,19 @@ const PROPOSALS: Record<string, AbilityEffect[]> = {
   'wind-rider': [self('attack', 15), team('expeditionDuration', -10)],
   'wonder-guard': [self('damageTaken', -90), self('damageTaken', 90, when.superEffective)],
   'wonder-skin': [noStatus('sleep', 'paralysis')],
+  // Talents propres à Unys
+  defeatist: [self('damageDealt', -30, when.hpBelow(0.5)), self('speed', 20)],
+  illusion: [self('damageTaken', -15), team('capture', 5)],
+  'iron-barbs': [brick('contactDamage', { fraction: 0.125 })],
+  mummy: [self('damageTaken', -10), brick('contactDamage', { fraction: 0.05 })],
+  'slush-rush': [
+    self('speed', 20, when.weather('hail')),
+    team('expeditionDuration', -15, when.weather('hail')),
+  ],
+  teravolt: [self('damageDealt', 15)],
+  turboblaze: [self('damageDealt', 15)],
+  'victory-star': [team('damageDealt', 10), team('capture', 5)],
+  'zen-mode': [self('specialAttack', 30, when.hpBelow(0.5))],
 };
 
 export const ABILITY_PROPOSALS: GameAbility[] = Object.entries(PROPOSALS).map(([id, effects]) => ({

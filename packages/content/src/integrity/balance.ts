@@ -60,7 +60,10 @@ function checkLayout(check: IntegrityCheck): void {
   }
 }
 
-/** Souterrains : type exigé connu, paliers sur une table existante et atteignables. */
+/**
+ * Souterrains : type exigé connu, paliers et butins supplémentaires sur une table existante,
+ * paliers atteignables.
+ */
 function checkUnderground(check: IntegrityCheck): void {
   const { balance, add, checkUnlock, lootTableIds } = check;
   const settings = balance.underground;
@@ -85,6 +88,17 @@ function checkUnderground(check: IntegrityCheck): void {
       );
     }
     if (tier.unlock) checkUnlock('balance', tier.id, tier.unlock);
+    for (const extra of tier.extraLoot ?? []) {
+      if (!lootTableIds.has(extra.lootTableId)) {
+        add(
+          'error',
+          'balance',
+          extra.id,
+          `Souterrains : table de butin « ${extra.lootTableId} » inconnue (butin supplémentaire de « ${tier.name} »)`,
+        );
+      }
+      checkUnlock('balance', extra.id, extra.unlock);
+    }
   }
   if (settings.digMinutes > settings.maxMinutes) {
     add('warning', 'balance', null, 'Souterrains : aucun coup de pioche, même à la durée maximale');

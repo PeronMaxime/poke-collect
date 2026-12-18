@@ -7,7 +7,7 @@ import { PokemonSprite } from '../../../components/ui';
 import { SECTION_TITLE } from '../dialogParts';
 
 /**
- * Équipes enregistrées (page « Équipe Pkmn »), en onglets : un clic remplace la sélection par les
+ * Équipes enregistrées (fenêtre « Équipes Pkmn » du PC), en onglets : un clic remplace la sélection par les
  * membres d'une équipe qui peuvent partir (`usable`), dans l'ordre de l'équipe et dans la limite
  * de taille. Au survol, l'aperçu de ses membres.
  */

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Équipes enregistrées (onglet « Équipe Pkmn »).
+ * Équipes enregistrées (fenêtre « Équipes Pkmn » du PC).
  */
 
 export const TEAM_NAME_MAX = 20;
@@ -26,7 +26,7 @@ export const teamInputSchema = z.object({
 export type TeamInput = z.infer<typeof teamInputSchema>;
 
 /**
- * Équipe enregistrée (page « Équipe Pkmn ») : un Pokémon n'appartient qu'à une équipe à la fois.
+ * Équipe enregistrée (fenêtre « Équipes Pkmn » du PC) : un Pokémon n'appartient qu'à une équipe à la fois.
  * Les Pokémon transférés depuis sont déjà retirés de `pokemonIds`.
  */
 export interface PokemonTeamDto {

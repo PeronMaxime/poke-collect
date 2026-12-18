@@ -29,7 +29,7 @@ import type { AdminDeps } from './admin-deps';
 
 /**
  * Joueurs : liste, fiche d'un joueur, et lots de test (Pokémon, objets, dresseurs, quêtes) réservés
- * aux comptes administrateurs.
+ * aux comptes administrateurs et à leurs profils secondaires.
  */
 export function adminPlayerRoutes(app: FastifyInstance, { db, content, now }: AdminDeps) {
   app.get('/api/admin/players', async (): Promise<AdminPlayerDto[]> => listPlayers(db, now()));
@@ -46,7 +46,7 @@ export function adminPlayerRoutes(app: FastifyInstance, { db, content, now }: Ad
     return detail;
   });
 
-  /** Lot de Pokémon de test, pour un compte administrateur seulement. */
+  /** Lot de Pokémon de test, pour un compte de test (administrateur ou son profil secondaire). */
   app.post('/api/admin/players/:userId/test-pokemon', async (request) => {
     const { userId } = z.object({ userId: z.string().min(1).max(64) }).parse(request.params);
     const input = adminTestPokemonInputSchema.parse(request.body);
@@ -67,7 +67,7 @@ export function adminPlayerRoutes(app: FastifyInstance, { db, content, now }: Ad
     return result;
   });
 
-  /** Lot de tous les objets du contenu publié, pour un compte administrateur seulement. */
+  /** Lot de tous les objets du contenu publié, pour un compte de test (administrateur ou son profil secondaire). */
   app.post('/api/admin/players/:userId/test-items', async (request) => {
     const { userId } = z.object({ userId: z.string().min(1).max(64) }).parse(request.params);
     const input = adminTestItemsInputSchema.parse(request.body);
@@ -87,7 +87,7 @@ export function adminPlayerRoutes(app: FastifyInstance, { db, content, now }: Ad
     return result;
   });
 
-  /** Tous les dresseurs battus une fois, pour un compte administrateur seulement. */
+  /** Tous les dresseurs battus une fois, pour un compte de test (administrateur ou son profil secondaire). */
   app.post('/api/admin/players/:userId/test-trainers', async (request) => {
     const { userId } = z.object({ userId: z.string().min(1).max(64) }).parse(request.params);
     const result: AdminTestTrainersResponse = await unlockTestTrainers(
@@ -106,7 +106,7 @@ export function adminPlayerRoutes(app: FastifyInstance, { db, content, now }: Ad
     return result;
   });
 
-  /** Toutes les quêtes terminées (récompenses à réclamer), pour un compte administrateur seulement. */
+  /** Toutes les quêtes terminées (récompenses à réclamer), pour un compte de test (administrateur ou son profil secondaire). */
   app.post('/api/admin/players/:userId/test-quests', async (request) => {
     const { userId } = z.object({ userId: z.string().min(1).max(64) }).parse(request.params);
     const result: AdminTestQuestsResponse = await completeTestQuests(

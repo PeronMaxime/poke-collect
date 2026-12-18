@@ -3,6 +3,11 @@
 Onglet du Musée, en deux vues (onglets « Salle » et « Vitrine », la vue choisie retenue dans le
 navigateur, `museum-view`).
 
+**La salle est masquée pour l'instant** : son style trop différent du reste du jeu ne colle pas ;
+elle reviendra peut-être avec la refonte graphique. Seule la vitrine s'affiche, sans onglets ; le
+code de la salle reste en place. La rouvrir : remettre `'room'` dans `SHOWN_VIEWS`
+(`MuseumPage.tsx`).
+
 **Salle** : une salle par catégorie d'objets (réglée dans l'admin), choisie avec les flèches
 ‹ › ou sur le plan du Musée (pancarte plantée en bas à gauche de la salle) ; une page de plus de 12
 objets a plusieurs alcôves, qu'on parcourt avec les flèches de bois plantées en bas à droite (une
@@ -24,7 +29,8 @@ son bouton « Déposer », sous le panneau et le plan.
 
 - `MuseumPage.tsx` : l'onglet (onglets de vue ; salle : sa disposition sur ordinateur ou
   téléphone, la plaque de l'objet de devant et les boutons de rotation).
-- `useMuseumPage.ts` : l'état commun aux deux vues (pages, page et alcôve affichées, objets
+- `useMuseumPage.ts` : l'état commun aux deux vues (pages, leurs objets par ordre alphabétique,
+  page et alcôve affichées, objets
   exposés, dépôt avec confirmation du dernier exemplaire) et la vue choisie (`useMuseumView`).
 - `MuseumShowcase.tsx` : la vitrine.
 - `DepositButton.tsx` : le bouton « Déposer » de la plaque et des cases de la vitrine.
