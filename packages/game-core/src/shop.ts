@@ -206,6 +206,7 @@ export function checkPurchase(
     lots: number;
     progress: PlayerProgress;
     purchases: readonly ShopPurchaseRecord[];
+    /** Solde du joueur dans la monnaie de l'article (Poké Dollars ou Points Combat). */
     currency: number;
     now: Date | number;
   },

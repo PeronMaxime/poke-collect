@@ -444,7 +444,7 @@ export function pendingEvolution(
   kind: 'happiness' | 'level',
 ): { speciesId: number; formId: number | null; required: number } | null {
   let best: { speciesId: number; formId: number | null; required: number } | null = null;
-  for (const option of evolutionOptions(ctx, p.speciesId, p.formId)) {
+  for (const option of evolutionOptions(ctx, p.speciesId, p.formId, p.gender)) {
     for (const m of option.methods) {
       const required = kind === 'happiness' ? m.minHappiness : m.minLevel;
       const current = kind === 'happiness' ? p.happiness : p.level;

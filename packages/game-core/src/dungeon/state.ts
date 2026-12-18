@@ -1,7 +1,8 @@
 import type { DungeonStat, Status } from '@poke/content';
 import { DUNGEON_STATS } from '@poke/content';
 import { stateStatMultiplier } from './rules';
-import type { DungeonSetup, HolderUp } from './types';
+import { inBattleForm } from './forms';
+import type { DungeonFighter, DungeonSetup, HolderUp } from './types';
 
 /**
  * Ce que la simulation produit : l'issue, les événements (pour l'animation et le journal du
@@ -53,6 +54,11 @@ export type DungeonEvent =
       itemId: string;
       amount: number;
     }
+  /**
+   * Changement de forme en combat (`formId` : la nouvelle forme, null = forme par défaut) : météo,
+   * Mode Transe, Meloetta. Le retour à la forme de départ quand il quitte le terrain n'en est pas un.
+   */
+  | { kind: 'form'; atMs: number; side: 'player' | 'enemy'; index: number; formId: number | null }
   /** Entrée en combat de l'adversaire suivant. */
   | { kind: 'enemy'; atMs: number; index: number }
   /** L'adversaire se déchaîne (voir `DungeonFighter.enrage`) : statistiques +`percent` %. */
@@ -116,12 +122,34 @@ export interface DungeonState {
    */
   statMods: Record<DungeonStat, number>[];
   enemyStatMods: Record<DungeonStat, number>;
+  /**
+   * Forme de chaque membre de l'équipe (même ordre que `hp`) et de l'adversaire en face : 0 =
+   * forme de départ, n = `battleForms.variants[n - 1]` (voir `fighterInForm`).
+   */
+  forms: number[];
+  enemyForm: number;
 }
 
 /** Résultat d'une simulation : l'état à l'instant demandé, et tous les événements jusque-là. */
 export interface DungeonSimulation {
   state: DungeonState;
   events: DungeonEvent[];
+}
+
+/**
+ * Un combattant tel qu'il est à l'instant de `state` : dans sa forme de combat s'il en a pris une
+ * (sprite, types, statistiques). Un adversaire qui n'est pas en face est dans sa forme de départ.
+ */
+export function fighterInForm(
+  setup: DungeonSetup,
+  state: Pick<DungeonState, 'forms' | 'enemyForm' | 'enemyIndex'>,
+  side: 'player' | 'enemy',
+  index: number,
+): DungeonFighter | undefined {
+  const f = side === 'player' ? setup.team[index] : setup.enemies[index];
+  if (!f) return undefined;
+  const enemyForm = index === state.enemyIndex ? state.enemyForm : 0;
+  return inBattleForm(f, side === 'player' ? (state.forms[index] ?? 0) : enemyForm);
 }
 
 /**
@@ -137,7 +165,7 @@ export function dungeonStatChanges(
   index: number,
 ): Partial<Record<DungeonStat, number>> {
   const player = side === 'player';
-  const f = player ? setup.team[index] : setup.enemies[index];
+  const f = fighterInForm(setup, state, side, index);
   if (!f) return {};
   const onField = index === (player ? state.active : state.enemyIndex);
   const facing = player ? setup.enemies[state.enemyIndex] : setup.team[state.active];

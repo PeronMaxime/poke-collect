@@ -2,9 +2,15 @@ import type { EvolutionMethod, TimeOfDay } from '@poke/content';
 import { evolutionChains, getForm } from '@poke/data';
 import type { EvolutionDetail, EvolutionNode, Species } from '@poke/data';
 import type { GameContext } from './context';
-import { canEvolveInForm, counterpartFormId, formIdByName, isEventForm } from './forms';
+import {
+  canEvolveInForm,
+  counterpartFormId,
+  formIdByName,
+  genderFormId,
+  isEventForm,
+} from './forms';
 import { xpForLevel } from './pokemon';
-import type { PokemonInstance } from './pokemon';
+import type { Gender, PokemonInstance } from './pokemon';
 
 /**
  * Évolutions : conditions PokéAPI (`evolution_details`) adaptées au contexte idle, surchargeables
@@ -184,6 +190,48 @@ function pokeApiOptions(
   });
 }
 
+/** Codes PokéAPI du sexe exigé par une évolution. */
+const POKEAPI_GENDERS: Record<number, Gender> = { 1: 'female', 2: 'male' };
+
+/**
+ * Sexe exigé pour évoluer d'une espèce en une autre (Cheniti → Cheniselle femelle, → Papilord
+ * mâle ; Apitrini → Apireine femelle), ou null : PokéAPI le donne quand tous ses détails pour
+ * cette évolution exigent le même sexe. Les surcharges de l'admin ne le changent pas.
+ */
+export function evolutionGender(fromSpeciesId: number, toSpeciesId: number): Gender | null {
+  const child = nodesBySpecies
+    .get(fromSpeciesId)
+    ?.evolvesTo.find((c) => c.speciesId === toSpeciesId);
+  const genders = new Set(child?.details.map((d) => d.gender));
+  const [only] = genders;
+  return genders.size === 1 && only !== undefined ? (POKEAPI_GENDERS[only] ?? null) : null;
+}
+
+/**
+ * Évolutions d'un Pokémon de ce sexe : sans celles qui exigent l'autre sexe, et dans la forme de
+ * son sexe chez une espèce dont l'apparence en dépend (Viskuse mâle → Moyade mâle, même rose).
+ */
+function forGender(
+  fromSpeciesId: number,
+  options: readonly EvolutionOption[],
+  gender: Gender,
+): EvolutionOption[] {
+  const kept = new Map<string, EvolutionOption>();
+  for (const option of options) {
+    const required = evolutionGender(fromSpeciesId, option.toSpeciesId);
+    if (required !== null && required !== gender) continue;
+    const byGender = genderFormId(option.toSpeciesId, gender);
+    const adjusted = byGender === undefined ? option : { ...option, toFormId: byGender };
+    // Paragruel mâle et femelle : une seule ligne, de préférence celle qui a des méthodes.
+    const key = `${adjusted.toSpeciesId}:${adjusted.toFormId}`;
+    const previous = kept.get(key);
+    if (!previous || (previous.methods.length === 0 && adjusted.methods.length > 0)) {
+      kept.set(key, adjusted);
+    }
+  }
+  return [...kept.values()];
+}
+
 /** Méthodes déduites de PokéAPI pour les évolutions d'une espèce, dans une forme (sans surcharges). */
 export function pokeApiEvolutions(
   ctx: GameContext,
@@ -198,12 +246,14 @@ export function pokeApiEvolutions(
  * surcharge remplace les méthodes de l'évolution générale vers l'espèce d'arrivée (les évolutions
  * propres à une forme, comme Pikachu → Raichu d'Alola, gardent leurs conditions PokéAPI),
  * désactive toutes les évolutions vers cette espèce, ou en ajoute une. Les espèces d'arrivée
- * inconnues du jeu sont ignorées.
+ * inconnues du jeu sont ignorées. Avec le sexe d'un Pokémon, seules restent ses évolutions, dans
+ * la forme de son sexe (voir `forGender`) ; sans lui (Wiki, Pokédex), toutes.
  */
 export function evolutionOptions(
   ctx: GameContext,
   fromSpeciesId: number,
   formId?: number | null,
+  gender?: Gender,
 ): EvolutionOption[] {
   const from = formId != null && getForm(formId)?.speciesId === fromSpeciesId ? formId : null;
   if (isEventForm(from)) return [];
@@ -233,7 +283,10 @@ export function evolutionOptions(
       ];
     }
   }
-  return options.filter((o) => ctx.species(o.toSpeciesId)).map(({ generic: _generic, ...o }) => o);
+  const known = options
+    .filter((o) => ctx.species(o.toSpeciesId))
+    .map(({ generic: _generic, ...o }): EvolutionOption => o);
+  return gender ? forGender(fromSpeciesId, known, gender) : known;
 }
 
 // --- Vérification ---------------------------------------------------------------------------
@@ -320,10 +373,10 @@ export function checkEvolution(
 /** Évolutions d'un Pokémon avec leur état (prêtes ou non). */
 export function pokemonEvolutions(
   ctx: GameContext,
-  pokemon: Pick<PokemonInstance, 'speciesId' | 'formId' | 'level' | 'happiness'>,
+  pokemon: Pick<PokemonInstance, 'speciesId' | 'formId' | 'gender' | 'level' | 'happiness'>,
   env: EvolutionEnvironment,
 ): EvolutionCheck[] {
-  return evolutionOptions(ctx, pokemon.speciesId, pokemon.formId).map((option) =>
+  return evolutionOptions(ctx, pokemon.speciesId, pokemon.formId, pokemon.gender).map((option) =>
     checkEvolution(ctx, pokemon, option, env),
   );
 }

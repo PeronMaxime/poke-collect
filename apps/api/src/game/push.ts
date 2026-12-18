@@ -1,6 +1,14 @@
 import { and, count, desc, eq, gt, inArray, isNull, lte, notInArray, sql } from 'drizzle-orm';
 import { sendNotification } from 'web-push';
-import { eggs, expeditions, fossilRevivals, playerProfiles, pushSubscriptions } from '@poke/db';
+import {
+  arenaBattles,
+  arenas,
+  eggs,
+  expeditions,
+  fossilRevivals,
+  playerProfiles,
+  pushSubscriptions,
+} from '@poke/db';
 import type { Db } from '@poke/db';
 import type { GameContext } from '@poke/game-core';
 import { DEFAULT_NOTIFICATION_SETTINGS, notificationSettingsSchema } from '@poke/shared';
@@ -229,6 +237,15 @@ interface ActivitySummary {
   questIds: string[];
   eggs: number;
   fossils: number;
+  /** Combats livrés dans son arène : défenses réussies et perdues. */
+  defenses: { won: number; lost: number };
+}
+
+/** Combats livrés dans son arène depuis la dernière notification. */
+function defenseText(won: number, lost: number): string {
+  const total = won + lost;
+  if (total === 1) return won ? 'Ton arène a repoussé un challenger' : 'Ton arène a été vaincue';
+  return `Ton arène a été défiée ${total} fois (${won} victoire${won > 1 ? 's' : ''})`;
 }
 
 /** Texte de la notification groupée ; null si rien à signaler (types désactivés). */
@@ -265,6 +282,10 @@ function pushMessage(
           ? 'Un fossile a été restauré au Laboratoire'
           : `${fossils} fossiles restaurés au Laboratoire`,
     });
+  }
+  const { won, lost } = summary.defenses;
+  if (settings.arenas && won + lost > 0) {
+    parts.push({ tab: 'arenas', text: defenseText(won, lost) });
   }
   if (parts.length === 0) return null;
   const single = parts.length === 1 ? parts[0]! : null;
@@ -366,10 +387,39 @@ export async function runPushRound(
     )
     .returning({ ownerId: fossilRevivals.ownerId });
 
+  const subscribedArenas = db
+    .select({ id: arenas.id })
+    .from(arenas)
+    .where(inArray(arenas.ownerId, subscribed));
+  const defenses = await db
+    .update(arenaBattles)
+    .set({ championNotifiedAt: now })
+    .where(
+      and(
+        isNull(arenaBattles.championNotifiedAt),
+        gt(arenaBattles.claimedAt, since),
+        inArray(arenaBattles.arenaId, subscribedArenas),
+      ),
+    )
+    .returning({ arenaId: arenaBattles.arenaId, outcome: arenaBattles.outcome });
+  const arenaOwners = new Map(
+    defenses.length === 0
+      ? []
+      : (
+          await db
+            .select({ id: arenas.id, ownerId: arenas.ownerId })
+            .from(arenas)
+            .where(inArray(arenas.id, [...new Set(defenses.map((d) => d.arenaId))]))
+        ).map((a) => [a.id, a.ownerId]),
+  );
+
   const summaries = new Map<string, ActivitySummary>();
   const summary = (ownerId: string) => {
     let s = summaries.get(ownerId);
-    if (!s) summaries.set(ownerId, (s = { zoneIds: [], questIds: [], eggs: 0, fossils: 0 }));
+    if (!s) {
+      s = { zoneIds: [], questIds: [], eggs: 0, fossils: 0, defenses: { won: 0, lost: 0 } };
+      summaries.set(ownerId, s);
+    }
     return s;
   };
   for (const e of doneExpeditions) {
@@ -378,6 +428,11 @@ export async function runPushRound(
   }
   for (const e of readyEggs) summary(e.ownerId).eggs++;
   for (const f of readyFossils) summary(f.ownerId).fossils++;
+  for (const d of defenses) {
+    const owner = arenaOwners.get(d.arenaId);
+    // Vu par le champion : la victoire du challenger est une défense perdue.
+    if (owner) summary(owner).defenses[d.outcome === 'win' ? 'lost' : 'won']++;
+  }
   if (summaries.size === 0) return 0;
 
   const ctx = await content.get();

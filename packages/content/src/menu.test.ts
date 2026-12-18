@@ -6,7 +6,7 @@ describe('menu du jeu', () => {
     const groups = normalizeMenuGroups([
       ['expeditions', 'battles', 'dungeons', 'quests'],
       ['daycare', 'laboratory'],
-      ['pc', 'teams', 'pokedex', 'shop', 'bag'],
+      ['pc', 'pokedex', 'shop', 'bag'],
       ['trainer', 'leaderboard'],
     ]);
     // Le Centre Pokémon, premier de son groupe, se place avant la Pension ; la ferme, les

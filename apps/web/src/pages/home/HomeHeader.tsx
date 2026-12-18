@@ -4,6 +4,8 @@
  */
 import { type ReactNode } from 'react';
 import { formatMoney } from '../../lib/labels';
+import { formatBattlePoints } from '../../features/arenas/arenaTexts';
+import { shopLink } from '../../features/shop/shopLink';
 import { WIKI_HASH, wikiLink } from '../../features/wiki/wiki';
 import { openChangelog } from '../ChangelogPage';
 import { PAGE_LABELS } from './menu';
@@ -76,7 +78,10 @@ function AccountLinks({
   );
 }
 
-/** Bureau : bandeau du dresseur sur toute la largeur (dresseur, titre, compte). */
+/**
+ * Bureau : bandeau du dresseur sur toute la largeur (dresseur, lien vers sa fiche ; argent et
+ * Points Combat, liens vers leur onglet de la Boutique ; titre ; compte).
+ */
 export function DesktopHeader({ h }: { h: HomeModel }) {
   const { profile, hudRef } = h;
   return (
@@ -85,12 +90,22 @@ export function DesktopHeader({ h }: { h: HomeModel }) {
       className="sticky top-0 z-30 hidden grid-cols-[1fr_auto_1fr] items-center gap-x-6 border-b-4 border-brand-500 bg-hud px-6 py-3 text-white md:grid"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <HudPill label="Dresseur">
+        <HudPill href="#trainer" title="Ma fiche de dresseur">
           <span className="font-bold">{profile.trainerName}</span>
         </HudPill>
-        <HudPill label="Argent" title="Poké Dollars">
+        <HudPill href={shopLink('money')} title="Poké Dollars : ouvrir la Boutique">
           <span className="font-bold text-[#f8d030]">{formatMoney(profile.currency)}</span>
         </HudPill>
+        {showBattlePoints(h) && (
+          <HudPill
+            href={shopLink('battlePoints')}
+            title="Points Combat : ouvrir la boutique de combat"
+          >
+            <span className="font-bold text-[#ff8868]">
+              {formatBattlePoints(profile.battlePoints)}
+            </span>
+          </HudPill>
+        )}
       </div>
       <a
         href="#expeditions"
@@ -114,7 +129,10 @@ export function DesktopHeader({ h }: { h: HomeModel }) {
   );
 }
 
-/** Téléphone : barre avec le bouton du menu, l'onglet affiché, l'argent et le dresseur. */
+/**
+ * Téléphone : barre avec le bouton du menu, l'onglet affiché et le dresseur (lien vers sa fiche).
+ * Pas de soldes : la place manque ; la Boutique les affiche.
+ */
 export function MobileBar({ h }: { h: HomeModel }) {
   const { profile, tab, menuOpen, setMenuOpen, pending, tabLabel } = h;
   return (
@@ -142,13 +160,13 @@ export function MobileBar({ h }: { h: HomeModel }) {
       <span className="min-w-0 flex-1 truncate font-pixel text-[10px] text-[#f8d030] uppercase">
         {tab === WIKI_HASH ? PAGE_LABELS[tab] : tabLabel(tab)}
       </span>
-      <span
-        className="shrink-0 rounded-md border-2 border-hud-line bg-hud-pill px-2 py-0.5 text-sm font-bold text-[#f8d030]"
-        title="Poké Dollars"
+      <a
+        href="#trainer"
+        className="max-w-[50%] shrink-0 truncate rounded-md border-2 border-hud-line bg-hud-pill px-2 py-0.5 text-sm font-bold transition hover:border-[#f8d030]"
+        title="Ma fiche de dresseur"
       >
-        {formatMoney(profile.currency)}
-      </span>
-      <span className="max-w-[35%] shrink-0 truncate font-bold">{profile.trainerName}</span>
+        {profile.trainerName}
+      </a>
     </div>
   );
 }
@@ -193,23 +211,21 @@ export function MobileMenu({ h }: { h: HomeModel }) {
   );
 }
 
-/** Pastille du bandeau du dresseur : petit libellé pixel, puis la valeur. */
-function HudPill({
-  label,
-  title,
-  children,
-}: {
-  label: string;
-  title?: string;
-  children: ReactNode;
-}) {
+/**
+ * Points Combat dans l'en-tête : dès que l'onglet des arènes est ouvert, ou s'il en reste à
+ * dépenser (onglet reverrouillé par un durcissement de sa condition).
+ */
+function showBattlePoints(h: HomeModel) {
+  return h.profile.battlePoints > 0 || (h.progressLoaded && !h.lockedTabs.has('arenas'));
+}
+
+const HUD_PILL = 'flex items-center rounded-md border-2 border-hud-line bg-hud-pill px-3 py-1.5';
+
+/** Pastille du bandeau du dresseur : un lien (fiche du dresseur, onglet de la Boutique). */
+function HudPill({ href, title, children }: { href: string; title: string; children: ReactNode }) {
   return (
-    <div
-      className="flex items-center gap-2.5 rounded-md border-2 border-hud-line bg-hud-pill px-3 py-1.5"
-      title={title}
-    >
-      <span className="font-pixel text-[9px] text-[#b8c8e0] uppercase">{label}</span>
+    <a href={href} className={`${HUD_PILL} transition hover:border-[#f8d030]`} title={title}>
       {children}
-    </div>
+    </a>
   );
 }

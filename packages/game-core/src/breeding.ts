@@ -9,7 +9,7 @@ import { pokemonXpGain, pokemonXpMultiplier } from './progression';
 import type { PlayerBonuses } from './progression';
 import { createRng } from './rng';
 import { heldXpGain } from './held-items';
-import { counterpartFormId, isEventForm } from './forms';
+import { counterpartFormId, isEventForm, isFemaleForm } from './forms';
 import { isMasudaPair, shinyProbability } from './shiny';
 
 /**
@@ -118,10 +118,12 @@ export function checkBreedingPair(
 
 function eggOf(ctx: GameContext, mother: BreedingParent) {
   const eggSpeciesId = baseSpeciesId(ctx, mother.speciesId);
-  // Une forme événementielle (Évoli Partenaire) ne se transmet pas : œuf de forme par défaut.
-  const eggFormId = isEventForm(mother.formId)
-    ? null
-    : counterpartFormId(mother.formId, eggSpeciesId);
+  // Une forme événementielle (Évoli Partenaire) ne se transmet pas : œuf de forme par défaut. La
+  // forme femelle non plus : le petit prend la forme de son propre sexe à l'éclosion.
+  const eggFormId =
+    isEventForm(mother.formId) || isFemaleForm(mother.formId)
+      ? null
+      : counterpartFormId(mother.formId, eggSpeciesId);
   return { eggSpeciesId, eggFormId };
 }
 
@@ -325,10 +327,12 @@ export function resolveEgg(ctx: GameContext, input: EggInput): PokemonInstance {
   const env = breedingEnv(input.parents, input.helper);
   const rules = inheritanceRules(ctx, [pa.heldItemId, pb.heldItemId], env);
 
-  // Base aléatoire (IV, nature, talent standard, sexe, shiny), puis héritage par-dessus.
+  // Base aléatoire (IV, nature, talent standard, sexe, shiny), puis héritage par-dessus. Un œuf
+  // pondu en forme femelle (avant que la forme suive le sexe) éclôt dans la forme de son sexe.
+  const eggForm = species.form?.id ?? null;
   const child = generatePokemon(ctx, rng, species.id, breeding.eggLevel, {
     shinyProbability: eggShinyProbability(ctx, input.parents, input.shinyCharm, input.helper),
-    formId: species.form?.id ?? null,
+    formId: isFemaleForm(eggForm) ? null : eggForm,
   });
 
   const ivs: Stats = { ...child.ivs };

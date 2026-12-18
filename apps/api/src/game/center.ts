@@ -7,14 +7,15 @@ import { assistantHolders } from './assistants';
 import { GameError } from './errors';
 import { playerTransaction } from './tx';
 import { requireStartedProfile } from './expeditions';
-import { playerFacilityPlaces, takeItems, toInstance } from './store';
+import { defeatedTrainerIds, playerFacilityPlaces, takeItems, toInstance } from './store';
 import type { PokemonRow } from './store';
 
 /**
  * Centre Pokémon : un Pokémon mis K.O. en combat y est soigné, dans la limite des places
  * (places débloquées, 6 par Centre). Il occupe une place (`healSlot` ; l'assistant de son
  * Centre agit sur la durée) jusqu'à `healUntil`, puis il est de nouveau libre : rien à récupérer,
- * la place se libère d'elle-même. Un Rappel (objet `revive`) le ranime aussitôt.
+ * la place se libère d'elle-même ; tant que le joueur n'a aucun badge, les soins sont courts
+ * (`baseHealMinutes`). Un Rappel (objet `revive`) le ranime aussitôt.
  */
 
 async function knockedOutRows(tx: Db, userId: string, ids: readonly string[]) {
@@ -56,12 +57,13 @@ export async function healPokemon(
     if (rows.length > free.length) throw new GameError(409, 'CENTER_FULL');
 
     const helpers = await assistantHolders(tx, userId, 'center');
+    const progress = { defeatedTrainerIds: await defeatedTrainerIds(tx, userId) };
     const healed: PokemonRow[] = [];
     for (const [i, row] of rows.entries()) {
       const slot = free[i]!;
       // L'assistant de son Centre (6 places chacun) agit sur la durée des soins.
       const helper = helpers.get(assistantSlotOf('center', slot)) ?? null;
-      const minutes = healMinutes(ctx, abilityHolder(toInstance(row)), helper);
+      const minutes = healMinutes(ctx, progress, abilityHolder(toInstance(row)), helper);
       // Verrou : un Pokémon déjà soigné par une autre demande n'est pas soigné deux fois.
       const [updated] = await tx
         .update(pokemon)

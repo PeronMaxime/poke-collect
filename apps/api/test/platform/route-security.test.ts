@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { seedContent } from '@poke/content/seed';
 import {
+  arenaBattles,
+  arenas,
   dungeonRuns,
   eggs,
   fossilRevivals,
@@ -118,6 +120,7 @@ const OWNED: Record<string, string> = {
   '/api/battles/': 'BATTLE_NOT_FOUND',
   '/api/dungeons/': 'DUNGEON_RUN_NOT_FOUND',
   '/api/legendary-battles/': 'BATTLE_NOT_FOUND',
+  '/api/arenas/battles/': 'BATTLE_NOT_FOUND',
 };
 
 /** Refus propres à une route, à la place de celui de son début d'adresse (`OWNED`). */
@@ -133,6 +136,7 @@ const SILENT = new Set([
   'POST /api/battles/:id/seen',
   'POST /api/dungeons/:id/seen',
   'POST /api/legendary-battles/:id/seen',
+  'POST /api/arenas/battles/:id/seen',
 ]);
 
 /** Routes à `:id` qui ne désignent pas l'objet d'un joueur. */
@@ -150,6 +154,8 @@ const NOT_OWNED = new Set([
   'DELETE /api/guild/messages/:id',
   // Signalement d'un message : limité à sa guilde (reports.test.ts).
   'POST /api/guild/messages/:id/report',
+  // Arène d'un autre joueur, qu'on défie : publique (arenas.test.ts).
+  'POST /api/arenas/:id/battles',
 ]);
 
 /** Corps valides des routes qui en lisent un avant de chercher l'objet. */
@@ -169,6 +175,8 @@ const BODIES: Record<string, object> = {
   'POST /api/legendary-battles/:id/switch': { member: 0, atMs: 0 },
   'POST /api/legendary-battles/:id/item': { itemId: 'sitrus-berry', atMs: 0 },
   'POST /api/legendary-battles/:id/capture': { ballItemId: 'poke-ball' },
+  'POST /api/arenas/battles/:id/switch': { member: 0, atMs: 0 },
+  'POST /api/arenas/battles/:id/item': { itemId: 'sitrus-berry', atMs: 0 },
 };
 
 describe('objets d’un autre joueur', () => {
@@ -224,6 +232,11 @@ describe('objets d’un autre joueur', () => {
       .insert(legendaryBattles)
       .values({ ...fight, questId: 'x', pokemonIndex: 0, seed: 1, endsAt: later })
       .returning();
+    const [arena] = await db.insert(arenas).values({ ownerId }).returning();
+    const [arenaBattle] = await db
+      .insert(arenaBattles)
+      .values({ ...fight, arenaId: arena!.id, endsAt: later })
+      .returning();
     const parent = { speciesId: 1 } as never;
     const [egg] = await db
       .insert(eggs)
@@ -274,6 +287,7 @@ describe('objets d’un autre joueur', () => {
       '/api/battles/': battle!.id,
       '/api/dungeons/': dungeon!.id,
       '/api/legendary-battles/': legendary!.id,
+      '/api/arenas/battles/': arenaBattle!.id,
     });
 
     thiefCookie = (await api.newPlayer('voleur@example.com', 'Voleur')).cookie;
@@ -316,6 +330,7 @@ describe('objets d’un autre joueur', () => {
       [trainerRuns, '/api/battles/'],
       [dungeonRuns, '/api/dungeons/'],
       [legendaryBattles, '/api/legendary-battles/'],
+      [arenaBattles, '/api/arenas/battles/'],
     ] as const) {
       const [row] = await db
         .select({ seen: table.resultSeenAt })
@@ -340,6 +355,7 @@ describe('objets d’un autre joueur', () => {
       ['POST', '/api/battles/:id/claim'],
       ['POST', '/api/dungeons/:id/claim'],
       ['POST', '/api/legendary-battles/:id/capture', { ballItemId: 'poke-ball' }],
+      ['POST', '/api/arenas/battles/:id/claim'],
     ];
     expect(own.map(([, url]) => url.slice(0, url.indexOf(':'))).sort()).toEqual(
       Object.keys(OWNED).sort(),

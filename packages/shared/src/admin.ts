@@ -111,6 +111,11 @@ export interface AdminPlayerRegionBadges {
 /** Fiche dresseur d'un joueur, vue depuis l'administration. */
 export interface AdminPlayerDetailResponse {
   player: AdminPlayerDto;
+  /**
+   * Peut recevoir les lots de test : compte administrateur, ou profil secondaire (bêta) d'un
+   * administrateur.
+   */
+  testAccount: boolean;
   profile: PlayerProfileDto | null;
   /** Statistiques et badges : absents tant que le profil n'existe pas. */
   card: TrainerCardResponse | null;
@@ -120,7 +125,7 @@ export interface AdminPlayerDetailResponse {
 }
 
 /**
- * Lot de Pokémon de test (comptes administrateurs seulement) : un exemplaire de chaque espèce du
+ * Lot de Pokémon de test (comptes de test : administrateurs et leurs profils secondaires) : un exemplaire de chaque espèce du
  * Pokédex de la région (et des lignées de ses donjons).
  */
 export const adminTestPokemonInputSchema = z.object({
@@ -139,7 +144,7 @@ export interface AdminTestPokemonResponse {
   speciesIds: number[];
 }
 
-/** Lot d'objets de test (comptes administrateurs seulement) : chaque objet du contenu publié. */
+/** Lot d'objets de test (comptes de test : administrateurs et leurs profils secondaires) : chaque objet du contenu publié. */
 export const adminTestItemsInputSchema = z.object({ quantity: z.int().min(1).max(999) });
 
 export type AdminTestItemsInput = z.infer<typeof adminTestItemsInputSchema>;
@@ -150,14 +155,14 @@ export interface AdminTestItemsResponse {
   quantity: number;
 }
 
-/** Tous les dresseurs marqués battus (comptes administrateurs seulement). */
+/** Tous les dresseurs marqués battus (comptes de test : administrateurs et leurs profils secondaires). */
 export interface AdminTestTrainersResponse {
   /** Dresseurs battus pour la première fois. */
   defeated: number;
   total: number;
 }
 
-/** Toutes les quêtes terminées, récompenses à réclamer (comptes administrateurs seulement). */
+/** Toutes les quêtes terminées, récompenses à réclamer (comptes de test : administrateurs et leurs profils secondaires). */
 export interface AdminTestQuestsResponse {
   /** Quêtes terminées par l'action. */
   completed: number;

@@ -39,14 +39,21 @@ export const shopGiftSchema = z.object({
 
 export type ShopGift = z.infer<typeof shopGiftSchema>;
 
+/** Monnaies de la boutique : Poké Dollars, ou Points Combat (onglet « Boutique de combat »). */
+export const SHOP_CURRENCIES = ['money', 'battlePoints'] as const;
+
+export type ShopCurrency = (typeof SHOP_CURRENCIES)[number];
+
 export const shopEntrySchema = z
   .object({
     id: slugSchema,
     itemId: slugSchema,
     categoryId: slugSchema,
     order: z.int().min(0),
-    /** Prix d'un lot, en Poké Dollars (premier achat pour un objet `farmPlot`). */
+    /** Prix d'un lot, dans la monnaie `currency` (premier achat pour un objet `farmPlot`). */
     price: z.int().min(0).max(100_000_000),
+    /** Monnaie du prix ; absente des anciens contenus = Poké Dollars. */
+    currency: z.enum(SHOP_CURRENCIES).default('money'),
     /** Nombre d'objets par lot (ex. 10 Poké Balls). */
     lotSize: z.int().min(1).max(999),
     /** Condition d'apparition. */

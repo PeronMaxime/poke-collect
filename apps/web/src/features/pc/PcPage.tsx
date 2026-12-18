@@ -1,6 +1,6 @@
 /**
- * Onglet PC : la collection du joueur en grille filtrable, la fiche d'un Pokémon et le mode
- * transfert.
+ * Onglet PC : la collection du joueur en grille filtrable, la fiche d'un Pokémon, le mode
+ * transfert et la fenêtre des équipes enregistrées.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -16,6 +16,7 @@ import { PcFilterBar, PcPokemonCard, usePcBrowser } from './PcBrowser';
 import type { PcEntry } from './PcBrowser';
 import { PC_SHEET_CLASS } from './sheet/parts';
 import { PokemonDetail } from './sheet/PokemonDetail';
+import { TeamsDialog } from './teams/TeamsDialog';
 import { TransferBar, canTransfer, useTransferMode } from './transferMode';
 
 /**
@@ -52,6 +53,7 @@ export function PcPage({ ctx }: { ctx: GameContext }) {
   const browser = usePcBrowser(ctx, pokemon.data ?? []);
   const { filtered, tagFilter } = browser;
   const [tagsOpen, setTagsOpen] = useState(false);
+  const [teamsOpen, setTeamsOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const mode = useTransferMode(ctx, pokemon, filtered);
   const {
@@ -91,6 +93,13 @@ export function PcPage({ ctx }: { ctx: GameContext }) {
               title="Créer, renommer ou supprimer tes étiquettes"
             >
               🏷 Gérer les étiquettes
+            </button>
+            <button
+              className="btn-ghost"
+              onClick={() => setTeamsOpen(true)}
+              title="Composer tes équipes, reprises d'un clic au départ d'une expédition, d'un combat ou d'un donjon"
+            >
+              👥 Équipes Pkmn
             </button>
             <button
               className="btn-danger"
@@ -150,6 +159,7 @@ export function PcPage({ ctx }: { ctx: GameContext }) {
       {transferMode && <TransferBar ctx={ctx} mode={mode} />}
 
       <TagManagerDialog open={tagsOpen} onClose={() => setTagsOpen(false)} />
+      <TeamsDialog ctx={ctx} open={teamsOpen} onClose={() => setTeamsOpen(false)} />
       <DuplicateSettingsDialog
         open={duplicateSettingsOpen}
         settings={duplicateSettings}

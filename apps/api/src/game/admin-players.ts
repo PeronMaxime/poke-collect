@@ -43,7 +43,7 @@ import {
 
 /**
  * Lectures et actions de l'administration sur les joueurs : liste, fiche, statistiques par espèce,
- * et aides de test réservées aux comptes administrateurs (objets, dresseurs, quêtes, Pokémon).
+ * et aides de test réservées aux comptes de test (administrateurs et leurs profils secondaires : objets, dresseurs, quêtes, Pokémon).
  */
 
 /**
@@ -105,9 +105,11 @@ export async function playerDetail(
   const [row] = await playersQuery(db).where(eq(users.id, userId));
   if (!row) return null;
   const [profile] = await db.select().from(playerProfiles).where(eq(playerProfiles.userId, userId));
+  const testAccount = (await isTestAccount(db, userId)) ?? false;
   if (!profile) {
     return {
       player: playerDto(row, now),
+      testAccount,
       profile: null,
       card: null,
       speciesCaught: 0,
@@ -147,6 +149,7 @@ export async function playerDetail(
 
   return {
     player: playerDto(row, now),
+    testAccount,
     profile: toProfileDto(profile),
     card,
     speciesCaught: dex?.caught ?? 0,
@@ -218,18 +221,41 @@ function testPokemonSpecies(ctx: GameContext, regionId: string, legendaries: boo
 }
 
 /**
- * Compte administrateur au profil créé (lots de test) : lève `NOT_FOUND`, `NOT_ADMIN` ou
- * `NO_PROFILE`.
+ * Compte qui peut recevoir les lots de test : un administrateur, ou un profil secondaire (bêta)
+ * d'un administrateur (son rôle reste celui d'un joueur). Null si le compte n'existe pas.
+ */
+async function isTestAccount(db: Db, userId: string): Promise<boolean | null> {
+  const [user] = await db
+    .select({ role: users.role, parentUserId: users.parentUserId })
+    .from(users)
+    .where(eq(users.id, userId));
+  if (!user) return null;
+  if (user.role === 'admin') return true;
+  if (!user.parentUserId) return false;
+  const [parent] = await db
+    .select({ role: users.role })
+    .from(users)
+    .where(eq(users.id, user.parentUserId));
+  return parent?.role === 'admin';
+}
+
+/** Compte de test (`isTestAccount`) : lève `NOT_FOUND` ou `NOT_ADMIN`. */
+async function requireTestRole(db: Db, userId: string) {
+  const testAccount = (await isTestAccount(db, userId)) ?? false;
+  if (testAccount === null) throw new GameError(404, 'NOT_FOUND');
+  if (!testAccount) throw new GameError(403, 'NOT_ADMIN');
+}
+
+/**
+ * Compte de test au profil créé (lots de test) : lève `NOT_FOUND`, `NOT_ADMIN` ou `NO_PROFILE`.
  */
 async function requireTestAccount(db: Db, userId: string) {
-  const [user] = await db.select({ role: users.role }).from(users).where(eq(users.id, userId));
-  if (!user) throw new GameError(404, 'NOT_FOUND');
-  if (user.role !== 'admin') throw new GameError(403, 'NOT_ADMIN');
+  await requireTestRole(db, userId);
   await requireStartedProfile(db, userId);
 }
 
 /**
- * Donne `quantity` exemplaires de chaque objet du contenu publié à un administrateur, pour tester.
+ * Donne `quantity` exemplaires de chaque objet du contenu publié à un compte de test.
  * Lève `NOT_FOUND`, `NOT_ADMIN` ou `NO_PROFILE`.
  */
 export async function giveTestItems(
@@ -325,7 +351,7 @@ export async function completeTestQuests(
 }
 
 /**
- * Donne un lot de Pokémon de test à un administrateur (origine `admin`) et les inscrit au
+ * Donne un lot de Pokémon de test à un compte de test (origine `admin`) et les inscrit au
  * Pokédex, ce qui rend visibles les donjons de la région. Les statistiques de capture globales
  * ne sont pas touchées. Lève `NOT_FOUND`, `NOT_ADMIN`, `NO_PROFILE` ou `REGION_NOT_FOUND`.
  */
@@ -378,7 +404,7 @@ export async function giveTestPokemon(
 }
 
 /**
- * Supprime les Pokémon du lot de test (origine `admin`) d'un administrateur, sauf ceux occupés
+ * Supprime les Pokémon du lot de test (origine `admin`) d'un compte de test, sauf ceux occupés
  * (expédition, combat, donjon, pension). Le Pokédex est laissé tel quel. Lève `NOT_FOUND`,
  * `NOT_ADMIN` ou `LAST_POKEMON` (il ne resterait aucun Pokémon au joueur).
  */
@@ -386,9 +412,7 @@ export async function deleteTestPokemon(
   db: Db,
   userId: string,
 ): Promise<AdminTestPokemonDeleteResponse> {
-  const [user] = await db.select({ role: users.role }).from(users).where(eq(users.id, userId));
-  if (!user) throw new GameError(404, 'NOT_FOUND');
-  if (user.role !== 'admin') throw new GameError(403, 'NOT_ADMIN');
+  await requireTestRole(db, userId);
   return playerTransaction(db, userId, async (tx) => {
     const rows = await tx
       .select({

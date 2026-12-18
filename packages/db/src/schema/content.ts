@@ -266,6 +266,10 @@ export const shopEntries = pgTable(
     categoryId: text('category_id').notNull(),
     order: integer('order').notNull(),
     price: integer('price').notNull(),
+    /** Monnaie du prix : Poké Dollars, ou Points Combat (boutique de combat). */
+    currency: text('currency', { enum: ['money', 'battlePoints'] })
+      .notNull()
+      .default('money'),
     lotSize: integer('lot_size').notNull(),
     unlock: jsonb('unlock').$type<UnlockCondition>().notNull(),
     lockedVisibility: text('locked_visibility', { enum: ['hidden', 'locked'] }).notNull(),

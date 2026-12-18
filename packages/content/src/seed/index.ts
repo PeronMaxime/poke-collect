@@ -17,6 +17,7 @@ import type { PokemonForm } from '@poke/data';
 import {
   DEFAULT_GUILD_QUEST_TIERS,
   DEFAULT_HELD_ITEM_SETTINGS,
+  DEFAULT_ARENA_SETTINGS,
   DEFAULT_CASINO_SETTINGS,
   DEFAULT_MUSEUM_SETTINGS,
   withItemDefaults,
@@ -44,6 +45,15 @@ import {
   sinnohQuestTrainers,
   sinnohQuests,
 } from './sinnoh-quests';
+import { unysRegion, unysTrainers, unysZones } from './unys';
+import {
+  unysFormItems,
+  unysFormQuestTrainers,
+  unysFormQuests,
+  unysQuestItems,
+  unysQuestTrainers,
+  unysQuests,
+} from './unys-quests';
 import { kantoTrainers, kantoZones } from './kanto';
 import {
   QUEST_ZONE_STEPS,
@@ -67,8 +77,8 @@ import { chestEntries, guildChestItems, guildQuests } from './guilds';
  * vit en base, se règle dans l'admin et s'en écarte librement. Modifier ces fichiers ne change
  * donc rien pour les joueurs ; pour cela, voir « Migration de contenu » dans docs/RECETTES.md.
  *
- * Un fichier par région (`kanto`, `johto`, `hoenn`, `sinnoh`, puis `expansion` pour les suivantes)
- * et par domaine (`quests`, `sinnoh-quests`, `dungeons`, `guilds`, `loot`, `weather`,
+ * Un fichier par région (`kanto`, `johto`, `hoenn`, `sinnoh`, `unys`, puis `expansion` pour les
+ * suivantes) et par domaine (`quests`, `sinnoh-quests`, `unys-quests`, `dungeons`, `guilds`, `loot`, `weather`,
  * `special-encounters`) ; celui-ci
  * règle l'équilibrage et les objets, et assemble le tout en `seedContent`. Il n'est pas exporté
  * par `@poke/content`, pour ne pas partir dans le navigateur des joueurs.
@@ -84,6 +94,7 @@ const CASINO_REGION_PRIZES: [string, number, string][] = [
   ['wobbuffet', 202, 'johto'],
   ['kecleon', 352, 'hoenn'],
   ['rotom', 479, 'sinnoh'],
+  ['zorua', 570, 'unys'],
 ];
 
 /** Aromates proposés dans le contenu de test : nature PokéAPI et nom français. */
@@ -120,6 +131,8 @@ const shopCategories: ShopCategory[] = [
   { id: 'rare', name: 'Rare', icon: null, order: 4 },
   { id: 'soin', name: 'Soins', icon: null, order: 5 },
   { id: 'ferme', name: 'Ferme', icon: null, order: 6 },
+  // Articles en Points Combat : le jeu les montre dans l'onglet Combat, pas parmi les catégories.
+  { id: 'combat', name: 'Combat', icon: null, order: 7 },
 ];
 
 const article = (
@@ -135,6 +148,7 @@ const article = (
   categoryId,
   order,
   price,
+  currency: 'money',
   lotSize: 1,
   unlock: { type: 'always' },
   lockedVisibility: 'locked',
@@ -220,6 +234,29 @@ const shopEntries: ShopEntry[] = [
     purchaseLimit: { lots: 1, period: 'week' },
   }),
 ];
+
+/**
+ * Boutique de combat (migrations 0223-0225), en Points Combat gagnés dans les arènes : talents,
+ * Capsule d'Argent, Aromates et objets tenus à bonus (pas les Plaques, réservées à Arceus), par
+ * prix croissant.
+ */
+const combatShopEntries: ShopEntry[] = (
+  [
+    ['ability-patch', 800],
+    ['ability-capsule', 200],
+    ['bottle-cap', 300],
+    ...MINTS.map(([nature]) => [`${nature}-mint`, 150] as const),
+    ...[...heldBonusItems, { id: 'metal-coat', rarity: 'epic' }].map(
+      // Objets de type (Peau Métal comprise) : 60 PC ; les autres objets tenus : 120 PC (0224).
+      (item) => [item.id, item.id === 'metal-coat' || item.rarity === 'rare' ? 60 : 120] as const,
+    ),
+  ] as [string, number][]
+)
+  // Prix croissant (0225) ; à prix égal, l'ordre de la liste (tri stable).
+  .sort(([, a], [, b]) => a - b)
+  .map(([itemId, price], order) =>
+    article(`combat-${itemId}`, itemId, 'combat', order, price, { currency: 'battlePoints' }),
+  );
 
 const method = (m: Partial<EvolutionMethod>): EvolutionMethod => ({
   minLevel: null,
@@ -347,6 +384,21 @@ function formsBySpecies(kind: PokemonForm['kind']): Map<number, PokemonForm[]> {
   return bySpecies;
 }
 
+/**
+ * Place des collections dans l'onglet de leur région (demande du 17 déc.) : ordre = 100 × ordre de
+ * la région + décalage de la catégorie + rang dans la catégorie. Formes des Pokémon ordinaires,
+ * puis formes de combat, formes des légendaires et fabuleux, Primo-Résurgences, Méga-Évolutions,
+ * formes Gigamax (moins de 20 collections par catégorie et par région).
+ */
+const COLLECTION_ORDER = {
+  natural: 0,
+  battle: 20,
+  legendary: 40,
+  primal: 50,
+  mega: 60,
+  gmax: 70,
+} as const;
+
 /** Collection de formes avant numérotation (ordre, bonus). */
 interface FormGroup {
   id: string;
@@ -354,6 +406,7 @@ interface FormGroup {
   description: string;
   speciesIds: number[];
   formIds: number[];
+  category: keyof typeof COLLECTION_ORDER;
 }
 
 /** Méga-Évolutions ou formes Gigamax d'une région, sans leurs Pokémon de base. */
@@ -374,6 +427,7 @@ function regionFormGroup(
     description: `${many ? formIds.length : 'Une'} ${noun} à obtenir.`,
     speciesIds: [],
     formIds,
+    category: kind,
   };
 }
 
@@ -389,6 +443,7 @@ function speciesFormGroup(speciesId: number, list: PokemonForm[]): FormGroup {
     description: `${list.length > 1 ? list.length : 'Une'} ${noun} à obtenir, forme par défaut comprise.`,
     speciesIds: [speciesId],
     formIds: list.map((f) => f.id),
+    category: primal ? 'primal' : 'battle',
   };
 }
 
@@ -396,8 +451,7 @@ function speciesFormGroup(speciesId: number, list: PokemonForm[]): FormGroup {
  * Collections des formes qui n'ont pas leur case au Pokédex : Méga-Évolutions et formes Gigamax,
  * une collection par région (formes seules) ; Primo-Résurgences et formes de combat, une
  * par espèce (forme par défaut comprise), comme Deoxys parmi les formes naturelles. Régions et
- * bonus comme `naturalFormCollections` ; ordre : 100 × ordre de la région + 50 + rang, après les
- * formes naturelles de la région.
+ * bonus comme `naturalFormCollections` ; ordre : voir `COLLECTION_ORDER`.
  */
 function specialFormCollections(regions: Region[]): Collection[] {
   const sorted = [...regions].sort((a, b) => a.order - b.order);
@@ -410,11 +464,14 @@ function specialFormCollections(regions: Region[]): Collection[] {
         .filter(([id]) => speciesRegion(sorted, id) === region)
         .map(([id, list]) => speciesFormGroup(id, list)),
     ].filter((g) => g !== null);
-    return groups.map((g, i): Collection => {
+    const rank = new Map<string, number>();
+    return groups.map(({ category, ...g }, i): Collection => {
       const total = g.speciesIds.length + g.formIds.length;
+      const index = rank.get(category) ?? 0;
+      rank.set(category, index + 1);
       return {
         ...g,
-        order: region.order * 100 + 50 + i,
+        order: region.order * 100 + COLLECTION_ORDER[category] + index,
         rewards: reward({
           bonuses: [
             {
@@ -429,18 +486,22 @@ function specialFormCollections(regions: Region[]): Collection[] {
   });
 }
 
+/** Espèces hors des collections de formes : Paragruel n'évolue pas de Bargantua dans le jeu (0227). */
+const NOT_IN_FORM_COLLECTIONS: ReadonlySet<number> = new Set([902]);
+
 /**
  * Collections des formes naturelles (variantes d'apparence et variétés : Zarbi, Prismillon,
  * Motisma…) : une par lignée, avec ses espèces (forme par défaut) et toutes leurs formes, même
  * celles qu'on ne peut pas encore obtenir. Région : la première dont le Pokédex contient l'espèce
- * de base, sinon celle de sa génération ; ordre : 100 × ordre de la région + rang dans la région.
- * Uniquement de petits bonus permanents, de 1 à 3 % selon la taille.
+ * de base, sinon celle de sa génération ; ordre : voir `COLLECTION_ORDER` (lignée légendaire ou
+ * fabuleuse à part). Uniquement de petits bonus permanents, de 1 à 3 % selon la taille.
  */
 function naturalFormCollections(regions: Region[]): Collection[] {
   const sorted = [...regions].sort((a, b) => a.order - b.order);
   const lines = new Map<number, PokemonForm[]>();
   for (const form of forms) {
     if (form.kind !== 'cosmetic' && form.kind !== 'alternate') continue;
+    if (NOT_IN_FORM_COLLECTIONS.has(form.speciesId)) continue;
     const chain = getSpecies(form.speciesId)!.evolutionChainId;
     lines.set(chain, [...(lines.get(chain) ?? []), form]);
   }
@@ -456,12 +517,18 @@ function naturalFormCollections(regions: Region[]): Collection[] {
   return groups.map(({ speciesIds, formIds, region }, i): Collection => {
     const names = speciesIds.map((id) => getSpecies(id)!.nameFr);
     const total = speciesIds.length + formIds.length;
-    const index = rank.get(region.id) ?? 0;
-    rank.set(region.id, index + 1);
+    const legendary = speciesIds.some((id) => {
+      const species = getSpecies(id)!;
+      return species.isLegendary || species.isMythical;
+    });
+    const category = legendary ? 'legendary' : 'natural';
+    const rankKey = `${region.id}:${category}`;
+    const index = rank.get(rankKey) ?? 0;
+    rank.set(rankKey, index + 1);
     const type = (['capture', 'money', 'xp'] as const)[i % 3]!;
     return {
       id: `formes-${slugify(names[0]!)}`,
-      order: region.order * 100 + index,
+      order: region.order * 100 + COLLECTION_ORDER[category] + index,
       name: `Formes ${ofName(frenchList(names))}`,
       description: `${total} formes à capturer, ${
         names.length > 1 ? 'formes par défaut comprises' : 'forme par défaut comprise'
@@ -488,6 +555,7 @@ const regions: Region[] = [
   johtoRegion,
   hoennRegion,
   sinnohRegion,
+  unysRegion,
   ...expansionRegions,
 ];
 
@@ -538,7 +606,7 @@ export const seedContent: GameContentData = withOwnLootTables({
     },
     daycare: { initialSlots: 1 },
     laboratory: { slots: 2 },
-    center: { slots: 6, healMinutes: 30 },
+    center: { slots: 6, healMinutes: 30, beginnerHealMinutes: 2 },
     underground: undergroundSettings,
     heldItems: DEFAULT_HELD_ITEM_SETTINGS,
     museum: DEFAULT_MUSEUM_SETTINGS,
@@ -565,6 +633,7 @@ export const seedContent: GameContentData = withOwnLootTables({
         })),
       ],
     },
+    arenas: DEFAULT_ARENA_SETTINGS,
     battles: {
       maxTeamSize: 6,
       defaultTrainerIv: 15,
@@ -615,6 +684,7 @@ export const seedContent: GameContentData = withOwnLootTables({
       farm: { type: 'regionUnlocked', regionId: 'hoenn' },
       underground: { type: 'regionUnlocked', regionId: 'sinnoh' },
       casino: { type: 'trainerDefeated', trainerId: 'blanche' },
+      arenas: { type: 'regionUnlocked', regionId: 'unys' },
     },
     // Une couveuse par région entièrement complétée, +2 % d'XP pour les Pokémon de la région par
     // expédition complétée, +1 % de chromatique par expédition complétée en chromatique.
@@ -899,6 +969,8 @@ export const seedContent: GameContentData = withOwnLootTables({
       formQuestItems,
       sinnohQuestItems,
       sinnohFormItems,
+      unysQuestItems,
+      unysFormItems,
       [oddKeystone],
       artifactItems,
       [
@@ -963,6 +1035,11 @@ export const seedContent: GameContentData = withOwnLootTables({
       entries: [...caveLoot(), loot('skull-fossil', 0.04), loot('armor-fossil', 0.04)],
     },
     {
+      id: 'butin-fouilles-unys',
+      name: 'Butin de fouilles (Unys)',
+      entries: [...caveLoot(), loot('cover-fossil', 0.04), loot('plume-fossil', 0.04)],
+    },
+    {
       id: 'butin-mer',
       name: 'Butin des berges',
       entries: [
@@ -994,6 +1071,7 @@ export const seedContent: GameContentData = withOwnLootTables({
       ...johtoZones,
       ...hoennZones,
       ...sinnohZones,
+      ...unysZones,
       ...expansionZones,
     ]),
   ),
@@ -1002,15 +1080,18 @@ export const seedContent: GameContentData = withOwnLootTables({
     ...johtoTrainers,
     ...hoennTrainers,
     ...sinnohTrainers,
+    ...unysTrainers,
     ...expansionTrainers,
     ...questTrainers,
     ...formQuestTrainers,
     ...sinnohQuestTrainers,
     ...sinnohFormQuestTrainers,
+    ...unysQuestTrainers,
+    ...unysFormQuestTrainers,
   ],
   dungeons: seedDungeons(regions),
   shopCategories,
-  shopEntries: [...shopEntries, ...expansionShopEntries],
+  shopEntries: [...shopEntries, ...expansionShopEntries, ...combatShopEntries],
   evolutionOverrides,
   collections: [...naturalFormCollections(regions), ...specialFormCollections(regions)],
   quests: [
@@ -1020,6 +1101,8 @@ export const seedContent: GameContentData = withOwnLootTables({
     ...hoennFormQuests,
     ...sinnohQuests,
     ...sinnohFormQuests,
+    ...unysQuests,
+    ...unysFormQuests,
   ],
   guildQuests,
   chestEntries,
@@ -1079,6 +1162,8 @@ function fossilItems(): SeedItem[] {
     fossil('claw-fossil', 'Fossile Griffe', 347, 'Anorith', 180, 'rare'),
     fossil('skull-fossil', 'Fossile Crâne', 408, 'Kranidos', 180, 'rare'),
     fossil('armor-fossil', 'Fossile Armure', 410, 'Dinoclier', 180, 'rare'),
+    fossil('cover-fossil', 'Fossile Plaque', 564, 'Carapagos', 180, 'rare'),
+    fossil('plume-fossil', 'Fossile Plume', 566, 'Arkéapti', 180, 'rare'),
   ];
 }
 

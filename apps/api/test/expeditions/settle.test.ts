@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '@poke/db';
 import type { ContentCache } from '../../src/content-cache';
 
+vi.mock('../../src/game/arenas', () => ({ settleFinishedArenaBattle: vi.fn() }));
 vi.mock('../../src/game/battles', () => ({ settleFinishedBattle: vi.fn() }));
 vi.mock('../../src/game/dungeons', () => ({ settleFinishedDungeonRun: vi.fn() }));
 vi.mock('../../src/game/legendary', () => ({ settleFinishedLegendaryBattle: vi.fn() }));
@@ -11,6 +12,7 @@ vi.mock('../../src/game/expeditions', () => ({
   nextExpeditionThrow: vi.fn(),
 }));
 
+import { settleFinishedArenaBattle } from '../../src/game/arenas';
 import { settleFinishedBattle } from '../../src/game/battles';
 import { settleClosedPlaces } from '../../src/game/closed-places';
 import { settleFinishedDungeonRun } from '../../src/game/dungeons';
@@ -29,6 +31,7 @@ beforeEach(() => {
   vi.mocked(settleFinishedBattle).mockResolvedValue(false);
   vi.mocked(settleFinishedDungeonRun).mockResolvedValue(false);
   vi.mocked(settleFinishedLegendaryBattle).mockResolvedValue(false);
+  vi.mocked(settleFinishedArenaBattle).mockResolvedValue(false);
   vi.mocked(nextExpeditionThrow).mockResolvedValue(null);
 });
 

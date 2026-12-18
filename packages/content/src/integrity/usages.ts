@@ -41,9 +41,13 @@ const unlockables = (content: GameContentData): { unlock: QuestCondition; name: 
     ...content.balance.casino.prizes.flatMap((p) =>
       p.unlock ? [{ unlock: p.unlock, name: `Casino : lot « ${p.id} »` }] : [],
     ),
-    ...content.balance.underground.tiers.flatMap((t) =>
-      t.unlock ? [{ unlock: t.unlock, name: `Souterrains : palier ${t.name}` }] : [],
-    ),
+    ...content.balance.underground.tiers.flatMap((t) => [
+      ...(t.unlock ? [{ unlock: t.unlock, name: `Souterrains : palier ${t.name}` }] : []),
+      ...(t.extraLoot ?? []).map((e) => ({
+        unlock: e.unlock,
+        name: `Souterrains : butin supplémentaire de ${t.name}`,
+      })),
+    ]),
   ].flatMap((e) => unlockParts(e.unlock).map((unlock) => ({ unlock, name: e.name })));
 
 /** Où une entité est-elle utilisée ? (avant suppression : intégrité des références) */
@@ -111,6 +115,9 @@ export function findUsages(
       }
       for (const t of content.balance.underground.tiers) {
         if (t.lootTableId === id) usages.push(`Souterrains : palier « ${t.name} »`);
+        if ((t.extraLoot ?? []).some((e) => e.lootTableId === id)) {
+          usages.push(`Souterrains : butin supplémentaire de « ${t.name} »`);
+        }
       }
       break;
     case 'region': {

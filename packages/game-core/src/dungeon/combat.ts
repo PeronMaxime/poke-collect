@@ -2,6 +2,7 @@ import type { DungeonStat, Status, Weather } from '@poke/content';
 import { DUNGEON_STATS } from '@poke/content';
 import { createRng } from '../rng';
 import type { Rng } from '../rng';
+import { inBattleForm } from './forms';
 import { attackIntervalMs, stateStatMultiplier } from './rules';
 import type { DungeonAbilityEffect, DungeonEvent, DungeonOutcome, DungeonState } from './state';
 import {
@@ -20,7 +21,7 @@ import type { DungeonCombatSettings, DungeonFighter, DungeonSetup, HolderUp } fr
 /**
  * L'état d'un combat en cours de simulation, et ce qui le fait changer sans être une attaque :
  * entrée d'un Pokémon, K.O., statut infligé, pertes de la brûlure, du poison et de la météo, soin
- * des Restes, déchaînement d'un boss. Interne au dossier : `simulation.ts` enchaîne ces opérations dans
+ * des Restes, déchaînement d'un boss, changement de forme (formes de combat). Interne au dossier : `simulation.ts` enchaîne ces opérations dans
  * l'ordre du temps.
  *
  * Tout est modifié sur place, et chaque changement visible ajoute un événement à `events` : c'est
@@ -49,6 +50,12 @@ export class Combat {
   /** Instant à partir duquel chaque membre rappelé peut revenir. */
   readonly recallReadyAt: number[];
   enemyMods = freshMods();
+  /**
+   * Forme de chaque membre de l'équipe et de l'adversaire en face : 0 = forme de départ, n =
+   * `battleForms.variants[n - 1]`. Un Pokémon qui quitte le terrain reprend sa forme de départ.
+   */
+  readonly forms: number[];
+  enemyForm = 0;
   /** Membre de l'équipe au combat. */
   active = 0;
   /** Adversaire en face ; les précédents sont vaincus. */
@@ -80,6 +87,7 @@ export class Combat {
     this.hp = this.team.map((f) => f.maxHp);
     this.mods = this.team.map(freshMods);
     this.recallReadyAt = this.team.map(() => 0);
+    this.forms = this.team.map(() => 0);
     this.enemyHp = this.enemies[0]?.maxHp ?? 0;
 
     if (this.team[0]) this.schedule('player');
@@ -102,9 +110,11 @@ export class Combat {
     return side === 'player' ? this.teamUp : this.enemyUp;
   }
 
-  /** Pokémon actif d'un camp, tel que la mise en place le décrit. */
+  /** Pokémon actif d'un camp, dans sa forme du moment. */
   current(side: Side): DungeonFighter {
-    return side === 'player' ? this.team[this.active]! : this.enemies[this.enemyIndex]!;
+    return side === 'player'
+      ? inBattleForm(this.team[this.active]!, this.forms[this.active]!)
+      : inBattleForm(this.enemies[this.enemyIndex]!, this.enemyForm);
   }
 
   indexOf(side: Side): number {
@@ -293,11 +303,13 @@ export class Combat {
   }
 
   /**
-   * Entrée en combat : soin des Restes programmé, Gaz Inhibiteur (le sien, ou celui du Pokémon en
+   * Entrée en combat : soin des Restes programmé, forme selon la météo ou ses PV, Gaz Inhibiteur (le sien, ou celui du Pokémon en
    * face), puis Intimidation (le Pokémon qui entre baisse des statistiques de celui d'en face).
    */
   enter(side: Side): void {
     this.scheduleRegen(side);
+    this.weatherForm(side);
+    this.hpForm(side);
     for (const holder of [side, other(side)]) {
       // Une annonce par face-à-face (au départ, les deux entrées se suivent).
       const key = `${holder}:${this.indexOf(holder)}:${this.indexOf(other(holder))}`;
@@ -323,6 +335,7 @@ export class Combat {
 
   /** Fait entrer un autre membre de l'équipe (choisi par le joueur, ou `auto` après un K.O.). */
   switchTo(member: number, auto: boolean): void {
+    this.forms[this.active] = 0;
     this.active = member;
     this.schedule('player');
     this.events.push({ kind: 'switch', atMs: this.t, member, auto });
@@ -344,6 +357,7 @@ export class Combat {
     this.enemyIndex++;
     this.enemyHp = this.enemies[this.enemyIndex]!.maxHp;
     this.enemyMods = freshMods();
+    this.enemyForm = 0;
     this.schedule('enemy');
     this.events.push({ kind: 'enemy', atMs: this.t, index: this.enemyIndex });
     this.enter('enemy');
@@ -369,6 +383,61 @@ export class Combat {
     return false;
   }
 
+  // --- Formes de combat -------------------------------------------------------------------------
+
+  /** Change la forme du Pokémon actif d'un camp (0 = forme de départ), avec son événement. */
+  private setForm(side: Side, form: number): void {
+    const index = this.indexOf(side);
+    if ((side === 'player' ? this.forms[index] : this.enemyForm) === form) return;
+    if (side === 'player') this.forms[index] = form;
+    else this.enemyForm = form;
+    this.events.push({
+      kind: 'form',
+      atMs: this.t,
+      side,
+      index,
+      formId: this.current(side).formId,
+    });
+  }
+
+  /** Forme que la météo du combat donne au Pokémon actif d'un camp (Morphéo, Ceriflor). */
+  private weatherForm(side: Side): void {
+    const forms = this.base(side).battleForms;
+    if (forms?.trigger !== 'weather') return;
+    this.setForm(side, forms.variants.findIndex((v) => v.weather === this.weather) + 1);
+  }
+
+  /**
+   * Mode Transe : sous la moitié de ses PV (debout), le Pokémon actif d'un camp prend sa forme de
+   * combat ; au-dessus, il reprend sa forme de départ. Talent nécessaire, et pas neutralisé.
+   */
+  hpForm(side: Side): void {
+    const f = this.base(side);
+    const forms = f.battleForms;
+    if (forms?.trigger !== 'halfHp' || this.neutralized(side)) return;
+    if (forms.ability && f.ability !== forms.ability) return;
+    const hp = this.hpOf(side);
+    if (hp > 0) this.setForm(side, hp <= f.maxHp / 2 ? 1 : 0);
+  }
+
+  /**
+   * Après une attaque du Pokémon actif d'un camp (encore debout) : chance de changer de forme
+   * (Meloetta, Chant ↔ Danse). Ce tirage vient après tous ceux de l'attaque et n'a lieu que pour
+   * ces Pokémon : les autres combats gardent leur suite de tirages.
+   */
+  attackForm(side: Side): void {
+    const forms = this.base(side).battleForms;
+    if (forms?.trigger !== 'attack' || this.hpOf(side) <= 0) return;
+    if (!this.rng.chance(forms.chance ?? 0)) return;
+    const form = side === 'player' ? this.forms[this.active]! : this.enemyForm;
+    this.setForm(side, form === 0 ? 1 : 0);
+  }
+
+  /** Pokémon actif d'un camp tel que la mise en place le décrit (forme de départ). */
+  private base(side: Side): DungeonFighter {
+    return side === 'player' ? this.team[this.active]! : this.enemies[this.enemyIndex]!;
+  }
+
   /** Photographie de l'état, telle que le jeu et le serveur la lisent. */
   state(): DungeonState {
     return {
@@ -387,6 +456,8 @@ export class Combat {
       recallReadyAt: this.recallReadyAt,
       statMods: this.mods.map((m) => ({ ...m.stats })),
       enemyStatMods: { ...this.enemyMods.stats },
+      forms: [...this.forms],
+      enemyForm: this.enemyForm,
     };
   }
 }

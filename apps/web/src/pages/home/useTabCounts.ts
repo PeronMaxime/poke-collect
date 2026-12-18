@@ -3,11 +3,12 @@
  */
 import { useMemo } from 'react';
 import { useNow } from '../../components/ui';
-import { claimableRewardCount } from '@poke/game-core';
+import { claimableRewardCount, isTabUnlocked } from '@poke/game-core';
 import {
   centerState,
   isUsable,
   readyDigCount,
+  useArenas,
   useBattles,
   useClaimedRewards,
   useDaycare,
@@ -47,6 +48,10 @@ export function useTabCounts(ctx: GameContext | undefined) {
   const hasNewEvolution = useNewEvolutionChecker(ctx);
   const pokedex = usePokedex();
   const progress = usePlayerProgress();
+  // Arènes : chargées seulement une fois l'onglet ouvert (avancement connu).
+  const arenas = useArenas(
+    !!ctx && !!pokedex.data && !!battles.data && isTabUnlocked(ctx, 'arenas', progress),
+  );
 
   const lockedTabs = useMemo(
     () =>
@@ -106,6 +111,7 @@ export function useTabCounts(ctx: GameContext | undefined) {
   const counts: TabCounts = {
     finished,
     battleActive: !!battles.data?.active,
+    arenaPending: !!arenas.data?.active || (arenas.data?.arena?.unseenDefenses ?? 0) > 0,
     dungeonActive: !!dungeons.data?.active,
     daycareReady,
     koWaiting,

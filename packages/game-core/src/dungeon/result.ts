@@ -130,3 +130,37 @@ export function resolveDungeonRun(ctx: GameContext, input: DungeonRunInput): Dun
     gemRoll,
   };
 }
+
+/** Forme de combat prise par un Pokémon du joueur : elle compte comme capturée (collections). */
+export interface ReachedBattleForm {
+  /** Index du Pokémon dans l'équipe (`setup.team`). */
+  member: number;
+  speciesId: number;
+  formId: number;
+  isShiny: boolean;
+}
+
+/**
+ * Formes de combat prises au moins une fois par les Pokémon du joueur pendant un combat terminé
+ * (sans doublon). Ne rejoue le combat que si l'un d'eux peut changer de forme.
+ */
+export function reachedBattleForms(
+  setup: DungeonSetup,
+  commands: readonly DungeonCommand[],
+  fledAtMs: number | null,
+): ReachedBattleForm[] {
+  if (!setup.team.some((f) => f.battleForms)) return [];
+  const { events } = simulateDungeon(setup, commands, fledAtMs, setup.timeLimitMs);
+  const seen = new Map<string, ReachedBattleForm>();
+  for (const e of events) {
+    if (e.kind !== 'form' || e.side !== 'player' || e.formId === null) continue;
+    const f = setup.team[e.index]!;
+    seen.set(`${e.index}:${e.formId}`, {
+      member: e.index,
+      speciesId: f.speciesId,
+      formId: e.formId,
+      isShiny: f.isShiny,
+    });
+  }
+  return [...seen.values()];
+}

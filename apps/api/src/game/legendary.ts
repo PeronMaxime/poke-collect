@@ -16,6 +16,7 @@ import {
   shinyProbability,
   simulateDungeon,
   summonTarget,
+  reachedBattleForms,
 } from '@poke/game-core';
 import type { DungeonCommand, GameContext } from '@poke/game-core';
 import type { Quest, QuestPokemon } from '@poke/content';
@@ -549,7 +550,8 @@ export async function claimLegendaryBattle(
     }
     await recordPokedex(tx, userId, {
       met: metEnemies(found.setup, 0),
-      caught: [],
+      // Formes de combat prises par l'équipe : capturées (collections).
+      caught: reachedBattleForms(found.setup, found.commands, found.fledAtMs),
       at: now,
     });
     const win = result.outcome === 'win';

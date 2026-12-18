@@ -315,14 +315,18 @@ export const DEFAULT_SELL_PRICES: Record<Rarity, number | null> = {
   legendary: null,
 };
 
-/** Prix unitaire le plus bas d'un objet en boutique (articles actifs), ou null. */
-export function lowestUnitPrice(
-  entries: readonly Pick<ShopEntry, 'itemId' | 'price' | 'lotSize' | 'enabled'>[],
-  itemId: string,
-): number | null {
+/** Ce que le prix de revente regarde d'un article ; `currency` absente = Poké Dollars. */
+type PricedEntry = Pick<ShopEntry, 'itemId' | 'price' | 'lotSize' | 'enabled'> &
+  Partial<Pick<ShopEntry, 'currency'>>;
+
+/**
+ * Prix unitaire le plus bas d'un objet en boutique (articles actifs payés en Poké Dollars), ou
+ * null. Les articles en Points Combat n'y comptent pas : leur prix n'est pas en Poké Dollars.
+ */
+export function lowestUnitPrice(entries: readonly PricedEntry[], itemId: string): number | null {
   let lowest: number | null = null;
   for (const e of entries) {
-    if (e.itemId !== itemId || !e.enabled) continue;
+    if (e.itemId !== itemId || !e.enabled || e.currency === 'battlePoints') continue;
     const unit = e.price / e.lotSize;
     if (lowest === null || unit < lowest) lowest = unit;
   }
@@ -335,7 +339,7 @@ export function lowestUnitPrice(
  */
 export function suggestedSellPrice(
   item: Pick<Item, 'id' | 'rarity'>,
-  entries: readonly Pick<ShopEntry, 'itemId' | 'price' | 'lotSize' | 'enabled'>[],
+  entries: readonly PricedEntry[],
 ): number | null {
   const unit = lowestUnitPrice(entries, item.id);
   return unit === null ? DEFAULT_SELL_PRICES[item.rarity] : Math.floor(unit / 2);

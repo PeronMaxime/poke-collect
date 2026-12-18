@@ -19,6 +19,7 @@ import { Modal, PokemonSprite, ShinyStar, TypeBadge } from '../../components/ui'
 import {
   abilityLabel,
   evolutionMethodText,
+  evolutionOptionText,
   formatCoins,
   formatPercent,
   itemIcon,
@@ -27,7 +28,7 @@ import {
 } from '../../lib/labels';
 import { InfoCell, LAUNCH_DIALOG_CLASS, SELECTED_CELL, SheetSection } from '../common/dialogParts';
 import { zoneLink } from '../expeditions/zoneLink';
-import { heldFormLabel, levelRange, pokemonSources } from './pokemonSources';
+import { battleFormText, heldFormLabel, levelRange, pokemonSources } from './pokemonSources';
 import { wikiAbilityLink, wikiPokemonLink } from '../wiki/wiki';
 
 /** Case du Pokédex : une espèce (formId null) ou l'une de ses formes. */
@@ -356,11 +357,7 @@ function Lineage({
             {options.map((o) => (
               <div key={`${o.toSpeciesId}:${o.toFormId}`} className="flex items-center gap-1.5">
                 <span className="flex w-16 shrink-0 flex-col items-center text-center text-[11px] leading-tight text-slate-500">
-                  <span>
-                    {o.methods.length === 0
-                      ? 'Impossible pour l’instant'
-                      : o.methods.map((m) => evolutionMethodText(ctx, m) || '?').join(' ou ')}
-                  </span>
+                  <span>{evolutionOptionText(ctx, s.speciesId, o)}</span>
                   <span aria-hidden className="text-base">
                     →
                   </span>
@@ -505,6 +502,9 @@ function Sources({
         </span>
       </p>,
     );
+  }
+  if (sources.battleForm) {
+    lines.push(<p key="battle-form">{battleFormText(ctx, slot.speciesId, sources.battleForm)}</p>);
   }
   for (const { zone, special } of sources.specials) {
     if (!regionOpen(zone.regionId)) continue;

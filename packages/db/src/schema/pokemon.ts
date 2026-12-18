@@ -35,7 +35,7 @@ export const pokemonTags = pgTable(
 );
 
 /**
- * Équipes enregistrées par le joueur (page « Équipe Pkmn »), réutilisables en expédition, en combat
+ * Équipes enregistrées par le joueur (fenêtre « Équipes Pkmn » du PC), réutilisables en expédition, en combat
  * et en donjon. Un Pokémon n'appartient qu'à une équipe à la fois (vérifié par l'API) ; les
  * identifiants de Pokémon transférés sont ignorés à la lecture.
  */

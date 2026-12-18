@@ -28,6 +28,8 @@ export interface ShopEntryStatusDto {
 export interface ShopResponse {
   serverTime: string;
   currency: number;
+  /** Points Combat (articles de la boutique de combat). */
+  battlePoints: number;
   /** Articles visibles, triés par catégorie puis par ordre. */
   entries: ShopEntryStatusDto[];
 }
@@ -48,8 +50,10 @@ export interface PurchaseResponse {
   totalPrice: number;
   /** Objets offerts avec l'achat (ex. Honor Balls) ; null = aucun. */
   gift: { itemId: string; quantity: number } | null;
-  /** Solde après l'achat. */
+  /** Poké Dollars après l'achat. */
   currency: number;
+  /** Points Combat après l'achat. */
+  battlePoints: number;
   /** Quantité de l'objet dans le sac après l'achat. */
   inventoryQuantity: number;
   /** Parcelle de ferme (rien n'entre dans le sac) : parcelles de la ferme après l'achat ; null sinon. */

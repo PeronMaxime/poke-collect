@@ -1,5 +1,6 @@
 import { getForm, getSpecies, speciesForms } from '@poke/data';
 import type { FormKind } from '@poke/data';
+import type { Gender } from './pokemon';
 
 /**
  * Formes (PokéAPI `varieties` et formes d'apparence) : elles se transmettent le long d'une lignée
@@ -39,6 +40,32 @@ export function isEventForm(formId: number | null | undefined): boolean {
 export function regionalFormRegionId(formId: number | null | undefined): string | null {
   const form = formId != null ? getForm(formId) : undefined;
   return form?.kind === 'regional' ? (form.formName.split('-')[0] ?? null) : null;
+}
+
+/**
+ * Forme femelle d'une espèce dont l'apparence suit le sexe (`<espèce>-female` : Viskuse, Moyade,
+ * Némélios, Mistigrix…), ou undefined si l'espèce n'en a pas. Les Méga-Évolutions n'en sont pas.
+ */
+export function femaleFormId(speciesId: number): number | undefined {
+  const species = getSpecies(speciesId);
+  if (!species) return undefined;
+  return speciesForms(speciesId).find((f) => f.name === `${species.name}-female`)?.id;
+}
+
+/** La forme est-elle la forme femelle d'une espèce dont l'apparence suit le sexe ? */
+export function isFemaleForm(formId: number | null | undefined): boolean {
+  const form = formId != null ? getForm(formId) : undefined;
+  return !!form && femaleFormId(form.speciesId) === form.id;
+}
+
+/**
+ * Forme d'un Pokémon de ce sexe chez une espèce dont l'apparence suit le sexe : la forme femelle
+ * pour une femelle, la forme par défaut (null) sinon ; undefined si l'espèce n'en dépend pas.
+ */
+export function genderFormId(speciesId: number, gender: Gender): number | null | undefined {
+  const female = femaleFormId(speciesId);
+  if (female === undefined) return undefined;
+  return gender === 'female' ? female : null;
 }
 
 /** Forme de même suffixe chez une autre espèce, ou null (forme par défaut). */

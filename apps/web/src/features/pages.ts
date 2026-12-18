@@ -12,6 +12,8 @@ export const ExpeditionsPage = lazyPage(() =>
 export const BattlesPage = lazyPage(() =>
   import('./battles/BattlesPage').then((m) => m.BattlesPage),
 );
+/** Onglet « Arènes », chargé à la demande. */
+export const ArenasPage = lazyPage(() => import('./arenas/ArenasPage').then((m) => m.ArenasPage));
 /** Onglet « Donjons », chargé à la demande. */
 export const DungeonsPage = lazyPage(() =>
   import('./dungeons/DungeonsPage').then((m) => m.DungeonsPage),
@@ -38,8 +40,6 @@ export const QuestsPage = lazyPage(() => import('./quests/QuestsPage').then((m) 
 export const ShopPage = lazyPage(() => import('./shop/ShopPage').then((m) => m.ShopPage));
 /** Onglet « PC », chargé à la demande. */
 export const PcPage = lazyPage(() => import('./pc/PcPage').then((m) => m.PcPage));
-/** Onglet « Équipe Pkmn », chargé à la demande. */
-export const TeamsPage = lazyPage(() => import('./teams/TeamsPage').then((m) => m.TeamsPage));
 /** Onglet « Pokédex », chargé à la demande. */
 export const PokedexPage = lazyPage(() =>
   import('./pokedex/PokedexPage').then((m) => m.PokedexPage),
@@ -85,7 +85,6 @@ export const PRELOADED_PAGES = [
   FarmPage,
   QuestsPage,
   ShopPage,
-  TeamsPage,
   PokedexPage,
   MuseumPage,
   CasinoPage,

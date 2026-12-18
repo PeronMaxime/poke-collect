@@ -348,7 +348,7 @@ describe('Souterrains : talents', () => {
       expect(undergroundLevels(settings).map((l) => l.tiers.map((t) => t.id))).toEqual([
         ['galeries', GROTTE],
         ['profondeurs', CAVERNES, 'laboratoire-charon'],
-        ['coeur', FAILLE, STRATES],
+        ['coeur', FAILLE, STRATES, 'atelier-plasma'],
       ]);
       expect(digRoute(settings).map((t) => t.id)).toEqual(ALL_TIERS);
       expect(digRoute(settings, [STRATES]).map((t) => t.id)).toEqual([
@@ -476,6 +476,55 @@ describe('Souterrains : talents', () => {
     });
   });
 
+  describe('Atelier Plasma : les Modules de Genesect au palier 3', () => {
+    const WORKSHOP = 'atelier-plasma';
+    const drives = new Set(
+      ctx.lootTable('butin-souterrains-atelier-plasma')!.entries.map((e) => e.itemId),
+    );
+    const open = [...ALL_TIERS, WORKSHOP];
+
+    it('s’ouvre avec la quête des Modules de Genesect, qui ne donne plus de module', () => {
+      const quest = ctx.quest('genesect-modules')!;
+      expect(quest.rewards.items).toEqual([]);
+      expect(quest.rewards.currency).toBe(0);
+      const done = new Map([['genesect-modules', quest.steps.length]]);
+      expect(openTierIds(ctx, { ...noProgress, questSteps: done })).toEqual([
+        ...OPEN_TIERS,
+        WORKSHOP,
+      ]);
+      expect(drives).toEqual(new Set(['douse-drive', 'shock-drive', 'burn-drive', 'chill-drive']));
+    });
+
+    it('remplace le Cœur de la Terre dans le parcours, avec la même durée', () => {
+      const settings = ctx.balance.underground;
+      expect(digRoute(settings, [WORKSHOP]).map((t) => t.id)).toEqual([
+        'galeries',
+        'profondeurs',
+        WORKSHOP,
+      ]);
+      expect(isValidDigRoute(ctx, [WORKSHOP], ALL_TIERS)).toBe(false);
+      expect(isValidDigRoute(ctx, [WORKSHOP], open)).toBe(true);
+      expect(isValidDigRoute(ctx, ['coeur', WORKSHOP], open)).toBe(false);
+      const workshop = digPreview(ctx, 1440, team(3), open, [WORKSHOP])[2]!;
+      expect(workshop.digs).toBe(42);
+      expect(workshop.items).toHaveLength(4);
+    });
+
+    it('tire les Modules seulement quand on le choisit, et ouvert', () => {
+      let found = 0;
+      for (let seed = 0; seed < 50; seed++) {
+        const plan = { seed, minutes: 1440, bonuses: team(3), tierIds: open };
+        for (const s of resolveDig(ctx, { ...plan, route: [WORKSHOP] })) {
+          if (drives.has(s.itemId)) found += s.quantity;
+        }
+        for (const s of resolveDig(ctx, plan)) expect(drives.has(s.itemId)).toBe(false);
+        const closed = { ...plan, tierIds: ALL_TIERS, route: [WORKSHOP] };
+        for (const s of resolveDig(ctx, closed)) expect(drives.has(s.itemId)).toBe(false);
+      }
+      expect(found).toBeGreaterThan(0);
+    });
+  });
+
   it('donne le même butin qu’avant les talents quand il n’y a aucun bonus', () => {
     const plan = { seed: 42, minutes: 1440, bonuses: team(3), tierIds: ALL_TIERS };
     const sameRates = { ...plan, bonuses: { ...team(3), keepOnRecall: true } };
@@ -488,11 +537,18 @@ describe('Souterrains : artefacts et fossiles mêlés aux zones', () => {
     ctx.lootTable(ctx.balance.underground.tiers.find((t) => t.id === tierId)!.lootTableId)!;
   const levelOf = (tierId: string) =>
     ctx.balance.underground.tiers.find((t) => t.id === tierId)!.level;
-  /** Zones où se trouve chaque objet d'une catégorie (ou d'un effet), toutes zones confondues. */
-  const zonesOf = (keep: (itemId: string) => boolean) => {
+  /**
+   * Zones où se trouve chaque objet d'une catégorie (ou d'un effet), toutes zones confondues ; avec
+   * `extras`, butins supplémentaires compris.
+   */
+  const zonesOf = (keep: (itemId: string) => boolean, extras = false) => {
     const zones = new Map<string, string[]>();
     for (const tier of ctx.balance.underground.tiers) {
-      for (const e of tableOf(tier.id).entries) {
+      const tables = [
+        tableOf(tier.id),
+        ...(extras ? (tier.extraLoot ?? []).map((e) => ctx.lootTable(e.lootTableId)!) : []),
+      ];
+      for (const e of tables.flatMap((t) => t.entries)) {
         if (keep(e.itemId)) zones.set(e.itemId, [...(zones.get(e.itemId) ?? []), tier.id]);
       }
     }
@@ -527,7 +583,7 @@ describe('Souterrains : artefacts et fossiles mêlés aux zones', () => {
 
   it('place les fossiles courants au palier 1, les rares au palier 2', () => {
     const fossils = ctx.content.items.filter((i) => i.effects.some((e) => e.type === 'fossil'));
-    const zones = zonesOf((id) => fossils.some((f) => f.id === id));
+    const zones = zonesOf((id) => fossils.some((f) => f.id === id), true);
     expect(zones.size).toBe(fossils.length);
     for (const [, tierIds] of zones) {
       expect(tierIds).toHaveLength(1);
@@ -535,6 +591,30 @@ describe('Souterrains : artefacts et fossiles mêlés aux zones', () => {
       expect([1, 2]).toContain(levelOf(tierIds[0]!));
     }
     expect(levelOf(zones.get('old-amber')![0]!)).toBe(2);
+  });
+
+  it('ne donne les fossiles d’Unys qu’une fois Unys débloquée', () => {
+    const unys = (tierIds: string[]) =>
+      digPreview(ctx, 1440, team(3), tierIds)
+        .flatMap((z) => z.items.map((i) => i.itemId))
+        .filter((id) => id === 'cover-fossil' || id === 'plume-fossil');
+    const base = ['galeries', 'profondeurs', 'coeur'];
+    expect(unys(base)).toEqual([]);
+    expect(unys([...base, 'profondeurs-unys'])).toEqual(['cover-fossil']);
+    expect(openTierIds(ctx, noProgress)).toEqual(OPEN_TIERS);
+    const opened = { ...noProgress, openedRegionIds: new Set(['unys']) };
+    expect(openTierIds(ctx, opened)).toEqual([
+      ...OPEN_TIERS,
+      'profondeurs-unys',
+      'cavernes-oubliees-unys',
+    ]);
+    const plan = { seed: 7, minutes: 1440, bonuses: team(3), tierIds: base };
+    const found = (tierIds: string[]) =>
+      Array.from({ length: 40 }, (_, s) => resolveDig(ctx, { ...plan, seed: s, tierIds }))
+        .flat()
+        .some((stack) => stack.itemId === 'cover-fossil');
+    expect(found(base)).toBe(false);
+    expect(found([...base, 'profondeurs-unys'])).toBe(true);
   });
 
   it('sépare les pierres de Kanto des autres, les objets de type des autres objets tenus', () => {

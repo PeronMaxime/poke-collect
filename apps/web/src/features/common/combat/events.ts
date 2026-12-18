@@ -30,10 +30,13 @@ export type DungeonAbilityEvent = DungeonEvent & { kind: 'ability' };
 export type DungeonStatusEvent = DungeonEvent & { kind: 'status' };
 /** Événement d'un objet pendant le combat : baie donnée, ou soin d'un objet tenu (Restes). */
 export type DungeonItemEvent = DungeonEvent & { kind: 'item' | 'held' };
+/** Changement de forme en combat (Morphéo, Ceriflor, Darumacho, Meloetta). */
+export type DungeonFormEvent = DungeonEvent & { kind: 'form' };
 
 /**
  * Événements visibles à l'instant affiché `displayMs` : projectiles en vol (partis, pas encore
- * arrivés) et bulles récentes (dégâts, statuts, talents, baies et Restes), chacune pendant sa durée.
+ * arrivés) et bulles récentes (dégâts, statuts, talents, baies et Restes, changements de forme),
+ * chacune pendant sa durée.
  */
 export function shownEvents(events: readonly DungeonEvent[], displayMs: number) {
   const inFlight = events.filter(
@@ -58,7 +61,11 @@ export function shownEvents(events: readonly DungeonEvent[], displayMs: number) 
       e.atMs <= displayMs &&
       e.atMs > displayMs - ABILITY_POPUP_MS,
   );
-  return { inFlight, popups, statusPopups, abilityPopups, itemPopups };
+  const formPopups = events.filter(
+    (e): e is DungeonFormEvent =>
+      e.kind === 'form' && e.atMs <= displayMs && e.atMs > displayMs - ABILITY_POPUP_MS,
+  );
+  return { inFlight, popups, statusPopups, abilityPopups, itemPopups, formPopups };
 }
 
 /**

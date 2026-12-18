@@ -145,7 +145,37 @@ describe('createGameContext', () => {
       'ile-nouvellune',
       'fleur-paradis',
       'route-1-unys',
+      'friche-des-reves',
+      'route-3-unys',
+      'grotte-des-sources',
+      'pont-sagiciel',
+      'foret-d-empoigne',
+      'entrepots-maillard',
+      'route-4-unys',
+      'quais-volucite',
       'desert-delassant',
+      'chateau-enfoui',
+      'route-5-unys',
+      'route-16-unys',
+      'route-6-unys',
+      'entrepot-frigo',
+      'cote-port-yoneuve',
+      'grotte-electrolithe',
+      'tour-celeste',
+      'mont-fore',
+      'route-8-unys',
+      'tour-dragospire',
+      'route-victoire-unys',
+      'route-10-unys',
+      'labo-keteleeria',
+      'grotte-parsemille',
+      'profondeurs-chateau-enfoui',
+      'foret-des-illusions',
+      'chateau-de-n',
+      'ile-liberte',
+      'sanctuaire-abondance',
+      'grotte-abyssale',
+      'labo-p2',
       'route-2-kalos',
       'tour-maitrise',
       'route-1-alola',
@@ -204,6 +234,26 @@ describe('createGameContext', () => {
       'shaymin-celeste',
       'motisma',
       'plaques-arceus',
+      'cobalion',
+      'terrakion',
+      'virizion',
+      'boreas',
+      'fulguris',
+      'demeteros',
+      'zekrom',
+      'reshiram',
+      'kyurem',
+      'victini',
+      'keldeo',
+      'meloetta',
+      'genesect',
+      'boreas-totemique',
+      'fulguris-totemique',
+      'demeteros-totemique',
+      'kyurem-noir',
+      'kyurem-blanc',
+      'keldeo-decide',
+      'genesect-modules',
       'artikodin-galar',
       'electhor-galar',
       'sulfura-galar',
@@ -238,10 +288,10 @@ describe('createGameContext', () => {
 });
 
 describe('playableContent', () => {
-  it('ne garde que Kanto, Johto, Hoenn et Sinnoh avec le seed (autres régions désactivées)', () => {
+  it('ne garde que Kanto, Johto, Hoenn, Sinnoh et Unys avec le seed (autres régions désactivées)', () => {
     const { content } = testContext();
     const playable = playableContent(content);
-    const open = ['kanto', 'johto', 'hoenn', 'sinnoh'];
+    const open = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unys'];
     expect(playable.regions.map((r) => r.id)).toEqual(open);
     expect(playable.zones.every((z) => open.includes(z.regionId))).toBe(true);
     expect(playable.zones.length).toBeGreaterThan(0);

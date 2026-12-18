@@ -98,6 +98,15 @@ describe('seedContent', () => {
     expect(sinnoh.speciesIds.filter((id) => !obtainable.has(id))).toEqual([]);
   });
 
+  it('rend obtenables les 156 espèces d’Unys', () => {
+    const obtainable = obtainableSpecies();
+    const unys = seedContent.regions.find((r) => r.id === 'unys')!;
+    expect(unys.speciesIds).toHaveLength(156);
+    expect(unys.starterSpeciesIds).toEqual([495, 498, 501]);
+    expect(unys.enabled).toBe(true);
+    expect(unys.speciesIds.filter((id) => !obtainable.has(id))).toEqual([]);
+  });
+
   it('ne compte que les badges de la région demandée', () => {
     const issues = contentIssues({
       ...seedContent,
@@ -138,7 +147,7 @@ describe('seedContent', () => {
     bad.zones.find((z) => z.id === 'dojo-karate')!.unlock = {
       type: 'allOf',
       conditions: [
-        { type: 'badgeCount', count: 40 },
+        { type: 'badgeCount', count: 60 },
         { type: 'trainerDefeated', trainerId: 'personne' },
       ],
     };
@@ -146,7 +155,7 @@ describe('seedContent', () => {
       .filter((i) => i.severity === 'error')
       .map((i) => `${i.entityId}: ${i.message}`);
     expect(messages).toEqual([
-      'dojo-karate: Condition de déblocage : 40 badge(s) requis, 38 existent',
+      'dojo-karate: Condition de déblocage : 60 badge(s) requis, 45 existent',
       'dojo-karate: Condition de déblocage : dresseur « personne » inconnu',
     ]);
     const single = {
@@ -211,7 +220,7 @@ describe('cohérence du contenu', () => {
     tom.rules.requiredTypes = [{ type: 'fire', count: 1 }];
     tom.rules.forbiddenTypes = ['fire'];
     bad.trainers[1]!.unlock = { type: 'trainerDefeated', trainerId: 'personne' };
-    bad.trainers[2]!.unlock = { type: 'badgeCount', count: 40 };
+    bad.trainers[2]!.unlock = { type: 'badgeCount', count: 60 };
     const messages = contentIssues(bad)
       .filter((i) => i.severity === 'error' && i.entity === 'trainer')
       .map((i) => `${i.entityId}: ${i.message}`);
@@ -220,7 +229,7 @@ describe('cohérence du contenu', () => {
       'gamin-tom: Nature « grincheuse » inconnue',
       'gamin-tom: Un type est à la fois imposé et interdit',
       'fillette-lise: Condition de déblocage : dresseur « personne » inconnu',
-      'scout-rick: Condition de déblocage : 40 badge(s) requis, 38 existent',
+      'scout-rick: Condition de déblocage : 60 badge(s) requis, 45 existent',
     ]);
     expect(
       gameContentSchema.safeParse({ ...seedContent, trainers: [{ ...tom, team: [] }] }).success,
@@ -251,6 +260,7 @@ describe('cohérence du contenu', () => {
       'Table de butin « Butin de fouilles (Kanto) »',
       'Table de butin « Butin de fouilles (Hoenn) »',
       'Table de butin « Butin de fouilles (Sinnoh) »',
+      'Table de butin « Butin de fouilles (Unys) »',
       'Table de butin « Butin des berges »',
       'Article de boutique « poke-ball »',
       'Article de boutique « poke-ball-x10 »',
@@ -521,6 +531,9 @@ describe('cohérence du contenu', () => {
       'Quête « Le maître de l’espace »',
       'Quête « Le banni du monde »',
       'Quête « Le Pokémon Alpha »',
+      'Quête « Le héros de l’idéal »',
+      'Quête « Le héros de la vérité »',
+      'Quête « Le dragon vide »',
       'Lot de coffre « gold-gold-bottle-cap »',
     ]);
   });
@@ -562,7 +575,7 @@ describe('Pokémon évolués en expédition', () => {
 
   it('suivent les règles dans chaque région écrite à la main', () => {
     expect(handMade.map((r) => r.id)).toEqual(
-      expect.arrayContaining(['kanto', 'johto', 'hoenn', 'sinnoh']),
+      expect.arrayContaining(['kanto', 'johto', 'hoenn', 'sinnoh', 'unys']),
     );
     for (const region of handMade) {
       expect(expeditionRuleIssues(region.id, zonesOf(region.id)), region.id).toEqual([]);

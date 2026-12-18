@@ -20,14 +20,19 @@ import { PokemonSprite, TypeBadge } from '../../components/ui';
 import { usePokedex, usePokedexForms } from '../../lib/queries';
 import {
   abilityLabel,
-  evolutionMethodText,
+  evolutionOptionText,
   formatCoins,
   formatPercent,
   itemName,
   STAT_LABELS,
   typeLabel,
 } from '../../lib/labels';
-import { heldFormLabel, levelRange, pokemonSources } from '../pokedex/pokemonSources';
+import {
+  battleFormText,
+  heldFormLabel,
+  levelRange,
+  pokemonSources,
+} from '../pokedex/pokemonSources';
 import { WikiBreadcrumb } from './WikiBreadcrumb';
 import { searchKey, wikiAbilityLink, wikiEntries, wikiLink, wikiPokemonLink } from './wiki';
 import type { WikiEntry } from './wiki';
@@ -653,11 +658,11 @@ const GROWTH_LABELS: Record<string, string> = {
 
 /**
  * Façons d'obtenir le Pokémon : zones d'expédition, quêtes, fossiles, invocations, casino, œufs,
- * évolution, Méga.
+ * évolution, Méga, forme prise en combat.
  */
 function Locations({ ctx, entry }: { ctx: GameContext; entry: WikiEntry }) {
   const { speciesId, formId } = entry;
-  const { zones, specials, quests, fossils, summons, casino, heldOf, parent, fromEgg } =
+  const { zones, specials, quests, fossils, summons, casino, heldOf, battleForm, parent, fromEgg } =
     pokemonSources(ctx, speciesId, formId);
 
   const lines: ReactNode[] = [];
@@ -733,6 +738,9 @@ function Locations({ ctx, entry }: { ctx: GameContext; entry: WikiEntry }) {
         {heldOf.itemIds.map((id) => itemName(ctx, id)).join(' ou ')}.
       </p>,
     );
+  }
+  if (battleForm) {
+    lines.push(<p key="battle-form">{battleFormText(ctx, speciesId, battleForm)}</p>);
   }
   if (parent) {
     lines.push(
@@ -847,11 +855,7 @@ function EvolutionNode({
           {options.map((o) => (
             <div key={`${o.toSpeciesId}:${o.toFormId}`} className="flex items-center gap-2">
               <span className="flex w-24 shrink-0 flex-col items-center text-center text-[11px] leading-tight text-slate-500">
-                <span>
-                  {o.methods.length === 0
-                    ? 'Impossible pour l’instant'
-                    : o.methods.map((m) => evolutionMethodText(ctx, m) || '?').join(' ou ')}
-                </span>
+                <span>{evolutionOptionText(ctx, speciesId, o)}</span>
                 <span className="text-base text-slate-300 dark:text-slate-600">→</span>
               </span>
               <EvolutionNode

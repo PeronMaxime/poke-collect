@@ -5,8 +5,18 @@ import type { FavoritePokemonDto } from './profile';
  * Classements des dresseurs.
  */
 
-/** Classements entre joueurs : espèces capturées, argent, badges, espèces chromatiques. */
-export const leaderboardKindSchema = z.enum(['species', 'money', 'badges', 'shiny']);
+/**
+ * Classements entre joueurs : espèces capturées, argent, badges, espèces chromatiques, renommées de
+ * champion et de dresseur (arènes ; seuls les joueurs qui ont combattu y figurent).
+ */
+export const leaderboardKindSchema = z.enum([
+  'species',
+  'money',
+  'badges',
+  'shiny',
+  'championRenown',
+  'trainerRenown',
+]);
 
 export type LeaderboardKind = z.infer<typeof leaderboardKindSchema>;
 

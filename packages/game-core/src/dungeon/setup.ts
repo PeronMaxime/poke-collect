@@ -6,7 +6,8 @@ import { withHeldItem } from '../held-items';
 import { computeStats } from '../pokemon';
 import type { PokemonInstance } from '../pokemon';
 import { imposedWeather, weatherOrClear } from '../abilities';
-import type { AbilityActivity } from '../abilities';
+import type { AbilityActivity, AbilityHolder } from '../abilities';
+import { withBattleForms } from './forms';
 import { bestCategory, effectiveDungeonMove } from './moves';
 import type { DungeonMove } from './moves';
 import { fighter, withAbilities } from './traits';
@@ -46,11 +47,15 @@ export function enemyFighters(
     const instance = dungeonOpponentInstance(member, defaultIv);
     const last = i === members.length - 1;
     return [
-      fighter(
-        species,
+      withBattleForms(
+        ctx,
+        fighter(
+          species,
+          instance,
+          { type: null, category: bestCategory(computeStats(species, instance)) },
+          last ? lastHpMultiplier : 1,
+        ),
         instance,
-        { type: null, category: bestCategory(computeStats(species, instance)) },
-        last ? lastHpMultiplier : 1,
       ),
     ];
   });
@@ -82,6 +87,21 @@ export interface CombatArena {
   timeLimitMs: number;
   /** Météo du lieu (donjon, zone du dresseur) ; absente = temps clair. */
   weather?: Weather | null;
+  /**
+   * Talents des adversaires, dans l'ordre de `enemies` : ceux de vrais Pokémon (arène d'un
+   * joueur), appliqués quel que soit `balance.combat.enemyAbilities`. Absent = premier talent de
+   * leur espèce, si l'équilibrage l'active.
+   */
+  enemyHolders?: readonly AbilityHolder[];
+}
+
+/** Adversaires dont le talent joue (voir `CombatArena.enemyHolders`) ; null = aucun. */
+function activeEnemyHolders(
+  ctx: GameContext,
+  arena: Pick<CombatArena, 'enemies' | 'enemyHolders'>,
+): readonly AbilityHolder[] | null {
+  if (arena.enemyHolders) return arena.enemyHolders;
+  return ctx.balance.combat.enemyAbilities ? enemyAbilityHolders(ctx, arena.enemies) : null;
 }
 
 /**
@@ -95,11 +115,10 @@ export function combatWeather(
   hour: number | null = null,
 ): Weather | null {
   const { activity } = arena;
+  const holders = activeEnemyHolders(ctx, arena);
   return weatherOrClear(
     imposedWeather(ctx, { activity, team, hour }) ??
-      (ctx.balance.combat.enemyAbilities
-        ? imposedWeather(ctx, { activity, team: enemyAbilityHolders(ctx, arena.enemies), hour })
-        : null) ??
+      (holders ? imposedWeather(ctx, { activity, team: holders, hour }) : null) ??
       arena.weather,
   );
 }
@@ -141,6 +160,24 @@ export function buildDungeonSetup(
   );
 }
 
+/**
+ * Combattants d'une équipe de joueur, avant leurs talents : statistiques, attaque choisie, objet
+ * tenu. Sert aussi aux adversaires d'une arène, qui sont les Pokémon d'un autre joueur.
+ */
+export function playerFighters(
+  ctx: GameContext,
+  team: readonly (PokemonInstance & { move: DungeonMove | null })[],
+): DungeonFighter[] {
+  return team.map((m) => {
+    const species = ctx.species(m.speciesId, m.formId)!;
+    return withHeldItem(
+      ctx,
+      withBattleForms(ctx, fighter(species, m, effectiveDungeonMove(species, m, m.move)), m),
+      m.heldItem,
+    );
+  });
+}
+
 /** Mise en place d'un combat : équipe (avec ses attaques), adversaires et réglages figés. */
 export function buildCombatSetup(
   ctx: GameContext,
@@ -151,17 +188,11 @@ export function buildCombatSetup(
 ): DungeonSetup {
   const { attacks, ...rest } = ctx.balance.combat;
   const typesOf = (list: readonly DungeonFighter[]) => [...new Set(list.flatMap((f) => f.types))];
-  const baseTeam = team.map((m) => {
-    const species = ctx.species(m.speciesId, m.formId)!;
-    return withHeldItem(
-      ctx,
-      fighter(species, m, effectiveDungeonMove(species, m, m.move)),
-      m.heldItem,
-    );
-  });
+  const baseTeam = playerFighters(ctx, team);
   const baseEnemies = [...arena.enemies];
-  // Adversaires : premier talent de leur espèce (ou forme), si l'équilibrage l'active.
-  const enemyHolders = enemyAbilityHolders(ctx, baseEnemies);
+  // Adversaires : leurs propres talents (arène), sinon le premier de leur espèce (ou forme) si
+  // l'équilibrage l'active.
+  const enemyHolders = activeEnemyHolders(ctx, arena);
   const weather = combatWeather(ctx, arena, team, hour);
   const env = { activity: arena.activity, hour, weather, weatherResolved: true } as const;
   const teamFighters = withAbilities(
@@ -169,7 +200,7 @@ export function buildCombatSetup(
     { ...env, team, opponentTypes: typesOf(baseEnemies) },
     baseTeam,
   );
-  const enemies = rest.enemyAbilities
+  const enemies = enemyHolders
     ? withAbilities(
         ctx,
         { ...env, team: enemyHolders, opponentTypes: typesOf(baseTeam) },

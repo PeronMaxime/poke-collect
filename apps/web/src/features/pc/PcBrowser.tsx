@@ -14,7 +14,7 @@ import { readStoredText, writeStoredText } from '../../lib/storage';
 
 /**
  * Parcours du PC (onglets de région, recherche, tri, filtres) et cartes de sa grille : partagés par
- * le PC et la page « Équipe Pkmn ».
+ * le PC et sa fenêtre « Équipes Pkmn ».
  */
 
 type Sort = 'recent' | 'level' | 'power' | 'dex' | 'tag';
@@ -48,6 +48,7 @@ const ACTIVITY_LABELS: Record<PokemonActivity, string> = {
   dungeon: 'Donjon',
   assistant: 'Assistant',
   underground: 'Souterrains',
+  arena: 'Arène',
 };
 
 /** Un Pokémon du PC avec ce que les filtres et tris en calculent (espèce, PE, talent, évolution). */

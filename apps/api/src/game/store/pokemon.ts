@@ -1,5 +1,7 @@
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import {
+  arenaBattles,
+  arenas,
   assistants,
   candies,
   daycareSlots,
@@ -152,42 +154,55 @@ export async function pokemonActivities(
   db: Db,
   ownerId: string,
 ): Promise<Map<string, PokemonActivity>> {
-  const [running, battles, legendary, pensions, runs, helpers, digs] = await Promise.all([
-    db
-      .select({ team: expeditions.team })
-      .from(expeditions)
-      .where(and(eq(expeditions.ownerId, ownerId), isNull(expeditions.claimedAt))),
-    db
-      .select({ team: trainerRuns.team })
-      .from(trainerRuns)
-      .where(and(eq(trainerRuns.ownerId, ownerId), isNull(trainerRuns.claimedAt))),
-    db
-      .select({ team: legendaryBattles.team })
-      .from(legendaryBattles)
-      .where(and(eq(legendaryBattles.ownerId, ownerId), isNull(legendaryBattles.claimedAt))),
-    db
-      .select({ a: daycareSlots.parentAId, b: daycareSlots.parentBId })
-      .from(daycareSlots)
-      .where(eq(daycareSlots.ownerId, ownerId)),
-    db
-      .select({ team: dungeonRuns.team })
-      .from(dungeonRuns)
-      .where(and(eq(dungeonRuns.ownerId, ownerId), isNull(dungeonRuns.claimedAt))),
-    db.select({ id: assistants.pokemonId }).from(assistants).where(eq(assistants.ownerId, ownerId)),
-    db
-      .select({ team: undergroundDigs.team })
-      .from(undergroundDigs)
-      .where(and(eq(undergroundDigs.ownerId, ownerId), isNull(undergroundDigs.claimedAt))),
-  ]);
+  const [running, battles, legendary, pensions, runs, helpers, digs, arena, challenges] =
+    await Promise.all([
+      db
+        .select({ team: expeditions.team })
+        .from(expeditions)
+        .where(and(eq(expeditions.ownerId, ownerId), isNull(expeditions.claimedAt))),
+      db
+        .select({ team: trainerRuns.team })
+        .from(trainerRuns)
+        .where(and(eq(trainerRuns.ownerId, ownerId), isNull(trainerRuns.claimedAt))),
+      db
+        .select({ team: legendaryBattles.team })
+        .from(legendaryBattles)
+        .where(and(eq(legendaryBattles.ownerId, ownerId), isNull(legendaryBattles.claimedAt))),
+      db
+        .select({ a: daycareSlots.parentAId, b: daycareSlots.parentBId })
+        .from(daycareSlots)
+        .where(eq(daycareSlots.ownerId, ownerId)),
+      db
+        .select({ team: dungeonRuns.team })
+        .from(dungeonRuns)
+        .where(and(eq(dungeonRuns.ownerId, ownerId), isNull(dungeonRuns.claimedAt))),
+      db
+        .select({ id: assistants.pokemonId })
+        .from(assistants)
+        .where(eq(assistants.ownerId, ownerId)),
+      db
+        .select({ team: undergroundDigs.team })
+        .from(undergroundDigs)
+        .where(and(eq(undergroundDigs.ownerId, ownerId), isNull(undergroundDigs.claimedAt))),
+      db.select({ team: arenas.team }).from(arenas).where(eq(arenas.ownerId, ownerId)),
+      // Ses combats dans l'arène d'un autre occupent son équipe comme un combat de dresseur.
+      db
+        .select({ team: arenaBattles.team })
+        .from(arenaBattles)
+        .where(and(eq(arenaBattles.ownerId, ownerId), isNull(arenaBattles.claimedAt))),
+    ]);
   const activities = new Map<string, PokemonActivity>();
   for (const r of running) for (const id of r.team) activities.set(id, 'expedition');
-  for (const b of [...battles, ...legendary]) for (const id of b.team) activities.set(id, 'battle');
+  for (const b of [...battles, ...legendary, ...challenges]) {
+    for (const id of b.team) activities.set(id, 'battle');
+  }
   for (const r of runs) for (const id of r.team) activities.set(id, 'dungeon');
   for (const p of pensions) {
     for (const id of [p.a, p.b]) if (id) activities.set(id, 'daycare');
   }
   for (const h of helpers) activities.set(h.id, 'assistant');
   for (const d of digs) for (const id of d.team) activities.set(id, 'underground');
+  for (const a of arena) for (const id of a.team) activities.set(id, 'arena');
   return activities;
 }
 

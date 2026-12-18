@@ -7,7 +7,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { TwoFactorCodeForm } from '@web/components/TwoFactorCodeForm';
-import { authErrorMessage } from '@web/lib/labels/errors';
+import { authErrorMessage } from '@web/lib/labels/authErrors';
 import { authClient } from '../lib/auth-client';
 import { SignOutButton } from '../components/SignOutButton';
 import { TotpQrCode } from '../components/TotpQrCode';

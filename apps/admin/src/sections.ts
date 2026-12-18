@@ -154,6 +154,12 @@ export const SECTION_GROUPS: AdminSectionGroup[] = [
           'Prix du jeton, jetons offerts, mises, gains de la machine à sous (taux de retour) et lots.',
       },
       {
+        path: '/arenas',
+        label: 'Arènes',
+        description:
+          'Arènes des joueurs : taille des équipes, renommées, Points Combat, délais entre deux combats.',
+      },
+      {
         path: '/underground',
         label: 'Souterrains',
         description:

@@ -35,7 +35,7 @@ export const usePokemon = () =>
 export const useTags = () =>
   useQuery({ queryKey: keys.tags, queryFn: () => api<PokemonTagDto[]>('/api/tags') });
 
-/** Équipes enregistrées du joueur (page « Équipe Pkmn »), dans leur ordre de création. */
+/** Équipes enregistrées du joueur (fenêtre « Équipes Pkmn » du PC), dans leur ordre de création. */
 export const useTeams = () =>
   useQuery({ queryKey: keys.teams, queryFn: () => api<PokemonTeamDto[]>('/api/teams') });
 

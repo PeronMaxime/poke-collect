@@ -1,6 +1,7 @@
 import type { Db } from '@poke/db';
 import type { ContentCache } from '../content-cache';
 import { settleFinishedBattle } from './battles';
+import { settleFinishedArenaBattle } from './arenas';
 import { settleClosedPlaces } from './closed-places';
 import { settleFinishedDungeonRun } from './dungeons';
 import { settleFinishedLegendaryBattle } from './legendary';
@@ -78,7 +79,8 @@ export class PlayerSettler {
       const dungeon = await settleFinishedDungeonRun(db, content, userId, now);
       const battle = await settleFinishedBattle(db, content, userId, now);
       const legendary = await settleFinishedLegendaryBattle(db, content, userId, now);
-      busy = dungeon || battle || legendary;
+      const arena = await settleFinishedArenaBattle(db, content, userId, now);
+      busy = dungeon || battle || legendary || arena;
       await settleClosedPlaces(db, content, userId, now);
     }
     await settleExpeditionBalls(db, content, userId, now);

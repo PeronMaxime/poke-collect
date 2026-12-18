@@ -135,6 +135,11 @@
 
 html {
   color-scheme: light;
+  /*
+   * Pas de ligatures : celle de « fi » dans Pixelify Sans tient dans la largeur d'un f, sans le
+   * point du i, et se lit comme un A aux petites tailles (« Filtre » → « Altre »).
+   */
+  font-variant-ligatures: none;
   /* Police pixel un peu plus grande sur ordinateur, pour rester lisible. */
   @media (min-width: 48rem) {
     font-size: 17px;

@@ -208,7 +208,7 @@ Postgres (en CI).
 ## 6. Rattrapage du temps écoulé
 
 `PlayerSettler` (`apps/api/src/game/settle.ts`) est appelé avant chaque requête de jeu
-(`requireUser`). Il rattrape ce qui s'est terminé pendant l'absence du joueur : combat ou donjon
+(`requireUser`). Il rattrape ce qui s'est terminé pendant l'absence du joueur : combat (de dresseur ou d'arène) ou donjon
 fini, places de pension ou du Laboratoire fermées, Balls des expéditions en cours. Il ne touche pas la
 base tant qu'il n'y a rien à faire : la prochaine échéance de chaque joueur est gardée en mémoire.
 

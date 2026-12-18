@@ -119,7 +119,8 @@ function FirstSteps({ maxDuration }: { maxDuration: string }) {
           Champions d’arène donnent des badges qui ouvrent de nouvelles zones.
         </p>
         <p className="text-slate-500">
-          Un Pokémon K.O. ne peut plus partir : soigne-le au <Go href="#center">Centre Pokémon</Go>.
+          Un Pokémon K.O. ne peut plus partir : soigne-le au <Go href="#center">Centre Pokémon</Go>:
+          tant que tu n’as aucun badge, ses soins ne durent que quelques minutes.
         </p>
       </Step>
 
@@ -178,8 +179,8 @@ function NextSteps() {
             jetons contre des lots, dont un Porygon.
           </li>
           <li>
-            <Go href="#teams">Équipe Pkmn</Go> : enregistre tes équipes pour les relancer en un
-            clic.
+            <Go href="#pc">PC</Go>, bouton « Équipes Pkmn » : enregistre tes équipes pour les
+            relancer en un clic.
           </li>
         </ul>
         <p className="mt-2 font-medium">

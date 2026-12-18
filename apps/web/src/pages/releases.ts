@@ -15,6 +15,79 @@ export interface Release {
 /** Les entrées, de la plus récente à la plus ancienne. */
 export const RELEASES: Release[] = [
   {
+    date: '18 décembre 2026',
+    title: 'La région d’Unys',
+    changes: [
+      {
+        section: 'Unys',
+        items: [
+          'Une nouvelle région s’ouvre quand tu as capturé 75 % du Pokédex de Sinnoh : Unys et ses 156 Pokémon, avec Vipélierre, Gruikui ou Moustillon pour commencer. Comme ailleurs, seuls les Pokémon d’Unys y partent en expédition et y combattent.',
+          '32 zones d’expédition, des Routes 1 et 2 jusqu’à la Route 10, dont des zones spéciales avec leurs Pokémon (les starters au Labo de Keteleeria, Coupenotte, Pyronille et Solochi) et quatre zones de quêtes. Bargantua Bleu et Blanc, Viskuse Femelle et les quatre saisons de Vivaldaim s’y rencontrent aussi.',
+          'Huit Champions d’arène, de Rachid, Armando et Noa à Watson, à affronter à effectif égal, puis le Conseil 4 et Goyah. Après la Ligue, N t’attend dans son château.',
+          'Treize quêtes de légendaires et de fabuleux après la Ligue : les trois mousquetaires et Keldeo, Zekrom, Reshiram et Kyurem, Démétéros, Victini, Meloetta et Genesect. Boréas et Fulguris s’enfuient à travers la région.',
+          'Sept quêtes de formes : les Formes Totémiques de Boréas, Fulguris et Démétéros, Kyurem Noir et Kyurem Blanc, Keldeo Décidé et les quatre Modules de Genesect. Comme pour Motisma et Arceus, la quête de Genesect ouvre une nouvelle zone des souterrains, l’Atelier Plasma, au palier 3 (après 10 h de fouille) : les quatre Modules s’y trouvent, à la place des objets du Cœur de la Terre.',
+          'Deux nouveaux fossiles : le Fossile Plaque (Carapagos) et le Fossile Plume (Arkéapti), à déterrer au Désert Délassant et, une fois Unys débloquée, dans les souterrains (Profondeurs et Cavernes Oubliées).',
+          'Huit nouveaux donjons de Méga-Évolution : Méga-Roitiflam, Méga-Minotaupe, Méga-Nanméouïe, Méga-Brutapode, Méga-Baggaïd, Méga-Ohmassacre, Méga-Lugulabre et Méga-Golemastoc.',
+        ],
+      },
+      {
+        section: 'Arènes',
+        items: [
+          'Nouvel onglet « Arènes » dans l’Aventure, ouvert avec Unys : deviens Champion de ta propre arène. Choisis jusqu’à 6 Pokémon, leur ordre et leurs attaques, puis ouvre-la aux défis. Tant qu’ils la défendent, ces Pokémon sont réservés.',
+          'Défie les arènes des autres dresseurs : c’est l’ordinateur qui joue leur équipe, et elle reste secrète jusqu’au combat. Ton équipe gagne de l’XP et, comme contre un dresseur, tes Pokémon K.O. attendent leurs soins au Centre Pokémon. Une même arène se défie une fois par jour, avec une pause de 30 minutes entre deux combats d’arène.',
+          'Deux renommées, chacune avec son classement : la renommée de dresseur se gagne en battant une arène et se perd en y échouant ; la renommée de champion se gagne quand ton arène repousse un challenger et se perd quand elle tombe. Plus l’adversaire est réputé, plus l’enjeu est grand.',
+          'Battre une arène rapporte aussi des Points Combat, d’autant plus que son champion est réputé. Ils se dépensent dans le nouvel onglet « Combat » de la Boutique : Aromates, Pilule et Patch Talent, Capsule d’Argent et objets tenus (sauf les Plaques).',
+          'Restes, Bandeau Muscle, Lunettes Sages, Vive Griffe, Lentilscope et Ceinture Pro, dont l’effet ne se limite pas à un type, deviennent des objets épiques.',
+          'Un journal te raconte les combats livrés dans ton arène : déplie une ligne pour voir l’équipe du challenger et les Pokémon mis K.O. de chaque côté. Une notification peut aussi te prévenir (Réglages).',
+        ],
+      },
+      {
+        section: 'Rencontres spéciales',
+        items: [
+          'Deux nouvelles casquettes de Pikachu à trouver : la Casquette de Sinnoh et la Casquette d’Unys, dès les premières routes de leur région, si ton équipe compte le bon compagnon.',
+        ],
+      },
+      {
+        section: 'Casino',
+        items: [
+          'Zorua rejoint les lots du casino quand Unys est débloquée, au même prix que Porygon. Ni Zorua ni Zoroark ne se rencontrent en expédition : pour avoir Zoroark, fais évoluer ton Zorua.',
+        ],
+      },
+      {
+        section: 'Bâtiments',
+        items: [
+          'Unys agrandit ta base comme les régions d’avant : un emplacement d’expédition et un Centre Pokémon de plus dès que la région s’ouvre, une pension de plus à ton 2e badge d’Unys et 2 places de restauration de fossiles au Laboratoire à ton 4e.',
+          'Au Centre Pokémon, les soins ne durent que 2 minutes tant que tu n’as gagné aucun badge : un premier combat perdu avec ton seul Pokémon ne te bloque plus une demi-heure.',
+        ],
+      },
+      {
+        section: 'Interface',
+        items: [
+          'En haut de l’écran, tes Points Combat s’affichent à côté de ton argent dès que les Arènes sont ouvertes. Un clic sur ton nom ouvre ta fiche de dresseur, sur ton argent la Boutique, et sur tes Points Combat son onglet « Combat ». Sur téléphone, la barre du haut ne montre plus que l’onglet et ton nom : tes soldes restent visibles à la Boutique.',
+          'Au Musée, les objets de chaque page sont rangés par ordre alphabétique, et seule la vitrine s’affiche : la salle et ses piédestaux se retirent pour l’instant.',
+          'L’onglet « Équipe Pkmn » quitte le menu : tes équipes enregistrées se composent désormais depuis le PC, avec le bouton « Équipes Pkmn » à côté de « Gérer les étiquettes ». Tes équipes sont toujours là, et toujours proposées d’un clic au départ d’une expédition, d’un combat ou d’un donjon.',
+          'Les « fi » et « fl » du texte ne se confondent plus avec un A aux petites tailles : « Filtre » ne se lit plus « Altre ».',
+        ],
+      },
+      {
+        section: 'Formes et évolutions',
+        items: [
+          'Cheniti évolue selon son sexe : une femelle devient une Cheniselle de la même cape, un mâle devient toujours Papilord. De même, seule une femelle Apitrini devient Apireine. L’arbre d’évolution du Pokédex indique le sexe exigé.',
+          'Viskuse et Moyade ont la forme de leur sexe : rose pour une femelle, bleue pour un mâle, à la capture comme à l’éclosion. Un Viskuse évolue en Moyade de son sexe, quelle que soit sa couleur.',
+          'Tritosor, Haydaim et Moyade ne se rencontrent plus en expédition : fais évoluer Sancoki, Vivaldaim et Viskuse. Paragruel quitte la collection des formes de Bargantua.',
+          'Les collections du Pokédex sont triées dans chaque région : d’abord les formes des Pokémon ordinaires, puis les formes de combat, les formes des légendaires et fabuleux (Primo-Résurgences comprises), les Méga-Évolutions et enfin les formes Gigamax.',
+        ],
+      },
+      {
+        section: 'Formes de combat',
+        items: [
+          'Certains Pokémon changent de forme en plein combat (dresseurs, donjons, légendaires, arènes), avec les types et les statistiques de cette forme : Morphéo selon la météo (Solaire au soleil, Eau de Pluie sous la pluie, Blizzard sous la grêle), Ceriflor au soleil, Darumacho avec le talent Mode Transe sous la moitié de ses PV (il redevient normal soigné au-dessus), et Meloetta, qui a une chance sur 4 de passer de la forme Chant à la forme Danse (et inversement) à chacune de ses attaques : une attaque Psy devient alors Combat.',
+          'Une forme prise au moins une fois en combat par l’un de tes Pokémon compte pour sa collection de formes de combat. Les adversaires changent de forme eux aussi, sans compter pour toi. La fiche du Pokédex et le Wiki disent comment prendre chaque forme.',
+        ],
+      },
+    ],
+  },
+  {
     date: '11 décembre 2026',
     title: 'Le casino, et des chromatiques mieux mis en valeur et mieux protégés',
     changes: [

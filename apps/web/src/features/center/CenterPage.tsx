@@ -2,7 +2,12 @@
  * Onglet du Centre Pokémon : places de soins et Pokémon K.O. qui attendent, mis en soins un par
  * un ou d'un coup.
  */
-import { ASSISTANT_POST_PLACES, assistantSlotCount } from '@poke/game-core';
+import {
+  ASSISTANT_POST_PLACES,
+  assistantSlotCount,
+  baseHealMinutes,
+  earnedBadges,
+} from '@poke/game-core';
 import type { GameContext } from '@poke/game-core';
 import type { PokemonDto } from '@poke/shared';
 import { PokemonSprite, ShinyStar, useNow } from '../../components/ui';
@@ -40,6 +45,8 @@ export function CenterPage({ ctx }: { ctx: GameContext }) {
   ]);
   const waiting = [...knockedOut].sort((a, b) => b.level - a.level);
   const centers = assistantSlotCount('center', shown);
+  // Avant le premier badge, des soins courts : un débutant battu n'est pas bloqué.
+  const beginner = earnedBadges(ctx, progress).length === 0;
 
   return (
     <div className="space-y-5">
@@ -52,8 +59,9 @@ export function CenterPage({ ctx }: { ctx: GameContext }) {
         intro={
           <>
             Les Pokémon mis K.O. en combat le restent jusqu’à ce que tu les confies au Centre :
-            leurs soins durent {formatDuration(ctx.balance.center.healMinutes)}, puis ils sont de
-            nouveau prêts. L’assistant d’un Centre agit sur les soins des Pokémon qu’on y dépose.
+            leurs soins durent {formatDuration(baseHealMinutes(ctx, progress))}
+            {beginner && ' tant que tu n’as aucun badge'}, puis ils sont de nouveau prêts.
+            L’assistant d’un Centre agit sur les soins des Pokémon qu’on y dépose.
           </>
         }
         className="space-y-5"

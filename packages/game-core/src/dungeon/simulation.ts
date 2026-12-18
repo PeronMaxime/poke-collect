@@ -16,6 +16,9 @@ import type { DungeonCommand, DungeonSetup } from './types';
  *  4. l'**attaque de l'adversaire** ;
  *  5. le **soin d'un objet tenu** (Restes) du Pokémon actif d'un camp, à son propre intervalle.
  *
+ * Après chaque changement de PV, Darumacho passe en Mode Transe ou en sort ; Meloetta peut changer
+ * de forme après chacune de ses attaques (`forms.ts`).
+ *
  * À instant égal, la commande passe d'abord, les attaques avant le tic, et le soin en dernier. Chaque camp attaque à sa cadence
  * (`attackIntervalMs`, selon sa Vitesse) ; le combat s'arrête à la victoire, à la défaite, à la
  * fuite ou au bout du temps imparti.
@@ -49,6 +52,7 @@ function applyCommand(c: Combat, command: DungeonCommand): void {
         itemId: command.itemId,
         amount: c.hp[c.active]! - before,
       });
+      c.hpForm('player');
     }
     return;
   }
@@ -86,6 +90,8 @@ function chipTick(c: Combat): void {
     if (lost > 0) c.lose(side, lost);
   }
   c.checkEnrage();
+  c.hpForm('enemy');
+  c.hpForm('player');
   if (c.enemyHp === 0 && c.down('enemy')) return;
   if (c.hp[c.active] === 0) c.down('player');
 }
@@ -271,6 +277,10 @@ function attackTurn(c: Combat, side: Side): void {
   const attackerKo = recoil > 0 && c.hpOf(side) === 0;
 
   c.checkEnrage();
+  // Formes de combat : Mode Transe des deux Pokémon (PV changés), puis chance de Meloetta.
+  c.hpForm(target);
+  c.hpForm(side);
+  c.attackForm(side);
   // Le défenseur tombe d'abord (un boss vaincu est une victoire), puis l'attaquant.
   if (ko && c.down(target)) return;
   if (attackerKo) c.down(side);
@@ -317,7 +327,9 @@ export function simulateDungeon(
       nextTick += chipTickMs;
       chipTick(combat);
     } else if (nextRegen === next && nextRegen < Math.min(nextAttack, nextTick)) {
-      combat.heldRegen(combat.nextPlayerRegen <= combat.nextEnemyRegen ? 'player' : 'enemy');
+      const side = combat.nextPlayerRegen <= combat.nextEnemyRegen ? 'player' : 'enemy';
+      combat.heldRegen(side);
+      combat.hpForm(side);
     } else {
       attackTurn(combat, combat.nextPlayer <= combat.nextEnemy ? 'player' : 'enemy');
     }

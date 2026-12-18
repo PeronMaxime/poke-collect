@@ -27,6 +27,7 @@ const TYPES: { key: keyof NotificationSettings; label: string }[] = [
   { key: 'expeditions', label: 'Expédition terminée' },
   { key: 'eggs', label: 'Œuf prêt à éclore' },
   { key: 'fossils', label: 'Fossile restauré au Laboratoire' },
+  { key: 'arenas', label: 'Combat livré dans ton arène' },
 ];
 
 const THEMES: { value: ThemePreference; label: string }[] = [

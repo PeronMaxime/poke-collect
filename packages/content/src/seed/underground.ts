@@ -3,6 +3,7 @@ import type { ItemInput, LootTable, UndergroundSettings } from '../schemas';
 import { otherHeldLoot, plateItems, typeItemsLoot } from './held-items';
 import { loot } from './loot';
 import { motismaAppliances } from './sinnoh-quests';
+import { genesectDrives } from './unys-quests';
 
 /**
  * Souterrains : trois paliers, traversés au fil de la fouille, chacun avec deux zones ouvertes à
@@ -12,12 +13,13 @@ import { motismaAppliances } from './sinnoh-quests';
  * type), les Cavernes Oubliées (les autres objets tenus, la Clé de Voûte) ou le Laboratoire de
  * Charon (quête des appareils de Motisma) ; palier 3 (après 10 h) : le Cœur de la Terre (objets
  * d'évolution à tenir des premières régions), la Faille Magmatique (ceux de Sinnoh) ou les Strates
- * Originelles (quête des Plaques d'Arceus, `sinnoh-quests.ts`). Artefacts (`artifacts.ts`) et fossiles n'ont pas de zone à eux : ils se
+ * Originelles (quête des Plaques d'Arceus, `sinnoh-quests.ts`) ou l'Atelier Plasma (quête des Modules
+ * de Genesect, `unys-quests.ts`). Artefacts (`artifacts.ts`) et fossiles n'ont pas de zone à eux : ils se
  * mêlent aux autres objets, d'autant plus profond qu'ils sont précieux ou rares (`MIXED`). D'autres
  * zones s'ajouteront aux paliers (ouvertes par leur région ou une quête, `unlock`). Même contenu
  * que les migrations des souterrains (0160, 0163 : zones et galerie unique, 0166 : objets tenus,
  * 0174 : Strates Originelles, 0175 : paliers, 0181 : Laboratoire de Charon, 0185 : Clé de Voûte,
- * 0187 : artefacts, 0189 : répartition des zones), à garder en phase.
+ * 0187 : artefacts, 0189 : répartition des zones, 0219 : Atelier Plasma), à garder en phase.
  */
 
 /** Pierres d'évolution de Kanto, dans les Galeries. */
@@ -95,7 +97,9 @@ const ODD_KEYSTONE_CHANCE = 0.01;
  * comme les sites de fouilles des expéditions). Palier 2 (24 coups au plus) : les artefacts de prix
  * moyen et les fossiles rares, à des chances moindres d'autant. Palier 3 (42 coups au plus) : les
  * artefacts les plus chers, d'autant plus rares qu'ils sont précieux. Les souterrains s'ouvrent
- * avec Sinnoh : les fossiles de Kanto, Hoenn et Sinnoh sont alors tous débloqués.
+ * avec Sinnoh : les fossiles de Kanto, Hoenn et Sinnoh sont alors tous débloqués. Ceux des régions
+ * suivantes (Unys : Plaque et Plume) sont des butins supplémentaires de leur zone, ouverts avec
+ * leur région, pour ne pas donner leurs Pokémon avant elle.
  */
 const MIXED: Record<string, [id: string, chance: number][]> = {
   galeries: [
@@ -183,10 +187,26 @@ export const undergroundLootTables: LootTable[] = [
     name: 'Souterrains — Faille Magmatique',
     entries: [...SINNOH_HELD_ITEMS.map((id) => loot(id, 0.006)), ...mixed('faille')],
   },
+  // Butins supplémentaires : les fossiles rares d'Unys, une fois Unys débloquée.
+  {
+    id: 'butin-souterrains-profondeurs-unys',
+    name: 'Souterrains — Profondeurs (Unys)',
+    entries: [loot('cover-fossil', 0.015)],
+  },
+  {
+    id: 'butin-souterrains-cavernes-unys',
+    name: 'Souterrains — Cavernes Oubliées (Unys)',
+    entries: [loot('plume-fossil', 0.015)],
+  },
   {
     id: 'butin-souterrains-strates',
     name: 'Souterrains — Strates Originelles',
     entries: plateItems.map((item) => loot(item.id, 0.01)),
+  },
+  {
+    id: 'butin-souterrains-atelier-plasma',
+    name: 'Souterrains — Atelier Plasma',
+    entries: genesectDrives.map((item) => loot(item.id, 0.02)),
   },
 ];
 
@@ -221,6 +241,13 @@ export const undergroundSettings: UndergroundSettings = {
       level: 2,
       minMinutes: 120,
       lootTableId: 'butin-souterrains-profondeurs',
+      extraLoot: [
+        {
+          id: 'profondeurs-unys',
+          lootTableId: 'butin-souterrains-profondeurs-unys',
+          unlock: { type: 'regionUnlocked', regionId: 'unys' },
+        },
+      ],
     },
     {
       id: 'cavernes-oubliees',
@@ -228,6 +255,13 @@ export const undergroundSettings: UndergroundSettings = {
       level: 2,
       minMinutes: 120,
       lootTableId: 'butin-souterrains-cavernes-oubliees',
+      extraLoot: [
+        {
+          id: 'cavernes-oubliees-unys',
+          lootTableId: 'butin-souterrains-cavernes-unys',
+          unlock: { type: 'regionUnlocked', regionId: 'unys' },
+        },
+      ],
     },
     {
       id: 'laboratoire-charon',
@@ -258,6 +292,14 @@ export const undergroundSettings: UndergroundSettings = {
       minMinutes: 600,
       lootTableId: 'butin-souterrains-strates',
       unlock: { type: 'questCompleted', questId: 'plaques-arceus' },
+    },
+    {
+      id: 'atelier-plasma',
+      name: 'Atelier Plasma',
+      level: 3,
+      minMinutes: 600,
+      lootTableId: 'butin-souterrains-atelier-plasma',
+      unlock: { type: 'questCompleted', questId: 'genesect-modules' },
     },
   ],
 };

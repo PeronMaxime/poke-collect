@@ -45,6 +45,7 @@ const SHEET_ACTIVITY_LABELS: Record<PokemonActivity, string> = {
   dungeon: 'En donjon',
   assistant: 'Assistant',
   underground: 'Dans les souterrains',
+  arena: 'Défend ton arène',
 };
 
 const STATUS_TONES = {

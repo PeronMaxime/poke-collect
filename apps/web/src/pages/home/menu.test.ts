@@ -7,6 +7,7 @@ import type { TabCounts } from './menu';
 const NONE: TabCounts = {
   finished: 0,
   battleActive: false,
+  arenaPending: false,
   dungeonActive: false,
   daycareReady: 0,
   koWaiting: 0,

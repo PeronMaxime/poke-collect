@@ -1,11 +1,18 @@
 /**
  * Page « Souterrains » : Pokémon envoyés, durées des fouilles et zones d'objets, rangées par palier
  * (`balance.underground`) ; un palier à plusieurs zones en fait choisir une au départ de chaque
- * fouille. Une seule galerie, sans réglage.
+ * fouille. Chaque zone peut avoir des butins supplémentaires à condition (fossiles d'une région,
+ * une fois la région débloquée). Une seule galerie, sans réglage.
  */
 import { useState } from 'react';
 import { undergroundSettingsSchema } from '@poke/content';
-import type { UndergroundSettings, UndergroundTier, UnlockCondition } from '@poke/content';
+import type {
+  LootTable,
+  UndergroundExtraLoot,
+  UndergroundSettings,
+  UndergroundTier,
+  UnlockCondition,
+} from '@poke/content';
 import { WithWorkingVersion } from '../../components/EntityPage';
 import { SettingsPage } from '../../components/SettingsPage';
 import {
@@ -264,31 +271,15 @@ function TierRow({
           />
         </Field>
         <Field label="Table de butin" error={at('lootTableId')}>
-          <select
-            className="input"
+          <TableSelect
             value={tier.lootTableId}
+            tables={tables}
             disabled={disabled}
-            onChange={(e) => update({ lootTableId: e.target.value })}
-          >
-            {!table && <option value={tier.lootTableId}>{tier.lootTableId} (inconnue)</option>}
-            {tables.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+            onChange={(lootTableId) => update({ lootTableId })}
+          />
         </Field>
       </div>
-      {table && (
-        <p className="flex flex-wrap items-center gap-1 text-xs text-slate-500">
-          {table.entries.map((e) => (
-            <span key={e.itemId} className="inline-flex items-center gap-0.5">
-              <ItemIcon ctx={working.ctx} id={e.itemId} size={20} />
-              {Math.round(e.chance * 1000) / 10} %
-            </span>
-          ))}
-        </p>
-      )}
+      {table && <TablePreview m={m} table={table} />}
       <div className="flex flex-wrap items-center gap-3">
         <Toggle
           checked={!!tier.unlock}
@@ -315,6 +306,132 @@ function TierRow({
           </button>
         )}
       </div>
+      <ExtraLootEditor m={m} tier={tier} index={index} />
     </li>
+  );
+}
+
+/** Choix d'une table de butin ; une table inconnue reste affichée telle quelle. */
+function TableSelect({
+  value,
+  tables,
+  disabled,
+  onChange,
+}: {
+  value: string;
+  tables: LootTable[];
+  disabled: boolean;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <select
+      className="input"
+      value={value}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      {!tables.some((t) => t.id === value) && <option value={value}>{value} (inconnue)</option>}
+      {tables.map((t) => (
+        <option key={t.id} value={t.id}>
+          {t.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** Objets d'une table et leur chance par coup de pioche. */
+function TablePreview({ m, table }: { m: UndergroundEditorModel; table: LootTable }) {
+  return (
+    <p className="flex flex-wrap items-center gap-1 text-xs text-slate-500">
+      {table.entries.map((e) => (
+        <span key={e.itemId} className="inline-flex items-center gap-0.5">
+          <ItemIcon ctx={m.working.ctx} id={e.itemId} size={20} />
+          {Math.round(e.chance * 1000) / 10} %
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/**
+ * Butins supplémentaires d'une zone : une table tirée en plus à chaque coup de pioche, pour les
+ * joueurs qui remplissent sa condition au départ de la fouille.
+ */
+function ExtraLootEditor({
+  m,
+  tier,
+  index,
+}: {
+  m: UndergroundEditorModel;
+  tier: UndergroundTier;
+  index: number;
+}) {
+  const { working, disabled, updateTier, errors } = m;
+  const extras = tier.extraLoot ?? [];
+  const tables = working.content.lootTables;
+  const setExtras = (list: UndergroundExtraLoot[]) =>
+    updateTier(index, { extraLoot: list.length > 0 ? list : undefined });
+  const patch = (j: number, change: Partial<UndergroundExtraLoot>) =>
+    setExtras(extras.map((e, k) => (k === j ? { ...e, ...change } : e)));
+  const add = () =>
+    setExtras([
+      ...extras,
+      {
+        id: `${tier.id}-butin-${extras.length + 1}`,
+        lootTableId: tables[0]?.id ?? '',
+        unlock: { type: 'regionUnlocked', regionId: '' },
+      },
+    ]);
+  if (extras.length === 0 && disabled) return null;
+  return (
+    <div className="space-y-2 border-t border-slate-200 pt-2 dark:border-slate-800">
+      <p className="text-xs text-slate-500">
+        Butins supplémentaires : une table tirée en plus à chaque coup de pioche dans cette zone,
+        seulement pour les joueurs qui remplissent la condition au départ (fossiles d’une région une
+        fois la région débloquée).
+      </p>
+      {extras.map((extra, j) => {
+        const table = tables.find((t) => t.id === extra.lootTableId);
+        const path = `tiers.${index}.extraLoot.${j}`;
+        return (
+          <div key={j} className="flex flex-wrap items-end gap-3">
+            <Field label="Identifiant" error={errors.get(`${path}.id`)}>
+              <TextInput value={extra.id} disabled={disabled} onChange={(id) => patch(j, { id })} />
+            </Field>
+            <Field label="Table de butin" error={errors.get(`${path}.lootTableId`)}>
+              <TableSelect
+                value={extra.lootTableId}
+                tables={tables}
+                disabled={disabled}
+                onChange={(lootTableId) => patch(j, { lootTableId })}
+              />
+            </Field>
+            <UnlockEditor
+              value={extra.unlock}
+              onChange={(unlock: UnlockCondition) => patch(j, { unlock })}
+              regions={working.content.regions}
+              trainers={working.content.trainers}
+              quests={working.content.quests}
+              disabled={disabled}
+            />
+            {!disabled && (
+              <button
+                className="btn-ghost text-red-600"
+                onClick={() => setExtras(extras.filter((_, k) => k !== j))}
+              >
+                Retirer
+              </button>
+            )}
+            {table && <TablePreview m={m} table={table} />}
+          </div>
+        );
+      })}
+      {!disabled && (
+        <button className="btn-ghost text-sm" onClick={add}>
+          Ajouter un butin supplémentaire
+        </button>
+      )}
+    </div>
   );
 }

@@ -64,11 +64,13 @@ const enc = (
   maxLevel,
 });
 
-/** Formes d'apparence (PokéAPI) : Cheniti Sable et Déchet, Sancoki et Tritosor Orient. */
+/**
+ * Formes d'apparence (PokéAPI) : Cheniti Sable et Déchet, Sancoki Orient (Tritosor ne se rencontre
+ * pas : il s'obtient par évolution, 0227).
+ */
 const BURMY_SANDY = 110034;
 const BURMY_TRASH = 110035;
 const SHELLOS_EAST = 110039;
-const GASTRODON_EAST = 110040;
 
 /** Badges de Sinnoh uniquement (ceux des autres régions ne comptent pas). */
 const badges = (count: number): UnlockCondition => ({
@@ -537,7 +539,6 @@ export const sinnohZones: Zone[] = [
       enc(72, 10, 32, 38),
       enc(125, 4, 36, 40),
       enc(457, 3, 36, 42),
-      enc(423, 3, 38, 42, GASTRODON_EAST),
     ],
     lootTableId: 'butin-mer',
     unlock: badges(7),

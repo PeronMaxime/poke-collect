@@ -36,6 +36,10 @@ const PERIOD_LABELS: Record<PurchasePeriod, string> = {
 
 const money = (n: number) => `${n.toLocaleString('fr-FR')} ₽`;
 
+/** Prix d'un article dans sa monnaie (Poké Dollars ou Points Combat). */
+const priceText = (e: Pick<ShopEntry, 'price' | 'currency'>) =>
+  e.currency === 'battlePoints' ? `${e.price.toLocaleString('fr-FR')} PC` : money(e.price);
+
 /** Condition d'apparition en clair (liste, aperçu). */
 export function unlockSummary(ctx: GameContext, u: UnlockCondition): string {
   switch (u.type) {
@@ -115,7 +119,7 @@ function EntriesView() {
               {e.lotSize > 1 && ` × ${e.lotSize}`}
             </span>
             <span className="block truncate text-xs text-slate-500">
-              {money(e.price)} · {w.content.shopCategories.find((c) => c.id === e.categoryId)?.name}
+              {priceText(e)} · {w.content.shopCategories.find((c) => c.id === e.categoryId)?.name}
               {e.unlock.type !== 'always' && ` · 🔒 ${unlockSummary(w.ctx, e.unlock)}`}
             </span>
           </span>
@@ -127,6 +131,7 @@ function EntriesView() {
         categoryId: w.ctx.shopCategories[0]?.id ?? '',
         order: w.content.shopEntries.length,
         price: 100,
+        currency: 'money',
         lotSize: 1,
         unlock: { type: 'always' },
         lockedVisibility: 'locked',
@@ -279,10 +284,25 @@ function EntryIdentityFields({
         />
       </Field>
       <Field
+        label="Monnaie"
+        hint="Les articles en Points Combat sont dans l’onglet « Boutique de combat » du jeu."
+        error={errors.get('currency')}
+      >
+        <select
+          className="input"
+          value={e.currency}
+          disabled={disabled}
+          onChange={(ev) => set('currency', ev.target.value as ShopEntry['currency'])}
+        >
+          <option value="money">Poké Dollars (₽)</option>
+          <option value="battlePoints">Points Combat (PC)</option>
+        </select>
+      </Field>
+      <Field
         label="Prix d’un lot"
         hint={
           e.lotSize > 1 && e.price > 0
-            ? `soit ${money(Math.round(e.price / e.lotSize))} l’unité`
+            ? `soit ${priceText({ price: Math.round(e.price / e.lotSize), currency: e.currency })} l’unité`
             : undefined
         }
         error={errors.get('price')}
@@ -291,7 +311,7 @@ function EntryIdentityFields({
           value={e.price}
           min={0}
           step={50}
-          unit="₽"
+          unit={e.currency === 'battlePoints' ? 'PC' : '₽'}
           onChange={(v) => set('price', v)}
           disabled={disabled}
         />
@@ -562,7 +582,7 @@ function CategoryForm({
             : entries.map((e) => (
                 <span key={e.id} className="flex items-center gap-1">
                   <ItemIcon ctx={working.ctx} id={e.itemId} size={20} />
-                  {working.ctx.item(e.itemId)?.name ?? e.itemId} ({money(e.price)})
+                  {working.ctx.item(e.itemId)?.name ?? e.itemId} ({priceText(e)})
                 </span>
               ))}
         </div>
@@ -701,7 +721,7 @@ function ShopPreviewBody({ working }: { working: WorkingVersion }) {
                             {ctx.item(entry.itemId)?.name ?? entry.itemId}
                             {entry.lotSize > 1 && ` × ${entry.lotSize}`}
                           </span>
-                          <span className="shrink-0">{money(entry.price)}</span>
+                          <span className="shrink-0">{priceText(entry)}</span>
                         </p>
                         <p className="text-xs text-slate-500">
                           {status.state === 'available' && 'Achetable'}

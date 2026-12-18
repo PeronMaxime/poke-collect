@@ -6,10 +6,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'motion/react';
 import type { ShopEntry } from '@poke/content';
-import { maxPurchasableLots, purchaseGift } from '@poke/game-core';
+import { isTabUnlocked, maxPurchasableLots, purchaseGift } from '@poke/game-core';
 import type { GameContext } from '@poke/game-core';
 import type { PurchaseResponse, SellResponse, ShopEntryStatusDto } from '@poke/shared';
 import { Modal, useNow, ViewTabs } from '../../components/ui';
+import { useShopLink } from './shopLink';
 import {
   keys,
   markShopSeen,
@@ -17,6 +18,7 @@ import {
   sellItem,
   serverOffset,
   useInventory,
+  usePlayerProgress,
   useShop,
 } from '../../lib/queries';
 import {
@@ -46,6 +48,26 @@ function formatWait(ms: number): string {
 /** Onglet de revente, à côté des catégories d'articles. */
 const SELL_TAB = 'vendre';
 
+/** Onglet des articles payés en Points Combat (gagnés dans les arènes). */
+const COMBAT_TAB = 'combat';
+
+/** L'onglet de la boutique de combat, parmi les catégories. */
+const COMBAT_VIEW_TAB = {
+  id: COMBAT_TAB,
+  label: (
+    <>
+      <span aria-hidden className="grid h-5 w-5 place-items-center text-sm">
+        ⚔️
+      </span>
+      Combat
+    </>
+  ),
+};
+
+/** Prix dans la monnaie de l'article : Poké Dollars, ou Points Combat. */
+const formatPrice = (entry: Pick<ShopEntry, 'currency'>, amount: number) =>
+  entry.currency === 'battlePoints' ? `${amount.toLocaleString('fr-FR')} PC` : formatMoney(amount);
+
 const formatDay = (iso: string) =>
   new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 
@@ -56,7 +78,10 @@ export function ShopPage({ ctx }: { ctx: GameContext }) {
   const inventory = useInventory();
   const now = useNow(30_000);
   const [category, setCategory] = useState<string | null>(null);
+  useShopLink((currency) => setCategory(currency === 'battlePoints' ? COMBAT_TAB : null));
   const [receipt, setReceipt] = useState<PurchaseResponse | null>(null);
+  // La boutique de combat s'ouvre avec les arènes.
+  const combatOpen = isTabUnlocked(ctx, 'arenas', usePlayerProgress());
 
   // Les nouveautés restent mises en avant pendant la visite, mais sont marquées comme vues.
   const fresh = useMemo(
@@ -86,6 +111,7 @@ export function ShopPage({ ctx }: { ctx: GameContext }) {
           keys.shop,
           keys.inventory,
           keys.me,
+          keys.arenas,
           ...(data.farmPlots !== null ? [keys.farm, keys.progression] : []),
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       );
@@ -101,12 +127,18 @@ export function ShopPage({ ctx }: { ctx: GameContext }) {
     const entry = ctx.shopEntry(status.entryId);
     return entry ? [{ entry, status }] : [];
   });
+  // Les articles en Points Combat ont leur propre onglet ; les catégories ne listent que les autres.
+  const bought = statuses.filter((s) => s.entry.currency !== 'battlePoints');
+  const combatShop = statuses.filter((s) => s.entry.currency === 'battlePoints');
   const categories = ctx.shopCategories.filter((c) =>
-    statuses.some((s) => s.entry.categoryId === c.id),
+    bought.some((s) => s.entry.categoryId === c.id),
   );
   const selling = category === SELL_TAB;
+  const combat = category === COMBAT_TAB;
   const current = categories.find((c) => c.id === category) ?? categories[0];
-  const shown = statuses.filter((s) => s.entry.categoryId === current?.id);
+  const shown = combat ? combatShop : bought.filter((s) => s.entry.categoryId === current?.id);
+  const balance = (entry: ShopEntry) =>
+    entry.currency === 'battlePoints' ? shop.data.battlePoints : shop.data.currency;
 
   return (
     <div className="space-y-4">
@@ -115,10 +147,10 @@ export function ShopPage({ ctx }: { ctx: GameContext }) {
           className="min-w-0 flex-auto"
           tabs={[
             ...categories.map((c) => {
-              const fresh = statuses.some(
+              const fresh = bought.some(
                 (s) => s.entry.categoryId === c.id && highlight.has(s.entry.id),
               );
-              const firstEntry = statuses.find((s) => s.entry.categoryId === c.id)?.entry;
+              const firstEntry = bought.find((s) => s.entry.categoryId === c.id)?.entry;
               return {
                 id: c.id,
                 label: (
@@ -139,32 +171,31 @@ export function ShopPage({ ctx }: { ctx: GameContext }) {
                 ),
               };
             }),
+            // La boutique de combat, dernière des catégories, une fois les arènes ouvertes.
+            ...(combatOpen ? [COMBAT_VIEW_TAB] : []),
           ]}
-          selected={selling ? '' : (current?.id ?? '')}
+          selected={selling ? '' : combat ? COMBAT_TAB : (current?.id ?? '')}
           onSelect={setCategory}
         />
-        {/* Vendre : à part des catégories d'achat, pour bien le distinguer. */}
-        <button
-          type="button"
-          aria-pressed={selling}
-          onClick={() => setCategory(SELL_TAB)}
-          className={`pixel-label flex items-center gap-1.5 rounded-lg border-2 border-ink px-4 py-3.5 shadow-[3px_3px_0_rgb(40_48_72/0.3)] transition ${
-            selling
-              ? 'bg-[#f8d030] text-ink shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)]'
-              : 'bg-[#48a858] text-white hover:bg-[#3c9048]'
-          }`}
-        >
-          <span aria-hidden>💰</span>
-          Vendre
-        </button>
-        <p className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-          Solde : {formatMoney(shop.data.currency)}
-        </p>
+        <SideTabs
+          selling={selling}
+          onSelect={setCategory}
+          balance={
+            combat
+              ? `Points Combat : ${shop.data.battlePoints.toLocaleString('fr-FR')} PC`
+              : `Solde : ${formatMoney(shop.data.currency)}`
+          }
+        />
       </div>
 
       {selling ? (
         <SellPanel ctx={ctx} />
-      ) : !current ? (
+      ) : combat && shown.length === 0 ? (
+        <p className="text-sm text-slate-500">
+          La boutique de combat n’a encore rien à te proposer. Gagne des Points Combat en battant
+          les arènes des autres dresseurs : de nouveaux objets arriveront bientôt.
+        </p>
+      ) : !combat && !current ? (
         <p className="text-sm text-slate-500">La boutique n’a encore rien à te proposer.</p>
       ) : (
         <>
@@ -179,7 +210,7 @@ export function ShopPage({ ctx }: { ctx: GameContext }) {
                 status={status}
                 isNew={highlight.has(entry.id)}
                 owned={owned.get(entry.itemId) ?? 0}
-                currency={shop.data.currency}
+                currency={balance(entry)}
                 serverNow={serverNow}
                 buying={buy.isPending && buy.variables?.entryId === entry.id}
                 onBuy={(lots) => buy.mutate({ entryId: entry.id, lots })}
@@ -257,7 +288,7 @@ function ShopEntryCard({
                 <span className="ml-1 text-xs font-normal text-slate-500">(sac : {owned})</span>
               )}
             </span>
-            <span className="shrink-0 font-semibold">{formatMoney(price)}</span>
+            <span className="shrink-0 font-semibold">{formatPrice(entry, price)}</span>
           </p>
           {item && (
             <p className={`text-xs ${RARITY_STYLES[item.rarity]}`}>
@@ -267,7 +298,7 @@ function ShopEntryCard({
           )}
           {entry.lotSize > 1 && (
             <p className="text-xs text-slate-500">
-              soit {formatMoney(Math.round(price / entry.lotSize))} l’unité
+              soit {formatPrice(entry, Math.round(price / entry.lotSize))} l’unité
             </p>
           )}
           {item?.description && <p className="mt-1 text-xs text-slate-500">{item.description}</p>}
@@ -322,7 +353,7 @@ function ShopEntryCard({
                 ? 'Pas assez de ₽'
                 : buying
                   ? 'Achat…'
-                  : `Acheter · ${formatMoney(price * chosen)}`}
+                  : `Acheter · ${formatPrice(entry, price * chosen)}`}
             </button>
           </div>
         )}
@@ -554,6 +585,39 @@ function SellCard({
   );
 }
 
+/** Bouton « Vendre », à part des catégories, puis le solde affiché. */
+function SideTabs({
+  selling,
+  onSelect,
+  balance,
+}: {
+  selling: boolean;
+  onSelect: (tab: string) => void;
+  balance: string;
+}) {
+  return (
+    <>
+      {/* Vendre : à part des catégories d'achat, pour bien le distinguer. */}
+      <button
+        type="button"
+        aria-pressed={selling}
+        onClick={() => onSelect(SELL_TAB)}
+        className={`pixel-label flex items-center gap-1.5 rounded-lg border-2 border-ink px-4 py-3.5 shadow-[3px_3px_0_rgb(40_48_72/0.3)] transition ${
+          selling
+            ? 'bg-[#f8d030] text-ink shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)]'
+            : 'bg-[#48a858] text-white hover:bg-[#3c9048]'
+        }`}
+      >
+        <span aria-hidden>💰</span>
+        Vendre
+      </button>
+      <p className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+        {balance}
+      </p>
+    </>
+  );
+}
+
 /** Animation d'achat : l'objet tombe dans le sac (ou la parcelle rejoint la ferme). */
 function PurchaseReceipt({
   ctx,
@@ -597,7 +661,10 @@ function PurchaseReceipt({
                 🎁 + {receipt.gift.quantity} {itemName(ctx, receipt.gift.itemId)} en cadeau !
               </span>
             )}
-            − {formatMoney(receipt.totalPrice)} · solde {formatMoney(receipt.currency)} ·{' '}
+            {ctx.shopEntry(receipt.entryId)?.currency === 'battlePoints'
+              ? `− ${receipt.totalPrice.toLocaleString('fr-FR')} PC · il te reste ${receipt.battlePoints.toLocaleString('fr-FR')} PC`
+              : `− ${formatMoney(receipt.totalPrice)} · solde ${formatMoney(receipt.currency)}`}{' '}
+            ·{' '}
             {receipt.farmPlots !== null
               ? `ta ferme compte ${receipt.farmPlots} parcelle${receipt.farmPlots > 1 ? 's' : ''}`
               : `tu en as ${receipt.inventoryQuantity} dans ton sac`}

@@ -11,6 +11,7 @@ export * from './unlock';
 export * from './menu';
 export * from './museum';
 export * from './casino';
+export * from './arenas';
 export * from './rewards';
 export * from './facilities';
 export * from './underground';

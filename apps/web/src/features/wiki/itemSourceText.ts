@@ -89,9 +89,10 @@ export function itemSourceText(ctx: GameContext, source: ItemSource): string {
     case 'underground': {
       const { tier, loot } = source;
       const unlock = tier.unlock ? unlockConditionText(ctx, tier.unlock) : null;
+      const extra = source.unlock ? unlockConditionText(ctx, source.unlock) : null;
       return `Palier ${tier.level}, ${tier.name} : ${lootText(loot)}, à chaque coup de pioche${
         unlock ? ` (zone à ouvrir : ${lowerFirst(unlock)})` : ''
-      }`;
+      }${extra ? ` (à débloquer : ${lowerFirst(extra)})` : ''}`;
     }
     case 'questItem': {
       const { quest, stepIndex, condition } = source;

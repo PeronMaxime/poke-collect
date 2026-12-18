@@ -106,10 +106,7 @@ export async function playerSlotsNow(
 export async function baseProgress(db: Db, ownerId: string): Promise<PlayerProgress> {
   const [caught, defeated, hatched, opened] = await Promise.all([
     caughtSpeciesIds(db, ownerId),
-    db
-      .select({ trainerId: trainerProgress.trainerId })
-      .from(trainerProgress)
-      .where(and(eq(trainerProgress.ownerId, ownerId), gt(trainerProgress.wins, 0))),
+    defeatedTrainerIds(db, ownerId),
     eggsHatchedCount(db, ownerId),
     db
       .select({ openedRegions: playerProfiles.openedRegions })
@@ -118,10 +115,19 @@ export async function baseProgress(db: Db, ownerId: string): Promise<PlayerProgr
   ]);
   return {
     caughtSpeciesIds: caught,
-    defeatedTrainerIds: new Set(defeated.map((d) => d.trainerId)),
+    defeatedTrainerIds: defeated,
     eggsHatched: hatched,
     openedRegionIds: new Set(opened[0]?.openedRegions ?? []),
   };
+}
+
+/** Dresseurs battus au moins une fois (badges compris), sans le reste de l'avancement. */
+export async function defeatedTrainerIds(db: Db, ownerId: string): Promise<Set<string>> {
+  const rows = await db
+    .select({ trainerId: trainerProgress.trainerId })
+    .from(trainerProgress)
+    .where(and(eq(trainerProgress.ownerId, ownerId), gt(trainerProgress.wins, 0)));
+  return new Set(rows.map((r) => r.trainerId));
 }
 
 /** Avancement du joueur dans chaque quête qu'il a commencée. */

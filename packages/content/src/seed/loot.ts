@@ -82,6 +82,8 @@ function fossils(regionId: string, chance: number, amberChance: number): LootEnt
       return [loot('root-fossil', chance), loot('claw-fossil', chance)];
     case 'sinnoh':
       return [loot('skull-fossil', chance), loot('armor-fossil', chance)];
+    case 'unys':
+      return [loot('cover-fossil', chance), loot('plume-fossil', chance)];
     default:
       return [];
   }

@@ -1,13 +1,15 @@
 /**
- * Ce qui s'anime au-dessus de l'arène : projectiles, dégâts, statuts, talents et baies.
+ * Ce qui s'anime au-dessus de l'arène : projectiles, dégâts, statuts, talents, baies et
+ * changements de forme.
  */
-import { TYPE_COLORS } from '@poke/data';
+import { TYPE_COLORS, getForm } from '@poke/data';
 import type { GameContext } from '@poke/game-core';
 import { abilityLabel, itemIcon, itemName } from '../../../lib/labels';
 import { ABILITY_POPUP_MS, POPUP_MS } from './events';
 import type {
   DungeonAbilityEvent,
   DungeonAttackEvent,
+  DungeonFormEvent,
   DungeonItemEvent,
   DungeonStatusEvent,
 } from './events';
@@ -111,6 +113,25 @@ export function AbilityPopup({ event, age }: { event: DungeonAbilityEvent; age: 
     >
       {abilityLabel(event.ability)} ·{' '}
       {ABILITY_EFFECT_TEXTS[event.effect](event.amount, event.stats ?? [])}
+    </span>
+  );
+}
+/** Changement de forme en combat : la nouvelle forme, ou le retour à la forme de départ. */
+export function FormPopup({ event, age }: { event: DungeonFormEvent; age: number }) {
+  const onEnemy = event.side === 'enemy';
+  const t = age / ABILITY_POPUP_MS;
+  const form = event.formId !== null ? getForm(event.formId) : undefined;
+  return (
+    <span
+      aria-hidden
+      className={`pointer-events-none absolute -translate-x-1/2 text-center text-[11px] font-semibold whitespace-nowrap text-sky-700 dark:text-sky-300 ${POPUP_BOX}`}
+      style={{
+        left: onEnemy ? '76%' : '22%',
+        top: `calc(${onEnemy ? 28 : 52}% - ${t * 16}px)`,
+        opacity: 1 - t * t,
+      }}
+    >
+      {form ? `${form.formNameFr} !` : 'Forme de départ'}
     </span>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * État de l'onglet « Équipe Pkmn » : équipes enregistrées et équipe en cours de construction.
+ * État de la fenêtre « Équipes Pkmn » du PC : équipes enregistrées et équipe en cours de construction.
  */
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -7,9 +7,9 @@ import { memberPower } from '@poke/game-core';
 import type { GameContext } from '@poke/game-core';
 import { MAX_TEAMS, TEAM_MAX_SIZE } from '@poke/shared';
 import type { PokemonDto, PokemonTeamDto, TeamInput } from '@poke/shared';
-import { deleteTeam, keys, saveTeam, usePokemon, useTeams } from '../../lib/queries';
-import { usePcBrowser } from '../pc/PcBrowser';
-import { megaLocked } from '../common/teamPicker/filters';
+import { deleteTeam, keys, saveTeam, usePokemon, useTeams } from '../../../lib/queries';
+import { usePcBrowser } from '../PcBrowser';
+import { megaLocked } from '../../common/teamPicker/filters';
 
 /** Équipe en cours de construction : `id` null = nouvelle équipe. */
 interface Draft {
@@ -18,14 +18,14 @@ interface Draft {
   pokemonIds: string[];
 }
 
-/** Tout ce qu'affichent les pièces de l'onglet des équipes. */
-export type TeamsModel = ReturnType<typeof useTeamsPage>;
+/** Tout ce qu'affichent les pièces de la fenêtre des équipes. */
+export type TeamsModel = ReturnType<typeof useTeamsDialog>;
 
 /**
  * Équipes enregistrées et brouillon en cours (`draft`) : un Pokémon déjà rangé dans une autre
  * équipe ne peut pas être choisi, et un seul Méga-Évolué par équipe.
  */
-export function useTeamsPage(ctx: GameContext) {
+export function useTeamsDialog(ctx: GameContext) {
   const queryClient = useQueryClient();
   const pokemon = usePokemon();
   const teams = useTeams();

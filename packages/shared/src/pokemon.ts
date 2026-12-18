@@ -59,7 +59,7 @@ export interface PokemonDto {
 }
 
 export type PokemonActivity =
-  'expedition' | 'battle' | 'daycare' | 'dungeon' | 'assistant' | 'underground';
+  'expedition' | 'battle' | 'daycare' | 'dungeon' | 'assistant' | 'underground' | 'arena';
 
 export interface PokedexEntryDto {
   speciesId: number;
