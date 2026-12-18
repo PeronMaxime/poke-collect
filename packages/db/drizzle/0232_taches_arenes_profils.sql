@@ -1,0 +1,3 @@
+-- Page « À faire » : suite de l’audit de sécurité de la mise en production du 18 décembre (Unys et Arènes).
+INSERT INTO "admin_tasks" ("kind", "title", "details", "due_on") VALUES
+('watch', 'Arènes : Points Combat gagnés contre ses propres profils secondaires', 'Un joueur peut défier chaque jour l’arène de ses profils secondaires (bêta), voulu, et y placer un Pokémon faible pour gagner des Points Combat sans risque. L’enjeu baisse à mesure que les renommées s’écartent, et les profils sont plafonnés. Si des soldes de Points Combat grimpent anormalement, exclure des gains les arènes d’un même compte (même parent_user_id).', NULL);

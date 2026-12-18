@@ -1625,6 +1625,13 @@
       "when": 1797598494549,
       "tag": "0231_talents_unys_casino_badges",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1797599904676,
+      "tag": "0232_taches_arenes_profils",
+      "breakpoints": true
     }
   ]
 }
