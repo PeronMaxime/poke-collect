@@ -65,6 +65,34 @@ describe('conditions d’apparition', () => {
     );
   });
 
+  it('cache la boutique de combat tant que les arènes sont verrouillées', () => {
+    const arenas = testContext((c) => {
+      c.balance.tabUnlocks = {
+        ...c.balance.tabUnlocks,
+        arenas: { type: 'speciesCaught', count: 10 },
+      };
+    });
+    const combat = { ...entry('poke-ball'), currency: 'battlePoints' as const };
+    expect(shopEntryStatus(arenas, combat, progress(), [], NOW).state).toBe('hidden');
+    expect(
+      checkPurchase(arenas, {
+        entry: combat,
+        lots: 1,
+        progress: progress(),
+        purchases: [],
+        currency: 1_000_000,
+        now: NOW,
+      }),
+    ).toEqual({ ok: false, error: 'ENTRY_LOCKED' });
+    expect(shopEntryStatus(arenas, combat, progress({ caught: 10 }), [], NOW).state).toBe(
+      'available',
+    );
+    // Les articles en Poké Dollars ne dépendent pas des arènes.
+    expect(shopEntryStatus(arenas, entry('poke-ball'), progress(), [], NOW).state).toBe(
+      'available',
+    );
+  });
+
   it('respecte les dates de disponibilité et l’activation', () => {
     const base = entry('poke-ball');
     const timed = {
