@@ -15,6 +15,56 @@ export interface Release {
 /** Les entrées, de la plus récente à la plus ancienne. */
 export const RELEASES: Release[] = [
   {
+    date: '29 décembre 2026',
+    title: 'La région de Kalos',
+    changes: [
+      {
+        section: 'Kalos',
+        items: [
+          'Une nouvelle région s’ouvre quand tu as capturé 75 % du Pokédex d’Unys : Kalos et ses 72 Pokémon, avec Marisson, Feunnec ou Grenousse pour commencer. Seuls les Pokémon de Kalos y partent en expédition et y combattent, mais tu y croiseras aussi beaucoup de Pokémon des autres régions.',
+          '32 zones d’expédition, de la Route 2 à la Route 21, dont cinq zones spéciales (les starters au Labo du Prof. Platane, Dimoclès à la Tour Maîtrise…) et quatre zones de quêtes. Les couleurs de Flabébé et les tailles de Pitrouille s’y rencontrent aussi.',
+          'Huit Champions d’arène, de Violette à Urup, à affronter à effectif égal, puis le Conseil 4 et Dianthéa. Après la Ligue, Lysandre t’attend dans le Repaire Team Flare.',
+          'Six quêtes de légendaires et de fabuleux après la Ligue : Xerneas, Yveltal, Zygarde, Diancie, Hoopa et Volcanion.',
+          'Trois quêtes de formes : Hoopa Déchaîné, Floette Éternelle et Zygarde Forme Parfaite. La dernière ouvre aussi une nouvelle zone des souterrains, le Nid des Cellules, au palier 3 (après 10 h de fouille) : tu y trouveras de quoi donner ses autres formes à Zygarde.',
+          'Deux nouveaux fossiles : le Fossile Mâchoire (Ptyranidur) et le Fossile Nageoire (Amagara), à déterrer à la Grotte Étincelante et, une fois Kalos débloquée, dans les souterrains (Profondeurs et Cavernes Oubliées).',
+          'Deux objets d’évolution à trouver dans les souterrains, une fois Kalos débloquée : le Sachet Senteur dans les Galeries, pour faire évoluer Fluvetin en Cocotine, et le Chantibonbon dans la Grotte Cristalline, pour faire évoluer Sucroquin en Cupcanaille.',
+          'Douze nouveaux donjons de Méga-Évolution, de Méga-Blindépique à Méga-Diancie. L’onglet Donjons s’ouvre avec le premier badge de Kalos.',
+          'Arriver à Kalos ouvre une expédition et une place au Centre Pokémon de plus ; ses badges, une pension et deux places au Laboratoire.',
+        ],
+      },
+      {
+        section: 'Accueil',
+        items: [
+          'La page d’accueil fait peau neuve : elle présente le jeu en images à ceux qui le découvrent, et ouvre directement la connexion sur un appareil où tu as déjà joué.',
+          'L’adresse www.dexpedition.fr mène maintenant au jeu, elle aussi.',
+        ],
+      },
+      {
+        section: 'Casino',
+        items: ['Trousselin rejoint les lots du casino, une fois Kalos débloquée.'],
+      },
+      {
+        section: 'Formes',
+        items: [
+          'Exagide change de forme en combat s’il a le talent Déclic Tactique : il passe en Forme Assaut, redoutable mais fragile, après avoir reçu une attaque, et revient en Forme Parade, bien protégé, après avoir attaqué.',
+          'Nouvelle casquette de Pikachu à trouver sur la Route 2 de Kalos : la Casquette de Kalos, si ton équipe compte le bon compagnon.',
+        ],
+      },
+      {
+        section: 'Expéditions',
+        items: [
+          'Les cartes des expéditions en cours se déplacent : glisse-les dans l’ordre que tu veux (au doigt, par la poignée en haut à droite). L’ordre est retenu sur ton appareil. Les emplacements libres n’ont plus de case : leur nombre est indiqué à côté du titre.',
+          'La liste des zones suit mieux ton aventure : les zones spéciales, qui demandent plus que des badges, se rangent à la suite de celles du même nombre de badges (la Réserve du Prof. Chen juste avant les Routes 9 et 10), et les zones des quêtes ferment la liste. Les unes et les autres ont leur propre fond et leur propre cadre.',
+          'En tête de chaque zone, le paysage que ton équipe traverse en expédition : plaine, forêt, grotte, montagne, mer, ville… On le retrouve au départ, au retour et derrière les dresseurs de l’onglet Combats.',
+          'Au départ d’une expédition, les Rencontres suivent ton Pokédex comme sur la carte de la zone : un Pokémon jamais vu reste une ombre nommée « ??? », un Pokémon vu mais pas capturé est grisé, et il ne prend ses couleurs qu’une fois capturé.',
+          'Un Pokémon en soins au Centre Pokémon ne bloque plus le départ de l’équipe que tu avais préparée : il reste au Centre, les autres partent sans lui, et il reprend sa place une fois soigné si tu n’as pas changé l’équipe entre-temps.',
+          'Au retour, le bouton « Tout afficher » disparaît quand tous les Pokémon sont apparus, et il ne remontre plus ceux que tu viens de transférer. De même à l’éclosion des œufs, à la restauration des fossiles et au retrait d’un lot du casino.',
+          'Parmi les espèces à garder du transfert automatique d’une zone, les Pokémon que tu n’as jamais vus restent eux aussi dans l’ombre.',
+        ],
+      },
+    ],
+  },
+  {
     date: '18 décembre 2026',
     title: 'Correctifs',
     changes: [

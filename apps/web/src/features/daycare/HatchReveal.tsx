@@ -133,6 +133,10 @@ function useHatchContent({
   const { title, cover } = KINDS[kind];
   const reduced = useReducedMotion();
   const [skipped, setSkipped] = useState(false);
+  // Dernier Pokémon apparu de lui-même : plus rien à afficher d'un coup.
+  const [revealed, setRevealed] = useState(false);
+  // Pokémon déjà transférés au clic sur « Tout afficher » : ils ne sont pas remontrés.
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(new Set());
   const instant = reduced || skipped;
   // « Nouveau ! » sur le premier Pokémon de chaque nouvelle espèce ou forme seulement.
   const isFirstNew = newInDexTracker(data);
@@ -172,6 +176,11 @@ function useHatchContent({
   });
   const allCandies = transferAll.data?.gained.reduce((sum, g) => sum + g.quantity, 0) ?? 0;
   const confirming = confirmingAll && transferable.length > 0;
+  const canShowAll = !instant && !revealed && data.hatched.some((p) => !transferred.has(p.id));
+  const showAll = () => {
+    setHiddenIds(transferred);
+    setSkipped(true);
+  };
 
   return {
     ctx,
@@ -181,8 +190,10 @@ function useHatchContent({
     title,
     cover,
     reduced,
-    skipped,
-    setSkipped,
+    canShowAll,
+    showAll,
+    setRevealed,
+    hiddenIds,
     instant,
     isFirstNew,
     firstNew,
@@ -219,8 +230,8 @@ function HatchContent({
   const m = useHatchContent({ ctx, data, onClose, kind });
   const {
     title,
-    setSkipped,
-    instant,
+    canShowAll,
+    showAll,
     setConfirmingAll,
     transferable,
     transferAll,
@@ -249,8 +260,8 @@ function HatchContent({
       }
       footer={
         <>
-          {!instant && (
-            <button className="btn-ghost mr-auto" onClick={() => setSkipped(true)}>
+          {canShowAll && (
+            <button className="btn-ghost mr-auto" onClick={showAll}>
               Tout afficher
             </button>
           )}
@@ -304,6 +315,8 @@ function HatchedGrid({ m }: { m: HatchContentModel }) {
     current,
     transferred,
     markTransferred,
+    hiddenIds,
+    setRevealed,
   } = m;
   return (
     <div
@@ -311,6 +324,7 @@ function HatchedGrid({ m }: { m: HatchContentModel }) {
       className={`grid gap-x-2 gap-y-4 pt-1.5 ${KINDS[kind].fitted ? FITTED_GRID : EGG_GRID}`}
     >
       {data.hatched.map((p, i) => {
+        if (hiddenIds.has(p.id)) return null;
         const perfect = STAT_NAMES.filter((s) => p.ivs[s] === MAX_IV).length;
         const total = STAT_NAMES.reduce((sum, s) => sum + p.ivs[s], 0);
         const appear = {
@@ -362,7 +376,13 @@ function HatchedGrid({ m }: { m: HatchContentModel }) {
                 </IvHover>
               </motion.span>
             </span>
-            <motion.div className="mt-1.5 flex w-full flex-col items-center" {...appear}>
+            <motion.div
+              className="mt-1.5 flex w-full flex-col items-center"
+              {...appear}
+              onAnimationComplete={
+                i === data.hatched.length - 1 ? () => setRevealed(true) : undefined
+              }
+            >
               <span className="leading-tight font-semibold">
                 {speciesName(ctx, p.speciesId, p.formId)} <GenderSymbol gender={p.gender} />{' '}
                 {p.isShiny && <ShinyStar />}

@@ -40,6 +40,7 @@ content/
   game-content.json  Instantané du contenu publié (voir section 4)
 deploy/     Scripts et configuration du serveur de production
 docs/       Cette documentation, les guides d'exploitation, les plans
+.claude/skills/equilibrage/  Skill Claude Code `/equilibrage` : bilan des trois monnaies (lecture seule)
 ```
 
 ## 2. Qui dépend de qui
@@ -226,7 +227,7 @@ déterministe), cachette d'un Pokémon fuyard.
 
 ## 8. Côté jeu (`apps/web`)
 
-- **Pas de routeur** : `App.tsx` aiguille selon l'état du joueur (non connecté → connexion ; pas
+- **Pas de routeur** : `App.tsx` aiguille selon l'état du joueur (non connecté → accueil ; pas
   de dresseur → création ; pas de starter → choix ; sinon le jeu). Dans le jeu, l'onglet affiché
   suit l'ancre de l'adresse (`#pc`, `#expeditions/<zone>`), gérée par `pages/HomePage.tsx` et
   sa coquille (`pages/home/` : menu, en-tête, pastilles, onglet affiché).
@@ -315,7 +316,8 @@ contenu de `deploy/Caddyfile` (`scripts/csp-check.mjs`), puis que Caddy accepte 
 (`caddy validate` dans l'image de l'étape `caddy` du `Dockerfile`). Une seconde tâche (`images`)
 construit les images de production et les lance avec `docker-compose.prod.yml` et ses
 restrictions (API en utilisateur `node`, lecture seule, aucune capacité Linux superflue), puis
-appelle l'API à travers Caddy. Une troisième (`secrets`) relit tout l'historique Git avec gitleaks.
+appelle l'API à travers Caddy et vérifie ce que voient les moteurs de recherche (`robots.txt`,
+`sitemap.xml`, 404, `www`). Une troisième (`secrets`) relit tout l'historique Git avec gitleaks.
 Dependabot propose chaque semaine les mises à jour des dépendances et des actions (PR vers `dev`) ;
 le reste de la routine de sécurité est dans [SECURITE.md](SECURITE.md). Un `push` sur `main` de ce dépôt dont la CI réussit déclenche le
 déploiement ; une PR, même d'une branche nommée `main`, jamais.

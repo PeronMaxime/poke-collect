@@ -11,7 +11,11 @@
 	handle_path /api/sprites/* {
 		root * {$SPRITES_ROOT:/srv/sprites}
 		# Une image ne change jamais à URL égale (retouche = nouveau ?v=) : cache d'un an.
-		header Cache-Control "public, max-age=31536000, immutable"
+		# Une image absente n'est jamais gardée : ajoutée plus tard, elle apparaît aussitôt.
+		@found file
+		header @found Cache-Control "public, max-age=31536000, immutable"
+		@missing not file
+		header @missing Cache-Control "no-cache"
 		file_server
 	}
 	handle /api/* {
@@ -25,8 +29,9 @@
 	}
 }
 
-# Application monopage : fichiers de Vite, sinon index.html (navigation côté client).
-(app) {
+# Compression et en-têtes de sécurité de toute page, « Page introuvable » comprise (Caddy ne garde
+# pas les en-têtes du site quand il répond par handle_errors).
+(security) {
 	encode zstd gzip
 	header {
 		X-Content-Type-Options nosniff
@@ -48,6 +53,12 @@
 		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'sha256-8yiyusYYzhHlRKhbQmdoOZa+Whj50miuJA1p3AsfFZ4=' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
 		-Server
 	}
+}
+
+# Application construite par Vite. args[0] : son dossier ; args[1] : le fichier servi pour une
+# adresse qui n'est pas un fichier.
+(app) {
+	import security
 	import api
 	handle {
 		root * {args[0]}
@@ -56,9 +67,15 @@
 		header @immutable Cache-Control "public, max-age=31536000, immutable"
 		# Le reste (index.html, sw.js, manifeste) : toujours revalidé, pour voir les mises à jour.
 		header ?Cache-Control "no-cache"
-		try_files {path} /index.html
+		try_files {path} {args[1]}
 		file_server
 	}
+}
+
+# Le jeu avec www : même adresse sans www, pour n'avoir qu'un site aux yeux des joueurs (session,
+# installation) et des moteurs de recherche.
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
 }
 
 {$SITE_DOMAIN} {
@@ -67,9 +84,25 @@
 	handle /api/admin/* {
 		respond 404
 	}
-	import app {$WEB_ROOT:/srv/web}
+	# Une page par adresse (`mentions-legales.html`…, voir apps/web/site-pages-plugin.ts) ; les
+	# onglets du jeu sont des ancres (#pokedex) de l'accueil.
+	import app {$WEB_ROOT:/srv/web} {path}.html
+	# Toute autre adresse : « Page introuvable », avec un vrai code 404. Un fichier d'une version
+	# précédente peut manquer un instant pendant une mise en ligne : jamais gardé en cache.
+	handle_errors 404 {
+		@page not path /api/*
+		handle @page {
+			import security
+			root * {$WEB_ROOT:/srv/web}
+			header Cache-Control "no-cache"
+			rewrite * /404.html
+			file_server
+		}
+	}
 }
 
 {$ADMIN_DOMAIN} {
-	import app {$ADMIN_ROOT:/srv/admin}
+	# Jamais dans les résultats des moteurs de recherche.
+	header X-Robots-Tag "noindex, nofollow"
+	import app {$ADMIN_ROOT:/srv/admin} /index.html
 }

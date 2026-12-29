@@ -56,7 +56,7 @@ export type DungeonEvent =
     }
   /**
    * Changement de forme en combat (`formId` : la nouvelle forme, null = forme par défaut) : météo,
-   * Mode Transe, Meloetta. Le retour à la forme de départ quand il quitte le terrain n'en est pas un.
+   * Mode Transe, Meloetta, Déclic Tactique. Le retour à la forme de départ quand il quitte le terrain n'en est pas un.
    */
   | { kind: 'form'; atMs: number; side: 'player' | 'enemy'; index: number; formId: number | null }
   /** Entrée en combat de l'adversaire suivant. */

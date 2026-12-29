@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TrainerPokemon, Weather } from '@poke/content';
+import type { GameAbility, TrainerPokemon, Weather } from '@poke/content';
 import {
   buildCombatSetup,
   enemyFighters,
@@ -12,14 +12,24 @@ import type { DungeonCommand, DungeonEvent, DungeonMove, DungeonSetup } from './
 import type { TeamMember } from './expedition';
 import { member, testContext } from './test-helpers';
 
-const ctx = testContext();
+const STANCE_CHANGE: GameAbility = {
+  id: 'stance-change',
+  description: '',
+  effects: [{ type: 'stanceChange', conditions: [] }],
+};
+
+const ctx = testContext((c) => {
+  c.abilities.push(STANCE_CHANGE);
+});
 
 const CASTFORM = 351;
 const DARMANITAN = 555;
 const MELOETTA = 648;
+const AEGISLASH = 681;
 const RAINY = 10014;
 const ZEN = 10017;
 const PIROUETTE = 10018;
+const BLADE = 10026;
 
 /** Combat d'une équipe contre des adversaires, sous une météo donnée. */
 function combat(
@@ -27,12 +37,13 @@ function combat(
   enemies: TrainerPokemon[],
   weather: Weather | null = null,
   seed = 7,
+  context = ctx,
 ): DungeonSetup {
   return buildCombatSetup(
-    ctx,
+    context,
     {
       activity: 'dungeon',
-      enemies: enemyFighters(ctx, enemies, 31),
+      enemies: enemyFighters(context, enemies, 31),
       timeLimitMs: 120_000,
       weather,
     },
@@ -55,12 +66,13 @@ const formEvents = (setup: DungeonSetup, commands: DungeonCommand[] = []) =>
   );
 
 describe('formes de combat', () => {
-  it('ne concernent que Morphéo, Ceriflor, Darumacho (normal et de Galar) et Meloetta', () => {
+  it('ne concernent que Morphéo, Ceriflor, Darumacho (normal et de Galar), Meloetta et Exagide', () => {
     expect(hasBattleForms(CASTFORM, null)).toBe(true);
     expect(hasBattleForms(421, null)).toBe(true);
     expect(hasBattleForms(DARMANITAN, null)).toBe(true);
     expect(hasBattleForms(DARMANITAN, 10177)).toBe(true);
     expect(hasBattleForms(MELOETTA, null)).toBe(true);
+    expect(hasBattleForms(AEGISLASH, null)).toBe(true);
     expect(hasBattleForms(25, null)).toBe(false);
   });
 
@@ -178,6 +190,82 @@ describe('formes de combat', () => {
       const recall: DungeonCommand = { atMs: dance!.atMs + 1, member: 1 };
       const { state } = simulateDungeon(setup, [recall], null, recall.atMs);
       expect(state.forms).toEqual([0, 0]);
+    });
+  });
+
+  describe('Déclic Tactique d’Exagide', () => {
+    const aegislash = (level = 70) => member('a', AEGISLASH, level, { ability: 'stance-change' });
+
+    it('Assaut après une attaque reçue, Parade après une attaque lancée', () => {
+      const setup = combat([aegislash()], [opponent(143, 70), opponent(143, 70)]);
+      const { events } = simulateDungeon(setup, [], null, setup.timeLimitMs);
+      // Rejoue les attaques : la forme ne change que si Exagide n'est pas déjà dans la bonne.
+      const expected: { atMs: number; formId: number | null }[] = [];
+      let formId: number | null = null;
+      for (const e of events) {
+        if (e.kind !== 'attack') continue;
+        const next = e.side === 'enemy' ? BLADE : null;
+        if (next === formId || (e.side === 'enemy' && e.ko)) continue;
+        formId = next;
+        expected.push({ atMs: e.atMs, formId });
+      }
+      expect(expected.length).toBeGreaterThan(2);
+      expect(formEvents(setup).map(({ atMs, formId }) => ({ atMs, formId }))).toEqual(expected);
+      expect(expected[0]!.formId).toBe(BLADE);
+      expect(reachedBattleForms(setup, [], null)).toEqual([
+        { member: 0, speciesId: AEGISLASH, formId: BLADE, isShiny: false },
+      ]);
+    });
+
+    it('se bat avec les statistiques de la forme prise', () => {
+      const setup = combat([aegislash()], [opponent(143, 70)]);
+      const inForm = (form: number) =>
+        fighterInForm(setup, { forms: [form], enemyForm: 0, enemyIndex: 0 }, 'player', 0)!.stats;
+      expect(inForm(1).attack).toBeGreaterThan(2 * inForm(0).attack);
+      expect(inForm(1).defense).toBeLessThan(inForm(0).defense / 2);
+
+      // Même coup, même jet de dégâts : bien plus fort en Assaut qu'en restant en Parade.
+      const frozen: DungeonSetup = {
+        ...setup,
+        team: setup.team.map(({ battleForms: _, ...f }) => f),
+      };
+      const attacks = (s: DungeonSetup) =>
+        simulateDungeon(s, [], null, s.timeLimitMs).events.filter((e) => e.kind === 'attack');
+      const [first] = formEvents(setup);
+      const strike = (s: DungeonSetup) =>
+        attacks(s).find((e) => e.side === 'player' && e.atMs > first!.atMs)!.damage;
+      expect(strike(setup)).toBeGreaterThan(1.5 * strike(frozen));
+    });
+
+    it('sans le talent, il ne change jamais de forme', () => {
+      const setup = combat([member('a', AEGISLASH, 70)], [opponent(143, 70)]);
+      expect(formEvents(setup)).toEqual([]);
+      expect(reachedBattleForms(setup, [], null)).toEqual([]);
+    });
+
+    it('un Exagide adverse a le talent de son espèce', () => {
+      const withEnemyAbilities = testContext((c) => {
+        c.abilities.push(STANCE_CHANGE);
+        c.balance.combat.enemyAbilities = true;
+      });
+      const setup = combat(
+        [member('a', 143, 70)],
+        [opponent(AEGISLASH, 70)],
+        null,
+        7,
+        withEnemyAbilities,
+      );
+      const [first] = formEvents(setup);
+      expect(first).toMatchObject({ side: 'enemy', formId: BLADE });
+    });
+
+    it('le Gaz Inhibiteur en face l’empêche de changer de forme', () => {
+      const setup = combat([aegislash()], [opponent(143, 70)]);
+      const enemies = setup.enemies.map((f) => ({
+        ...f,
+        traits: { ...setup.team[0]!.traits!, stanceChange: false, suppressAbility: true },
+      }));
+      expect(formEvents({ ...setup, enemies })).toEqual([]);
     });
   });
 });

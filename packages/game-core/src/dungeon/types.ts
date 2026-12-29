@@ -87,6 +87,8 @@ export interface DungeonTraits {
   critPercent?: number;
   /** Ne subit jamais de coup critique (Armurbaston). */
   critImmunity?: boolean;
+  /** Change de posture : attaque reçue, puis attaque lancée (Déclic Tactique, `Combat.stanceForm`). */
+  stanceChange?: boolean;
   /** Tant qu'il est sur le terrain, le talent du Pokémon en face ne joue plus (Gaz Inhibiteur). */
   suppressAbility?: boolean;
 }
@@ -145,7 +147,7 @@ export interface DungeonFighter {
    */
   abilityStatPercents?: Partial<Record<DungeonStat, number>>;
   /**
-   * Formes que le Pokémon prend en combat (Morphéo, Ceriflor, Darumacho, Meloetta : voir
+   * Formes que le Pokémon prend en combat (Morphéo, Ceriflor, Darumacho, Meloetta, Exagide : voir
    * `forms.ts`) ; absent = jamais (combats lancés avant compris).
    */
   battleForms?: BattleForms;

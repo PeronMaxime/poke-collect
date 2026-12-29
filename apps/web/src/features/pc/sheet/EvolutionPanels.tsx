@@ -4,7 +4,7 @@
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { FormKind, PokemonForm } from '@poke/data';
-import { formItemOptions, heldItemForm, megaOptions } from '@poke/game-core';
+import { formItemOptions, heldItemForm, isFemaleForm, megaOptions } from '@poke/game-core';
 import type { EvolutionCheck, EvolutionOption, GameContext } from '@poke/game-core';
 import type { EvolveResponse, MegaEvolveInput, PokemonDto } from '@poke/shared';
 import { PokemonSprite, useNow } from '../../../components/ui';
@@ -227,8 +227,11 @@ export function MegaPanel({
   onMega: (itemId: string) => void;
   onRevert: () => void;
 }) {
-  const options = [...megaOptions(ctx, p.speciesId), ...formItemOptions(ctx, p.speciesId)];
-  if (!p.megaStone && (p.formId !== null || options.length === 0)) return null;
+  const options = [...megaOptions(ctx, p.speciesId), ...formItemOptions(ctx, p.speciesId)].filter(
+    (o) => o.gender === null || (o.gender === 'female') === (p.gender === 'female'),
+  );
+  const normal = p.formId === null || isFemaleForm(p.formId);
+  if (!p.megaStone && (!normal || options.length === 0)) return null;
   const held = p.megaStone ? heldItemForm(ctx, p.megaStone) : undefined;
   const kinds = new Set((held ? [held] : options.map((o) => o.form)).map((f) => f.kind));
   const texts = heldFormTexts(kinds);

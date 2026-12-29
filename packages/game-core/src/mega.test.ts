@@ -36,7 +36,7 @@ describe('Méga-Évolution', () => {
   });
 
   it('ne Méga-Évolue que la forme normale de la bonne espèce', () => {
-    const dracaufeu = { speciesId: 6, formId: null, megaStone: null };
+    const dracaufeu = { speciesId: 6, formId: null, gender: 'male' as const, megaStone: null };
     expect(checkHeldItemForm(ctx, dracaufeu, 'charizardite-x')).toMatchObject({
       form: { id: MEGA_X },
     });
@@ -53,6 +53,22 @@ describe('Méga-Évolution', () => {
         'charizardite-y',
       ),
     ).toEqual({ error: 'ALREADY_MEGA' });
+  });
+
+  it('accepte la forme femelle, avec la même gemme pour les deux Méga-Mistigrix', () => {
+    const pyroar = { speciesId: 668, formId: 110551, gender: 'female' as const, megaStone: null };
+    expect(checkHeldItemForm(ctx, pyroar, 'pyroarite')).toMatchObject({ form: { id: 10295 } });
+    const meowstic = { speciesId: 678, megaStone: null };
+    expect(
+      checkHeldItemForm(ctx, { ...meowstic, formId: null, gender: 'male' }, 'meowsticite'),
+    ).toMatchObject({ form: { id: 10314 } });
+    expect(
+      checkHeldItemForm(ctx, { ...meowstic, formId: 10025, gender: 'female' }, 'meowsticite'),
+    ).toMatchObject({ form: { id: 10326 } });
+    expect(megaOptions(ctx, 678).map((o) => [o.form.id, o.itemIds, o.gender])).toEqual([
+      [10314, ['meowsticite'], 'male'],
+      [10326, ['meowsticite'], 'female'],
+    ]);
   });
 
   it('refuse plus d’un Pokémon Méga-Évolué par équipe', () => {
@@ -91,7 +107,12 @@ describe('Objets de forme', () => {
   });
 
   it('ne se tient que par la forme normale de la bonne espèce', () => {
-    const deoxys = { speciesId: 386, formId: null, megaStone: null };
+    const deoxys = {
+      speciesId: 386,
+      formId: null,
+      gender: 'genderless' as const,
+      megaStone: null,
+    };
     expect(checkHeldItemForm(ctx, deoxys, 'meteorite-vitesse')).toMatchObject({
       form: { id: DEOXYS_SPEED },
     });

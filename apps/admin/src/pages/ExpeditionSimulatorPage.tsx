@@ -25,6 +25,7 @@ import type {
 import { TagBadge, TagToggleList } from '@web/components/tags';
 import { Modal, PokemonSprite } from '@web/components/ui';
 import { ZoneCard } from '@web/features/expeditions/ZoneCard';
+import { orderZones } from '@web/features/expeditions/zoneOrder';
 import { NewbornActionsView } from '@web/features/daycare/HatchReveal';
 import { LAUNCH_DIALOG_CLASS } from '@web/features/common/dialogParts';
 import { LaunchExpeditionForm } from '@web/features/expeditions/launch/LaunchExpeditionForm';
@@ -130,7 +131,7 @@ export function ExpeditionSimulatorPage() {
   if (!w) return <p className="text-sm text-red-600">{errorMessage(error)}</p>;
   const { ctx } = w;
   const region = ctx.region(regionId ?? '') ?? ctx.regions[0];
-  const zones = ctx.zones.filter((z) => z.regionId === region?.id);
+  const zones = orderZones(ctx.zones.filter((z) => z.regionId === region?.id));
   const zone = zoneId ? ctx.zone(zoneId) : undefined;
   const bestCharm = charmMultiplier(
     ctx,
@@ -474,7 +475,13 @@ function SimulatorForm({ m }: { m: SimulatorDialogModel }) {
         owned={() => Number.MAX_SAFE_INTEGER}
         unlimitedItems
         weather={weather}
-        caught={caught}
+        dex={{
+          seen: caught.speciesIds,
+          caught: caught.speciesIds,
+          caughtForms: caught.formIds,
+          caughtShiny: NONE,
+          caughtShinyForms: NONE,
+        }}
         team={picker.team}
         members={picker.members}
         onAutoTeam={() => picker.autoSelect(ctx.balance.expeditions.maxTeamSize)}

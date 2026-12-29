@@ -420,7 +420,8 @@ async function main() {
     .filter((f): f is PokemonForm => f !== null)
     .sort((a, b) => a.speciesId - b.speciesId || a.id - b.id);
   // Forme sans traduction (Lépidonille Toundra…) : nom FR de la même forme ailleurs (Prismillon).
-  const translated = new Map<string, string>();
+  // Le motif Floraison est la forme par défaut de Prismillon, qui n'est pas dans la liste.
+  const translated = new Map([['meadow', 'Motif Floraison']]);
   for (const f of forms) {
     if (!untranslated.has(f)) translated.set(f.formName, f.formNameFr);
   }

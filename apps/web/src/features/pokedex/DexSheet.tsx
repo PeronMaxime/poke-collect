@@ -333,7 +333,7 @@ function Lineage({
   const lineageForm = form?.kind === 'regional' ? slot.formId : null;
   const current = { speciesId: slot.speciesId, formId: lineageForm };
   const rootId = directLineage(slot.speciesId)[0] ?? slot.speciesId;
-  const rootForm = counterpartFormId(lineageForm, rootId);
+  const rootForm = counterpartFormId(slot.speciesId, lineageForm, rootId);
   if (evolutionOptions(ctx, rootId, rootForm).length === 0) {
     return (
       <SheetSection title="Lignée">
@@ -469,7 +469,7 @@ function Sources({
   const lines: ReactNode[] = [];
   const { parent } = sources;
   if (parent) {
-    const parentForm = counterpartFormId(slot.formId, parent.id);
+    const parentForm = counterpartFormId(slot.speciesId, slot.formId, parent.id);
     const methods = evolutionOptions(ctx, parent.id, parentForm).find(
       (o) => o.toSpeciesId === slot.speciesId,
     )?.methods;
@@ -524,7 +524,11 @@ function Sources({
   if (zones.length === 0 && parent) {
     const form = slot.formId !== null ? getForm(slot.formId) : undefined;
     const rootId = directLineage(slot.speciesId)[0] ?? slot.speciesId;
-    const rootForm = counterpartFormId(form?.kind === 'regional' ? slot.formId : null, rootId);
+    const rootForm = counterpartFormId(
+      slot.speciesId,
+      form?.kind === 'regional' ? slot.formId : null,
+      rootId,
+    );
     zoneSlot = { speciesId: rootId, formId: rootForm };
     zones = pokemonSources(ctx, rootId, rootForm).zones;
   }

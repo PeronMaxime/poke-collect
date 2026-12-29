@@ -68,6 +68,8 @@ const EFFECT_HELP: Record<AbilityEffectType, string> = {
     'Donjon : insensible à ces statuts (Insomnia, Vaccin, Échauffement), ou toute l’équipe (Voile Aroma).',
   naturalCure: 'Donjon : guéri de son statut quand le joueur le rappelle (Médic Nature).',
   critImmunity: 'Donjon : ne subit jamais de coup critique (Armurbaston, Coque Armure).',
+  stanceChange:
+    'Donjon : passe en Forme Assaut après avoir reçu une attaque, et revient en Forme Parade après avoir attaqué, avec les statistiques de chaque forme (Déclic Tactique). N’agit que sur Exagide.',
   copyZoneAffinity:
     'Expédition et légendaires : compte comme ayant le type d’affinité de la zone, donc donne le bonus de capture d’affinité (Calque).',
   suppressAbility:
@@ -171,6 +173,7 @@ function newEffect(type: AbilityEffectType): AbilityEffect {
     case 'naturalCure':
     case 'weatherImmunity':
     case 'critImmunity':
+    case 'stanceChange':
     case 'copyZoneAffinity':
     case 'suppressAbility':
     case 'heldItemType':

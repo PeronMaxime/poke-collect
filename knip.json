@@ -1,5 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["apps/web/public/sw.js", "scripts/load-test/load-test.mjs"],
+  "ignore": [
+    "apps/web/public/sw.js",
+    "scripts/load-test/load-test.mjs",
+    ".claude/skills/equilibrage/*.mjs"
+  ],
   "ignoreDependencies": ["@fontsource/press-start-2p"]
 }

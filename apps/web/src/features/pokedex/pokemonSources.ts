@@ -61,7 +61,7 @@ export function pokemonSources(ctx: GameContext, speciesId: number, formId: numb
           (o) => o.form.id === formId,
         )
       : undefined;
-  // Forme prise en combat (Morphéo, Ceriflor, Darumacho, Meloetta).
+  // Forme prise en combat (Morphéo, Ceriflor, Darumacho, Meloetta, Exagide).
   const battleForm = formId !== null ? battleFormCondition(formId) : undefined;
   // Les œufs contiennent la première espèce de la lignée (forme régionale comprise).
   const fromEgg =
@@ -77,8 +77,24 @@ export function pokemonSources(ctx: GameContext, speciesId: number, formId: numb
   return { zones, specials, quests, fossils, summons, casino, heldOf, battleForm, parent, fromEgg };
 }
 
+/** Condition d'une forme de combat, à la suite de « prend cette forme en ». */
+function battleFormWhen(condition: NonNullable<ReturnType<typeof battleFormCondition>>): string {
+  const ability = abilityLabel(condition.ability ?? '');
+  switch (condition.trigger) {
+    case 'weather':
+      return `combat sous la météo « ${WEATHER_LABELS[condition.weather ?? 'clear']} »`;
+    case 'halfHp':
+      return `combat, sous la moitié de ses PV, avec le talent ${ability}`;
+    case 'stance':
+      return `combat, après avoir reçu une attaque, avec le talent ${ability}`;
+    case 'attack':
+      return `combat : à chacune de ses attaques, une chance sur ${Math.round(1 / (condition.chance ?? 1))} de changer de forme`;
+  }
+}
+
 /**
- * Comment prendre une forme de combat, en une phrase : météo, Mode Transe ou chance de Meloetta.
+ * Comment prendre une forme de combat, en une phrase : météo, Mode Transe, Déclic Tactique, ou
+ * chance à chaque attaque (Meloetta).
  * La forme prise au moins une fois par un Pokémon du joueur compte pour sa collection.
  */
 export function battleFormText(
@@ -87,13 +103,7 @@ export function battleFormText(
   condition: NonNullable<ReturnType<typeof battleFormCondition>>,
 ): string {
   const name = ctx.species(speciesId, condition.fromFormId)?.nameFr ?? '';
-  const when =
-    condition.trigger === 'weather'
-      ? `combat sous la météo « ${WEATHER_LABELS[condition.weather ?? 'clear']} »`
-      : condition.trigger === 'halfHp'
-        ? `combat, sous la moitié de ses PV, avec le talent ${abilityLabel(condition.ability ?? '')}`
-        : `combat : à chacune de ses attaques, une chance sur ${Math.round(1 / (condition.chance ?? 1))} de changer de forme`;
-  return `${name} prend cette forme en ${when}. Une fois prise par l’un de tes Pokémon, elle compte pour la collection.`;
+  return `${name} prend cette forme en ${battleFormWhen(condition)}. Une fois prise par l’un de tes Pokémon, elle compte pour la collection.`;
 }
 
 /** Niveaux d'une rencontre : « N.12 » ou « N.10–12 ». */

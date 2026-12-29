@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Logo } from '../components/Logo';
 import { authClient } from '../lib/auth-client';
 
 /**
@@ -48,6 +49,9 @@ export function ResetPasswordPage() {
   return (
     <main className="grid min-h-screen place-items-center px-4">
       <div className="card w-full max-w-sm">
+        <div className="-m-6 mb-5 rounded-t-md border-b-4 border-brand-500 bg-hud py-4 text-center">
+          <Logo className="text-lg" />
+        </div>
         <h1 className="text-2xl font-bold">Nouveau mot de passe</h1>
         {!token ? (
           <p className="mt-3 text-sm text-red-600">

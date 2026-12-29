@@ -21,13 +21,14 @@ import type {
   AbilityEnv,
   BallCategory,
   BallPlan,
-  CaughtDex,
   ExpeditionError,
   GameContext,
   attractedTypes,
 } from '@poke/game-core';
 import type { PokemonDto, RoamerDto } from '@poke/shared';
 import { formatDuration, formatMultiplier, itemName, typeLabel } from '../../../lib/labels';
+import { announcedPokemonState, zonePokemonState } from '../zoneDex';
+import type { ZoneDex, ZonePokemonState } from '../zoneDex';
 
 /** Chance en pourcentage ; les objets rares (1 %, menthes…) ne s'affichent pas « 0 % ». */
 export function formatChance(p: number): string {
@@ -196,6 +197,8 @@ export interface EncounterRow {
   share: number;
   /** Infobulle propre aux fuyards et rencontres spéciales. */
   title?: string;
+  /** Ombre, gris ou couleur, comme sur la carte de la zone. */
+  state: ZonePokemonState;
   isNew: boolean;
   /** Ball lancée (null : pas de capture tentée). */
   ballItemId: string | null;
@@ -214,8 +217,8 @@ export interface EncounterPreviewInput {
   roamers: RoamerDto[];
   /** Types qu'attirent les talents de l'équipe. */
   attracted: ReturnType<typeof attractedTypes>;
-  /** Captures du Pokédex ; absent = tout est nouveau. */
-  caught?: CaughtDex;
+  /** Pokédex du joueur : aspect de chaque Pokémon, nouveau ou déjà capturé. */
+  dex: ZoneDex;
   ballPlan: BallPlan;
   /** Multiplicateur de la baie de capture emportée. */
   boost?: number;
@@ -237,7 +240,8 @@ export interface EncounterPreviewInput {
  * ceux de ce type) et les rencontres spéciales qu'ouvre l'équipe.
  */
 export function encounterPreview(input: EncounterPreviewInput) {
-  const { ctx, zone, attracted, caught, ballPlan, encounters, per } = input;
+  const { ctx, zone, attracted, dex, ballPlan, encounters, per } = input;
+  const caught = { speciesIds: dex.caught, formIds: dex.caughtForms };
   const roamers = input.roamers.map((r) => ({
     ...r,
     encounterChance: roamerEncounterChance(ctx, r, r.encounterChance, attracted),
@@ -295,11 +299,12 @@ export function encounterPreview(input: EncounterPreviewInput) {
       }),
     ),
   ].map((row) => {
-    const isNew = !caught || isNewToDex(caught, { speciesId: row.speciesId, formId: row.formId });
+    const isNew = isNewToDex(caught, { speciesId: row.speciesId, formId: row.formId });
     // Ball de la catégorie du Pokémon : nouveau ou déjà capturé.
     const ballItemId = ballPlan[isNew ? 'new' : 'caught'];
     return {
       ...row,
+      state: row.kind === 'normal' ? zonePokemonState(dex, row) : announcedPokemonState(dex, row),
       isNew,
       ballItemId,
       chance: captureChance(ballItemId, row.speciesId, row.formId, input.boost),

@@ -7,8 +7,11 @@ import type { Weather } from './schemas';
  * cohérence des collections sache que ces formes s'obtiennent.
  */
 
-/** Ce qui fait changer de forme : la météo du combat, la moitié des PV, ou chaque attaque. */
-export type BattleFormTrigger = 'weather' | 'halfHp' | 'attack';
+/**
+ * Ce qui fait changer de forme : la météo du combat, la moitié des PV, chaque attaque lancée, ou
+ * la posture (`stance` : prise après une attaque reçue, quittée après une attaque lancée).
+ */
+export type BattleFormTrigger = 'weather' | 'halfHp' | 'attack' | 'stance';
 
 /** Règle de changement de forme d'une forme de départ. */
 export interface BattleFormRule {
@@ -24,7 +27,8 @@ export interface BattleFormRule {
 /**
  * Règles par forme de départ (nom PokéAPI de l'espèce pour sa forme par défaut, sinon de la
  * forme) : Morphéo et Ceriflor selon la météo, Darumacho (normal et de Galar) en Mode Transe à la
- * moitié de ses PV, Meloetta une fois sur 4 à chacune de ses attaques.
+ * moitié de ses PV, Meloetta une fois sur 4 à chacune de ses attaques, Exagide avec Déclic
+ * Tactique (Assaut après une attaque reçue, Parade après une attaque lancée).
  */
 export const BATTLE_FORM_RULES: Readonly<Record<string, BattleFormRule>> = {
   castform: {
@@ -43,4 +47,5 @@ export const BATTLE_FORM_RULES: Readonly<Record<string, BattleFormRule>> = {
     forms: [{ name: 'darmanitan-galar-zen' }],
   },
   meloetta: { trigger: 'attack', chance: 0.25, forms: [{ name: 'meloetta-pirouette' }] },
+  aegislash: { trigger: 'stance', ability: 'stance-change', forms: [{ name: 'aegislash-blade' }] },
 };

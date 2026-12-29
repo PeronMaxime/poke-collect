@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { STAT_NAMES } from '@poke/data';
 import { MAX_IV } from '@poke/game-core';
 import type { AutoTransferFilter, GameContext } from '@poke/game-core';
-import { Modal, PokemonSprite } from '../../components/ui';
+import { Modal } from '../../components/ui';
 import { speciesName } from '../../lib/labels';
 import { readStoredJson, writeStoredJson } from '../../lib/storage';
+import { ZonePokemonSprite } from './ZonePokemonSprite';
+import type { ZonePokemonState } from './zoneDex';
 
 /**
  * Transfert automatique des captures au retour d'expédition : un filtre global (page des
@@ -142,10 +144,12 @@ export function GlobalAutoTransferDialog({
   );
 }
 
-/** Espèce proposée parmi celles à garder ; sa forme ne sert qu'au sprite. */
+/** Espèce proposée parmi celles à garder ; sa forme et son aspect ne servent qu'à l'afficher. */
 export interface KeepCandidate {
   speciesId: number;
   formId: number | null;
+  /** Aspect selon le Pokédex : le nom d'un Pokémon jamais vu reste caché. */
+  state: ZonePokemonState;
 }
 
 /**
@@ -339,7 +343,7 @@ function KeepSpeciesPicker({
     ...candidates,
     ...kept
       .filter((id) => !candidates.some((c) => c.speciesId === id))
-      .map((speciesId) => ({ speciesId, formId: null })),
+      .map((speciesId) => ({ speciesId, formId: null, state: 'caught' as const })),
   ];
   if (shown.length === 0) return null;
   const toggle = (speciesId: number) => {
@@ -357,9 +361,9 @@ function KeepSpeciesPicker({
     <div>
       <p className="mb-1 font-medium">Espèces à garder</p>
       <ul className="flex flex-wrap gap-1.5">
-        {shown.map(({ speciesId, formId }) => {
+        {shown.map(({ speciesId, formId, state }) => {
           const on = kept.includes(speciesId);
-          const name = speciesName(ctx, speciesId);
+          const name = state === 'unseen' ? '???' : speciesName(ctx, speciesId);
           return (
             <li key={speciesId}>
               <button
@@ -374,7 +378,7 @@ function KeepSpeciesPicker({
                 }`}
                 onClick={() => toggle(speciesId)}
               >
-                <PokemonSprite speciesId={speciesId} formId={formId} size={28} alt="" />
+                <ZonePokemonSprite speciesId={speciesId} formId={formId} state={state} size={28} />
                 {on && '✓ '}
                 {name}
               </button>

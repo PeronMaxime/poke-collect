@@ -209,6 +209,12 @@ export const abilityEffectSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('weatherImmunity'), conditions: abilityConditionsSchema }),
   /** Combat : ne subit jamais de coup critique (Armurbaston, Coque Armure). */
   z.object({ type: z.literal('critImmunity'), conditions: abilityConditionsSchema }),
+  /**
+   * Combat : passe en forme offensive après avoir reçu une attaque, et reprend sa forme de départ
+   * après avoir attaqué (Déclic Tactique d'Exagide). Les formes sont dans `BATTLE_FORM_RULES`
+   * (déclencheur `stance`) : sans effet sur un Pokémon qui n'y est pas.
+   */
+  z.object({ type: z.literal('stanceChange'), conditions: abilityConditionsSchema }),
   /** Combat : mis K.O. par une attaque physique, inflige cette fraction de ses PV max à l'attaquant (Boom Final). */
   z.object({
     type: z.literal('aftermath'),

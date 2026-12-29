@@ -18,8 +18,8 @@ import type {
 } from '../schemas';
 
 /**
- * Quêtes des légendaires de Kanto, Johto et Hoenn (celles de Sinnoh et d'Unys sont dans
- * `sinnoh-quests.ts` et `unys-quests.ts`, qui reprennent ces briques) : une petite histoire par légendaire. Les
+ * Quêtes des légendaires de Kanto, Johto et Hoenn (celles de Sinnoh, d'Unys et de Kalos sont
+ * dans `sinnoh-quests.ts`, `unys-quests.ts` et `kalos-quests.ts`, qui reprennent ces briques) : une petite histoire par légendaire. Les
  * étapes mêlent progression (quêtes, Pokédex), captures, expéditions aux conditions précises
  * (Pokémon exact dans l'équipe, météo ou moment du départ) et objets de quête, trouvés au fil des
  * rencontres. Chaque étape validée dévoile son dénouement ; la dernière fait apparaître le
@@ -384,6 +384,10 @@ export const QUEST_ZONE_STEPS: Record<string, { zoneId: string; count: number }>
   demeteros: { zoneId: 'sanctuaire-abondance', count: 2 },
   kyurem: { zoneId: 'grotte-abyssale', count: 2 },
   genesect: { zoneId: 'labo-p2', count: 2 },
+  zygarde: { zoneId: 'fond-grotte-coda', count: 2 },
+  diancie: { zoneId: 'royaume-des-diamants', count: 2 },
+  hoopa: { zoneId: 'chambre-neant', count: 2 },
+  volcanion: { zoneId: 'vallee-des-geysers', count: 2 },
 };
 
 // --- Dresseurs de quêtes ------------------------------------------------------------------------

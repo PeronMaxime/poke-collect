@@ -1,0 +1,38 @@
+{
+  "profils": {
+    "occasionnel": {
+      "connexions": 2,
+      "combats": 5,
+      "donjons": 1,
+      "arenes": 1,
+      "tauxVictoire": 0.8,
+      "heuresExpedition": 10,
+      "heuresFouille": 10,
+      "parcellesAchetees": 0
+    },
+    "regulier": {
+      "connexions": 4,
+      "combats": 8,
+      "donjons": 2,
+      "arenes": 1,
+      "tauxVictoire": 0.85,
+      "heuresExpedition": 16,
+      "heuresFouille": 12,
+      "parcellesAchetees": 5
+    },
+    "assidu": {
+      "connexions": 6,
+      "combats": 12,
+      "donjons": 3,
+      "arenes": 2,
+      "tauxVictoire": 0.9,
+      "heuresExpedition": 22,
+      "heuresFouille": 22,
+      "parcellesAchetees": 12
+    }
+  },
+  "heuresEveil": 16,
+  "arenesDisponibles": 10,
+  "jetonsDepart": 100,
+  "cibles": []
+}

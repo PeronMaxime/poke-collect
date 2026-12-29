@@ -107,6 +107,15 @@ describe('seedContent', () => {
     expect(unys.speciesIds.filter((id) => !obtainable.has(id))).toEqual([]);
   });
 
+  it('rend obtenables les 72 espèces de Kalos', () => {
+    const obtainable = obtainableSpecies();
+    const kalos = seedContent.regions.find((r) => r.id === 'kalos')!;
+    expect(kalos.speciesIds).toHaveLength(72);
+    expect(kalos.starterSpeciesIds).toEqual([650, 653, 656]);
+    expect(kalos.enabled).toBe(true);
+    expect(kalos.speciesIds.filter((id) => !obtainable.has(id))).toEqual([]);
+  });
+
   it('ne compte que les badges de la région demandée', () => {
     const issues = contentIssues({
       ...seedContent,
@@ -155,7 +164,7 @@ describe('seedContent', () => {
       .filter((i) => i.severity === 'error')
       .map((i) => `${i.entityId}: ${i.message}`);
     expect(messages).toEqual([
-      'dojo-karate: Condition de déblocage : 60 badge(s) requis, 45 existent',
+      'dojo-karate: Condition de déblocage : 60 badge(s) requis, 51 existent',
       'dojo-karate: Condition de déblocage : dresseur « personne » inconnu',
     ]);
     const single = {
@@ -229,7 +238,7 @@ describe('cohérence du contenu', () => {
       'gamin-tom: Nature « grincheuse » inconnue',
       'gamin-tom: Un type est à la fois imposé et interdit',
       'fillette-lise: Condition de déblocage : dresseur « personne » inconnu',
-      'scout-rick: Condition de déblocage : 60 badge(s) requis, 45 existent',
+      'scout-rick: Condition de déblocage : 60 badge(s) requis, 51 existent',
     ]);
     expect(
       gameContentSchema.safeParse({ ...seedContent, trainers: [{ ...tom, team: [] }] }).success,
@@ -261,6 +270,7 @@ describe('cohérence du contenu', () => {
       'Table de butin « Butin de fouilles (Hoenn) »',
       'Table de butin « Butin de fouilles (Sinnoh) »',
       'Table de butin « Butin de fouilles (Unys) »',
+      'Table de butin « Butin de fouilles (Kalos) »',
       'Table de butin « Butin des berges »',
       'Article de boutique « poke-ball »',
       'Article de boutique « poke-ball-x10 »',
@@ -534,6 +544,9 @@ describe('cohérence du contenu', () => {
       'Quête « Le héros de l’idéal »',
       'Quête « Le héros de la vérité »',
       'Quête « Le dragon vide »',
+      'Quête « L’arbre de vie »',
+      'Quête « Le cocon de destruction »',
+      'Quête « Le gardien de l’équilibre »',
       'Lot de coffre « gold-gold-bottle-cap »',
     ]);
   });
@@ -575,7 +588,7 @@ describe('Pokémon évolués en expédition', () => {
 
   it('suivent les règles dans chaque région écrite à la main', () => {
     expect(handMade.map((r) => r.id)).toEqual(
-      expect.arrayContaining(['kanto', 'johto', 'hoenn', 'sinnoh', 'unys']),
+      expect.arrayContaining(['kanto', 'johto', 'hoenn', 'sinnoh', 'unys', 'kalos']),
     );
     for (const region of handMade) {
       expect(expeditionRuleIssues(region.id, zonesOf(region.id)), region.id).toEqual([]);

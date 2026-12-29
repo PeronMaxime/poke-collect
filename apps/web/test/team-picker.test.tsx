@@ -1,5 +1,12 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { GameContent } from '@poke/content';
+import type { PokemonDto, StartExpeditionInput } from '@poke/shared';
+import { api } from '../src/lib/api';
+import {
+  storeZoneSettings,
+  storedZoneSettings,
+} from '../src/features/expeditions/launch/zoneSettings';
 import { newPlayer, renderGame } from './game';
 
 /**
@@ -10,6 +17,43 @@ import { newPlayer, renderGame } from './game';
 describe('choix de l’équipe', () => {
   beforeAll(async () => {
     await newPlayer();
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('laisse au Centre un Pokémon en soins de l’équipe préparée', async () => {
+    const [starter] = await api<PokemonDto[]>('/api/pokemon');
+    const { zones } = await api<GameContent>('/api/content');
+    // Second Pokémon de l'équipe préparée, en soins : ajouté à la réponse de l'API.
+    const healing: PokemonDto = {
+      ...starter!,
+      id: crypto.randomUUID(),
+      healUntil: new Date(Date.now() + 30 * 60_000).toISOString(),
+      healSlot: 0,
+    };
+    const team = [healing.id, starter!.id];
+    for (const zone of zones) storeZoneSettings(zone.id, { team });
+    const sent: StartExpeditionInput[] = [];
+    const realFetch = globalThis.fetch;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (input === '/api/pokemon') return Response.json([starter, healing]);
+      if (input === '/api/expeditions' && init?.method === 'POST') {
+        // Départ retenu, pas lancé : le starter reste libre pour le test suivant.
+        sent.push(JSON.parse(init.body as string) as StartExpeditionInput);
+        return Response.json({ error: 'NO_FREE_SLOT' }, { status: 409 });
+      }
+      return realFetch(input, init);
+    });
+
+    renderGame('#expeditions');
+    const [send] = await screen.findAllByRole('button', { name: 'Envoyer une équipe' });
+    fireEvent.click(send!);
+    const go = await screen.findByRole('button', { name: 'Partir' });
+    await waitFor(() => expect(go).toHaveProperty('disabled', false));
+    fireEvent.click(go);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]!.team).toEqual([starter!.id]);
+    // L'équipe préparée n'est pas perdue : il la rejoindra une fois soigné.
+    expect(storedZoneSettings(sent[0]!.zoneId).team).toEqual(team);
   });
 
   it('choisit le starter, puis lance l’expédition', async () => {

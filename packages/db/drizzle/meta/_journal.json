@@ -1632,6 +1632,69 @@
       "when": 1797599904676,
       "tag": "0232_taches_arenes_profils",
       "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1798450162528,
+      "tag": "0233_kalos",
+      "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1798450164159,
+      "tag": "0234_taches_kalos",
+      "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1798451474702,
+      "tag": "0235_formes_lepidonille_couafarel",
+      "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1798454171047,
+      "tag": "0236_fossiles_kalos_un_seul_site",
+      "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1798454785729,
+      "tag": "0237_souterrains_sachet_chantibonbon",
+      "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1798454997064,
+      "tag": "0238_sachet_chantibonbon_avec_kalos",
+      "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1798455693364,
+      "tag": "0239_declic_tactique",
+      "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1798456345433,
+      "tag": "0240_reglages_talents_kalos",
+      "breakpoints": true
+    },
+    {
+      "idx": 241,
+      "version": "7",
+      "when": 1798558386145,
+      "tag": "0241_taches_referencement",
+      "breakpoints": true
     }
   ]
 }

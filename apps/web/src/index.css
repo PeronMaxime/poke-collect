@@ -296,6 +296,76 @@ main h2 {
   background-color: var(--tile);
 }
 
+/*
+ * Cartes des zones d'expédition qui sortent de l'ordinaire, à poser avec tile : fond à motif, et
+ * liseré à coins ornés dessiné par-dessus le contenu (le bandeau couvrirait une ombre intérieure).
+ * Hors couche, pour l'emporter sur tile.
+ */
+.zone-special,
+.zone-quest {
+  position: relative;
+  border-color: var(--zone-edge);
+  background-color: var(--zone-bg);
+  box-shadow: 3px 3px 0 var(--win-shadow);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border: 3px solid var(--zone-line);
+    border-radius: 0.25rem;
+  }
+}
+/* Zone spéciale (condition en plus des badges) : turquoise rayé, coins carrés. */
+.zone-special {
+  --zone-edge: #14606a;
+  --zone-line: #4fb8b4;
+  --zone-bg: #e2f4ee;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgb(40 150 150 / 0.1) 0 6px,
+    transparent 6px 18px
+  );
+  &::after {
+    --corner: linear-gradient(var(--zone-line), var(--zone-line)) no-repeat;
+    background:
+      var(--corner) 0 0 / 7px 7px,
+      var(--corner) 100% 0 / 7px 7px,
+      var(--corner) 0 100% / 7px 7px,
+      var(--corner) 100% 100% / 7px 7px;
+  }
+  .dark & {
+    --zone-edge: #061c24;
+    --zone-line: #2f8f90;
+    --zone-bg: #17363f;
+    background-image: repeating-linear-gradient(
+      135deg,
+      rgb(90 210 200 / 0.07) 0 6px,
+      transparent 6px 18px
+    );
+  }
+}
+/* Zone d'une quête : violet étoilé, cadre doré à coins taillés en biseau. */
+.zone-quest {
+  --zone-edge: #4a2a78;
+  --zone-line: #d9a21c;
+  --zone-bg: #efe6fa;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' shape-rendering='crispEdges' fill='%237846be' fill-opacity='.15'%3E%3Cpath d='M10 6h2v4h4v2h-4v4h-2v-4h-4v-2h4zM35 31h2v3h3v2h-3v3h-2v-3h-3v-2h3zM36 10h2v2h-2zM12 36h2v2h-2z'/%3E%3C/svg%3E");
+  &::after {
+    background:
+      linear-gradient(135deg, var(--zone-line) 10px, transparent 10px) 0 0 / 51% 51% no-repeat,
+      linear-gradient(225deg, var(--zone-line) 10px, transparent 10px) 100% 0 / 51% 51% no-repeat,
+      linear-gradient(45deg, var(--zone-line) 10px, transparent 10px) 0 100% / 51% 51% no-repeat,
+      linear-gradient(315deg, var(--zone-line) 10px, transparent 10px) 100% 100% / 51% 51% no-repeat;
+  }
+  .dark & {
+    --zone-edge: #150a2a;
+    --zone-line: #c8952a;
+    --zone-bg: #2e2350;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' shape-rendering='crispEdges' fill='%23c8aaff' fill-opacity='.12'%3E%3Cpath d='M10 6h2v4h4v2h-4v4h-2v-4h-4v-2h4zM35 31h2v3h3v2h-3v3h-2v-3h-3v-2h3zM36 10h2v2h-2zM12 36h2v2h-2z'/%3E%3C/svg%3E");
+  }
+}
+
 /* Case d'un sprite (équipe, Pokémon d'une zone) : petit carré d'herbe. */
 @utility sprite-well {
   display: grid;
@@ -721,9 +791,9 @@ main h2 {
   position: absolute;
   inset-block: 0;
   left: 0;
-  width: calc(100% + 256px);
+  width: calc(100% + 256px * var(--trail-zoom, 1));
   background-repeat: repeat-x;
-  background-size: 256px 96px;
+  background-size: calc(256px * var(--trail-zoom, 1)) calc(96px * var(--trail-zoom, 1));
   will-change: transform;
   animation: trail-scroll 7s linear infinite;
 }
@@ -749,9 +819,40 @@ main h2 {
 .trail[data-paused] .trail-walker {
   animation-play-state: paused;
 }
+/*
+ * Paysage de l'écran-titre (accueil) : le même décor agrandi (`--trail-zoom`, nombre entier pour
+ * garder des pixels nets), posé au bas d'un ciel uni. De nuit en thème sombre, par un voile.
+ */
+.title-scene {
+  --trail-zoom: 2;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: #90d0f8;
+  @media (min-width: 48rem) {
+    --trail-zoom: 3;
+  }
+  & .trail {
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(96px * var(--trail-zoom));
+  }
+  & .trail-near {
+    animation-duration: 18s;
+  }
+  & .trail-far {
+    animation-duration: 80s;
+  }
+  .dark &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: rgb(12 20 52 / 0.66);
+  }
+}
 @keyframes trail-scroll {
   to {
-    transform: translateX(-256px);
+    transform: translateX(calc(-256px * var(--trail-zoom, 1)));
   }
 }
 @keyframes trail-step {

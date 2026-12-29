@@ -45,6 +45,15 @@ import {
   sinnohQuestTrainers,
   sinnohQuests,
 } from './sinnoh-quests';
+import { kalosRegion, kalosTrainers, kalosZones } from './kalos';
+import {
+  kalosFormItems,
+  kalosFormQuestTrainers,
+  kalosFormQuests,
+  kalosQuestItems,
+  kalosQuestTrainers,
+  kalosQuests,
+} from './kalos-quests';
 import { unysRegion, unysTrainers, unysZones } from './unys';
 import {
   unysFormItems,
@@ -77,10 +86,9 @@ import { chestEntries, guildChestItems, guildQuests } from './guilds';
  * vit en base, se règle dans l'admin et s'en écarte librement. Modifier ces fichiers ne change
  * donc rien pour les joueurs ; pour cela, voir « Migration de contenu » dans docs/RECETTES.md.
  *
- * Un fichier par région (`kanto`, `johto`, `hoenn`, `sinnoh`, `unys`, puis `expansion` pour les
- * suivantes) et par domaine (`quests`, `sinnoh-quests`, `unys-quests`, `dungeons`, `guilds`, `loot`, `weather`,
- * `special-encounters`) ; celui-ci
- * règle l'équilibrage et les objets, et assemble le tout en `seedContent`. Il n'est pas exporté
+ * Un fichier par région (`kanto`, `johto`, `hoenn`, `sinnoh`, `unys`, `kalos`, puis `expansion`
+ * pour les suivantes) et par domaine (`quests`, `sinnoh-quests`, `unys-quests`, `kalos-quests`,
+ * `dungeons`, `guilds`, `loot`, `weather`, `special-encounters`) ; celui-ci règle l'équilibrage et les objets, et assemble le tout en `seedContent`. Il n'est pas exporté
  * par `@poke/content`, pour ne pas partir dans le navigateur des joueurs.
  *
  * Valeurs de départ : docs/plans/PLAN.md, section 7.
@@ -95,6 +103,7 @@ const CASINO_REGION_PRIZES: [string, number, string][] = [
   ['kecleon', 352, 'hoenn'],
   ['rotom', 479, 'sinnoh'],
   ['zorua', 570, 'unys'],
+  ['klefki', 707, 'kalos'],
 ];
 
 /** Aromates proposés dans le contenu de test : nature PokéAPI et nom français. */
@@ -556,6 +565,7 @@ const regions: Region[] = [
   hoennRegion,
   sinnohRegion,
   unysRegion,
+  kalosRegion,
   ...expansionRegions,
 ];
 
@@ -971,6 +981,8 @@ export const seedContent: GameContentData = withOwnLootTables({
       sinnohFormItems,
       unysQuestItems,
       unysFormItems,
+      kalosQuestItems,
+      kalosFormItems,
       [oddKeystone],
       artifactItems,
       [
@@ -1040,6 +1052,11 @@ export const seedContent: GameContentData = withOwnLootTables({
       entries: [...caveLoot(), loot('cover-fossil', 0.04), loot('plume-fossil', 0.04)],
     },
     {
+      id: 'butin-fouilles-kalos',
+      name: 'Butin de fouilles (Kalos)',
+      entries: [...caveLoot(), loot('jaw-fossil', 0.04), loot('sail-fossil', 0.04)],
+    },
+    {
       id: 'butin-mer',
       name: 'Butin des berges',
       entries: [
@@ -1072,6 +1089,7 @@ export const seedContent: GameContentData = withOwnLootTables({
       ...hoennZones,
       ...sinnohZones,
       ...unysZones,
+      ...kalosZones,
       ...expansionZones,
     ]),
   ),
@@ -1081,6 +1099,7 @@ export const seedContent: GameContentData = withOwnLootTables({
     ...hoennTrainers,
     ...sinnohTrainers,
     ...unysTrainers,
+    ...kalosTrainers,
     ...expansionTrainers,
     ...questTrainers,
     ...formQuestTrainers,
@@ -1088,6 +1107,8 @@ export const seedContent: GameContentData = withOwnLootTables({
     ...sinnohFormQuestTrainers,
     ...unysQuestTrainers,
     ...unysFormQuestTrainers,
+    ...kalosQuestTrainers,
+    ...kalosFormQuestTrainers,
   ],
   dungeons: seedDungeons(regions),
   shopCategories,
@@ -1103,6 +1124,8 @@ export const seedContent: GameContentData = withOwnLootTables({
     ...sinnohFormQuests,
     ...unysQuests,
     ...unysFormQuests,
+    ...kalosQuests,
+    ...kalosFormQuests,
   ],
   guildQuests,
   chestEntries,
@@ -1164,6 +1187,8 @@ function fossilItems(): SeedItem[] {
     fossil('armor-fossil', 'Fossile Armure', 410, 'Dinoclier', 180, 'rare'),
     fossil('cover-fossil', 'Fossile Plaque', 564, 'Carapagos', 180, 'rare'),
     fossil('plume-fossil', 'Fossile Plume', 566, 'Arkéapti', 180, 'rare'),
+    fossil('jaw-fossil', 'Fossile Mâchoire', 696, 'Ptyranidur', 180, 'rare'),
+    fossil('sail-fossil', 'Fossile Nageoire', 698, 'Amagara', 180, 'rare'),
   ];
 }
 

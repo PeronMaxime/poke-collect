@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { Reorder, useDragControls } from 'motion/react';
+import type { DragControls } from 'motion/react';
 
 /**
  * `ids` avec l'élément `index` échangé avec son voisin (`delta` = -1 au-dessus, 1 en dessous) ;
@@ -24,6 +25,33 @@ export function swapped(ids: readonly string[], index: number, delta: -1 | 1): r
  */
 export function withOrder(team: readonly string[], order: readonly string[]): string[] {
   return [...order, ...team.filter((id) => !order.includes(id))];
+}
+
+/** Lance le glisser d'une case à la souris (bouton gauche), sauf depuis un de ses boutons. */
+export function startMouseDrag(e: PointerEvent, controls: DragControls): void {
+  const fromButton = (e.target as Element).closest('button') !== null;
+  if (e.pointerType === 'mouse' && e.button === 0 && !fromButton) controls.start(e);
+}
+
+/** Poignée d'une case : seul endroit d'où elle se glisse au doigt (à la souris, `startMouseDrag`). */
+export function DragGrip({ controls }: { controls: DragControls }) {
+  return (
+    <span
+      aria-hidden
+      title="Glisser pour changer l’ordre"
+      className="grid h-8 w-5 shrink-0 cursor-grab touch-none place-items-center text-slate-400"
+      onPointerDown={(e) => {
+        if (e.pointerType !== 'mouse') controls.start(e);
+      }}
+    >
+      <svg viewBox="0 0 6 10" width="9" height="15" shapeRendering="crispEdges">
+        <path
+          d="M0 0h2v2h-2zM4 0h2v2h-2zM0 4h2v2h-2zM4 4h2v2h-2zM0 8h2v2h-2zM4 8h2v2h-2z"
+          fill="currentColor"
+        />
+      </svg>
+    </span>
+  );
 }
 
 /**
@@ -56,27 +84,7 @@ export function SortableSlot({
     // La case change de place dans le DOM : elle garde le focus.
     requestAnimationFrame(() => row.focus());
   };
-  const onPointerDown = (e: PointerEvent<HTMLLIElement>) => {
-    const fromButton = (e.target as Element).closest('button') !== null;
-    if (e.pointerType === 'mouse' && e.button === 0 && !fromButton) controls.start(e);
-  };
-  const grip = (
-    <span
-      aria-hidden
-      title="Glisser pour changer l’ordre"
-      className="grid h-8 w-5 shrink-0 cursor-grab touch-none place-items-center text-slate-400"
-      onPointerDown={(e) => {
-        if (e.pointerType !== 'mouse') controls.start(e);
-      }}
-    >
-      <svg viewBox="0 0 6 10" width="9" height="15" shapeRendering="crispEdges">
-        <path
-          d="M0 0h2v2h-2zM4 0h2v2h-2zM0 4h2v2h-2zM4 4h2v2h-2zM0 8h2v2h-2zM4 8h2v2h-2z"
-          fill="currentColor"
-        />
-      </svg>
-    </span>
-  );
+  const grip = <DragGrip controls={controls} />;
   return (
     <Reorder.Item
       as="li"
@@ -85,7 +93,7 @@ export function SortableSlot({
       dragControls={controls}
       tabIndex={0}
       onKeyDown={onKeyDown}
-      onPointerDown={onPointerDown}
+      onPointerDown={(e) => startMouseDrag(e, controls)}
       onDragStart={() => setDragging(true)}
       onDragEnd={() => setDragging(false)}
       aria-label={`${label} (flèches haut et bas pour changer l’ordre)`}

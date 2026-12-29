@@ -5,8 +5,9 @@
  */
 import type { ReactNode } from 'react';
 import type { Weather, Zone } from '@poke/content';
-import type { CaughtDex, GameContext, PlayerBonuses } from '@poke/game-core';
+import type { GameContext, PlayerBonuses } from '@poke/game-core';
 import type { PokemonDto, RoamerDto, StartExpeditionInput } from '@poke/shared';
+import type { ZoneDex } from '../zoneDex';
 import { BallsSection } from './BallsSection';
 import { BerriesSection } from './BerriesSection';
 import { LaunchBanner, LaunchSummary } from './LaunchBanner';
@@ -32,7 +33,7 @@ export function LaunchExpeditionForm({
   bonuses,
   weather,
   roamers = [],
-  caught,
+  dex,
   team,
   members,
   renderTeam,
@@ -62,10 +63,8 @@ export function LaunchExpeditionForm({
   weather?: Weather | null;
   /** Pokémon fuyards cachés dans la zone en ce moment. */
   roamers?: RoamerDto[];
-  /**
-   * Captures du Pokédex (catégorie « nouveau » ou « déjà capturé ») ; absent = tout est nouveau.
-   */
-  caught?: CaughtDex;
+  /** Pokédex du joueur : aspect des Pokémon rencontrés, nouveaux ou déjà capturés. */
+  dex: ZoneDex;
   team: string[];
   members: PokemonDto[];
   /**
@@ -102,7 +101,7 @@ export function LaunchExpeditionForm({
     bonuses,
     weather,
     roamers,
-    caught,
+    dex,
     team,
     members,
     duration: previewMinutes,

@@ -3,10 +3,13 @@
  */
 import { useMemo, useState } from 'react';
 import { isTransferableSpecies } from '@poke/game-core';
-import { PokemonSprite, ViewTabs } from '../../../components/ui';
+import type { GameContext } from '@poke/game-core';
+import { ViewTabs } from '../../../components/ui';
 import { itemIcon, itemName, speciesName } from '../../../lib/labels';
 import { ZoneAutoTransferDialog, autoTransferLabel } from '../AutoTransferSettings';
+import { ZonePokemonSprite } from '../ZonePokemonSprite';
 import { SECTION_TITLE } from '../../common/dialogParts';
+import type { EncounterRow } from './preview';
 import type { LaunchModel } from './useLaunchExpedition';
 import { BallIcon, Chevron, PREVIEW_ROW, ShareBar } from './parts';
 
@@ -42,11 +45,12 @@ export function LaunchPreview({ launch }: { launch: LaunchModel }) {
         <div className="flex flex-wrap gap-1 px-3 pb-3 lg:hidden">
           {encounterRows.map((row) => (
             <span key={row.key} className="sprite-well size-10">
-              <PokemonSprite
+              <ZonePokemonSprite
                 speciesId={row.speciesId}
                 formId={row.formId}
+                state={row.state}
                 size={36}
-                alt={speciesName(ctx, row.speciesId, row.formId)}
+                alt={encounterName(ctx, row)}
               />
             </span>
           ))}
@@ -78,6 +82,10 @@ export function LaunchPreview({ launch }: { launch: LaunchModel }) {
   );
 }
 
+/** Nom d'un Pokémon rencontré, caché tant que son espèce n'a pas été vue. */
+const encounterName = (ctx: GameContext, row: EncounterRow) =>
+  row.state === 'unseen' ? '???' : speciesName(ctx, row.speciesId, row.formId);
+
 /** Pokémon rencontrés : part des rencontres et chance de capture avec la Ball de leur catégorie. */
 function EncounterList({ launch }: { launch: LaunchModel }) {
   const { ctx, encounterRows, maxShare } = launch;
@@ -102,10 +110,17 @@ function EncounterList({ launch }: { launch: LaunchModel }) {
                     ? 'border-amber-500'
                     : row.kind === 'special'
                       ? 'border-violet-400'
-                      : ''
+                      : row.state === 'shiny'
+                        ? 'shiny-well'
+                        : ''
                 }`}
               >
-                <PokemonSprite speciesId={row.speciesId} formId={row.formId} size={36} />
+                <ZonePokemonSprite
+                  speciesId={row.speciesId}
+                  formId={row.formId}
+                  state={row.state}
+                  size={36}
+                />
               </span>
               <span className="min-w-0">
                 <span
@@ -118,7 +133,7 @@ function EncounterList({ launch }: { launch: LaunchModel }) {
                   }`}
                 >
                   {row.kind === 'roamer' ? '✦ ' : row.kind === 'special' ? '✧ ' : ''}
-                  {ctx.species(row.speciesId, row.formId)!.nameFr}
+                  {encounterName(ctx, row)}
                 </span>
                 <span
                   className={`flex items-center gap-1 text-[11px] ${
@@ -146,7 +161,7 @@ function EncounterList({ launch }: { launch: LaunchModel }) {
         ))}
       </ul>
       <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-        Grisé : pas de Ball prévue (un shiny reçoit toujours la Ball « Shiny »).
+        Ligne estompée : pas de Ball prévue (un shiny reçoit toujours la Ball « Shiny »).
       </p>
     </>
   );

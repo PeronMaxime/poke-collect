@@ -20,13 +20,13 @@ import {
   shinyProbability,
   zoneWeather,
 } from '@poke/game-core';
-import type { CaughtDex, GameContext, PlayerBonuses } from '@poke/game-core';
+import type { GameContext, PlayerBonuses } from '@poke/game-core';
 import type { PokemonDto, RoamerDto } from '@poke/shared';
 import { useNow } from '../../../components/ui';
 import { formatDuration, formatPercentBonus, formatShinyRate } from '../../../lib/labels';
 import { useShinyBonus } from '../../../lib/queries';
 import { zoneWeatherForecast } from '../../common/WeatherIcon';
-import { zoneSpecies, zoneTint } from '../../common/zoneBanner';
+import type { ZoneDex } from '../zoneDex';
 import {
   ballUsage,
   ballUsageText,
@@ -60,8 +60,8 @@ export interface LaunchInputs {
   weather?: Weather | null;
   /** Pokémon fuyards cachés dans la zone en ce moment. */
   roamers: RoamerDto[];
-  /** Captures du Pokédex ; absent = tout est nouveau. */
-  caught?: CaughtDex;
+  /** Pokédex du joueur : aspect des Pokémon rencontrés, nouveaux ou déjà capturés. */
+  dex: ZoneDex;
   team: string[];
   members: PokemonDto[];
   /** Temps d'expédition des estimations (XP, butin, fuyards), en minutes. */
@@ -127,7 +127,7 @@ export function useLaunchExpedition(inputs: LaunchInputs) {
     members,
     roamers: inputs.roamers,
     attracted: attractedTypes(ctx, env),
-    caught: inputs.caught,
+    dex: inputs.dex,
     ballPlan,
     boost: berryId ? ctx.itemEffect(berryId, 'captureBoost')?.multiplier : undefined,
     affinityCount: check.affinityCount,
@@ -224,7 +224,6 @@ export function useLaunchExpedition(inputs: LaunchInputs) {
       .filter(Boolean)
       .join(', '),
     chainText: chainSummary(ctx, chain),
-    tint: zoneTint(zoneSpecies(ctx, zone)),
     status: launchStatus(inputs.team, check.errors),
   };
 }

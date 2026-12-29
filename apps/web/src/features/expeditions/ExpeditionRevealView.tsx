@@ -3,7 +3,7 @@
  * Partagé avec le simulateur de l'admin.
  */
 import { Fragment, useEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import type { Zone } from '@poke/content';
 import type { GameContext, PokemonInstance } from '@poke/game-core';
@@ -25,7 +25,8 @@ import {
   SECTION_TITLE,
   SheetSection,
 } from '../common/dialogParts';
-import { BANNER_LABEL, CHECKER, TINTED_BANNER, zoneSpecies, zoneTint } from '../common/zoneBanner';
+import { BANNER_LABEL } from '../common/zoneBanner';
+import { ZoneBackdrop } from '../common/ZoneBackdrop';
 import { returnSummary, revealStep } from './returnSummary';
 import type { ExpeditionResult } from './returnSummary';
 
@@ -43,31 +44,11 @@ export type RevealPokemon = Pick<
   'speciesId' | 'formId' | 'isShiny' | 'gender' | 'ivs'
 >;
 
-/** Bandeau du retour : celui de la zone (image ou teinte du type dominant), comme au départ. */
-function ReturnBanner({
-  ctx,
-  zone,
-  onClose,
-}: {
-  ctx: GameContext;
-  zone: Zone;
-  onClose: () => void;
-}) {
+/** Bandeau du retour : celui de la zone (image ou paysage de l'habitat), comme au départ. */
+function ReturnBanner({ zone, onClose }: { zone: Zone; onClose: () => void }) {
   return (
     <header className="relative flex min-h-[4.5rem] shrink-0 flex-wrap items-center gap-2 border-b-[3px] border-ink px-3 py-3 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:px-4">
-      {zone.image ? (
-        <img
-          src={zone.image}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover dark:brightness-75"
-        />
-      ) : (
-        <span
-          aria-hidden
-          className={`absolute inset-0 ${TINTED_BANNER}`}
-          style={{ '--tint': zoneTint(zoneSpecies(ctx, zone)), ...CHECKER } as CSSProperties}
-        />
-      )}
+      <ZoneBackdrop zone={zone} />
       <div className="relative">
         <span className={`inline-block whitespace-nowrap ${BANNER_LABEL}`}>De retour !</span>
       </div>
@@ -130,6 +111,10 @@ function BallsCell({
     </div>
   );
 }
+
+/** Aucune capture transférée (valeur stable d'un rendu à l'autre). */
+const NO_TRANSFER: ReadonlySet<string> = new Set();
+
 /**
  * Résultat d'une expédition, rencontres une à une puis butin et XP. Sans accès aux données du
  * joueur : le jeu et le simulateur de l'admin le partagent. À poser dans un `Modal` aux classes
@@ -140,6 +125,7 @@ export function ExpeditionRevealView({
   expedition,
   pokemon,
   renderNewborn,
+  transferredIds = NO_TRANSFER,
   onClose,
   note,
   footer,
@@ -150,6 +136,8 @@ export function ExpeditionRevealView({
   pokemon: (id: string) => RevealPokemon | undefined;
   /** Actions sous un Pokémon capturé (surnom, étiquettes…). */
   renderNewborn?: (pokemonId: string) => ReactNode;
+  /** Captures transférées depuis cette fenêtre : « Tout afficher » ne les remontre pas. */
+  transferredIds?: ReadonlySet<string>;
   onClose: () => void;
   /** Message au-dessus des boutons (stock insuffisant, erreur). */
   note?: ReactNode;
@@ -158,6 +146,10 @@ export function ExpeditionRevealView({
 }) {
   const reduced = useReducedMotion();
   const [skipped, setSkipped] = useState(false);
+  // Toutes les rencontres sont apparues d'elles-mêmes : plus rien à afficher d'un coup.
+  const [revealed, setRevealed] = useState(false);
+  // Captures déjà transférées au clic sur « Tout afficher ».
+  const [hiddenIds, setHiddenIds] = useState(NO_TRANSFER);
   const instant = reduced || skipped;
   // « Tout afficher » mène directement en bas du récap (butin, XP).
   const bottom = useRef<HTMLDivElement>(null);
@@ -191,13 +183,19 @@ export function ExpeditionRevealView({
   return (
     <ResultFrame
       title={`Retour de ${place || 'l’expédition'}`}
-      header={zone && <ReturnBanner ctx={ctx} zone={zone} onClose={onClose} />}
+      header={zone && <ReturnBanner zone={zone} onClose={onClose} />}
       onClose={onClose}
       note={note}
       footer={
         <>
-          {!instant && (
-            <button className="btn-ghost mr-auto" onClick={() => setSkipped(true)}>
+          {!instant && !revealed && shown.length > 0 && (
+            <button
+              className="btn-ghost mr-auto"
+              onClick={() => {
+                setHiddenIds(transferredIds);
+                setSkipped(true);
+              }}
+            >
               Tout afficher
             </button>
           )}
@@ -238,15 +236,17 @@ export function ExpeditionRevealView({
           </motion.div>
         )}
 
-        {shown.length > 0 && (
+        {shown.some((e) => !e.pokemonId || !hiddenIds.has(e.pokemonId)) && (
           <HuntBoard
             ctx={ctx}
             shown={shown}
             firstNew={firstNew}
             pokemon={pokemon}
             renderNewborn={renderNewborn}
+            hiddenIds={hiddenIds}
             instant={instant}
             delay={delay}
+            onRevealed={() => setRevealed(true)}
           />
         )}
 
@@ -292,8 +292,10 @@ function HuntBoard({
   firstNew,
   pokemon,
   renderNewborn,
+  hiddenIds,
   instant,
   delay,
+  onRevealed,
 }: {
   ctx: GameContext;
   shown: ExpeditionResult['encounters'];
@@ -301,15 +303,20 @@ function HuntBoard({
   firstNew: ReadonlySet<number>;
   pokemon: (id: string) => RevealPokemon | undefined;
   renderNewborn?: (pokemonId: string) => ReactNode;
+  /** Captures à ne pas montrer (déjà transférées). */
+  hiddenIds: ReadonlySet<string>;
   /** Sans animation : tout est affiché d'emblée. */
   instant: boolean | null;
   /** Secondes avant l'apparition de la rencontre à cette position. */
   delay: (index: number) => number;
+  /** Dernière rencontre apparue. */
+  onRevealed: () => void;
 }) {
   return (
     <SheetSection title="Tableau de chasse">
       <div className="grid grid-cols-2 gap-x-2 gap-y-4 pt-1.5 sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]">
         {shown.map((e, i) => {
+          if (e.pokemonId && hiddenIds.has(e.pokemonId)) return null;
           const captive = (e.pokemonId ? pokemon(e.pokemonId) : undefined) ?? e.pokemon;
           const outcome = OUTCOMES[e.outcome];
           return (
@@ -321,6 +328,7 @@ function HuntBoard({
               initial={instant ? false : { opacity: 0, scale: 0.6, rotate: -8 }}
               animate={{ opacity: 1, scale: 1, rotate: 0 }}
               transition={{ delay: delay(i), type: 'spring', stiffness: 260, damping: 18 }}
+              onAnimationComplete={i === shown.length - 1 ? onRevealed : undefined}
             >
               {firstNew.has(i) ? (
                 <CornerTag className="bg-brand-500">Nouveau !</CornerTag>

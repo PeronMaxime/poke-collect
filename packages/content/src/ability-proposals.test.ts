@@ -14,9 +14,9 @@ describe('propositions de talents', () => {
     expect(issues.filter((i) => i.entity === 'ability')).toEqual([]);
   });
 
-  it('couvrent tous les talents des Pokémon de Kanto à Unys', () => {
+  it('couvrent tous les talents des Pokémon de Kanto à Kalos', () => {
     const wanted = new Set(
-      species.filter((s) => s.id <= 649).flatMap((s) => s.abilities.map((a) => a.name)),
+      species.filter((s) => s.id <= 721).flatMap((s) => s.abilities.map((a) => a.name)),
     );
     const proposed = new Set(ABILITY_PROPOSALS.map((a) => a.id));
     expect([...wanted].filter((id) => !proposed.has(id))).toEqual([]);

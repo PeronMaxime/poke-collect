@@ -92,6 +92,8 @@ change) : elle se met à jour avec le code, jamais « plus tard ».
   de contenu (`deploy/Caddyfile`) : le retoucher (ou le reformater) demande de recopier la nouvelle
   empreinte, que `node scripts/csp-check.mjs apps/web/dist apps/admin/dist` affiche après le build.
   Pas de nouveau script en ligne, d'`eval` ni de ressource d'un autre site sans adapter la CSP.
+- **Une page avec sa propre adresse se déclare dans `SITE_PAGES`** (`apps/web/src/lib/site-pages.ts`) :
+  sinon elle marche en développement mais répond 404 en production.
 - **Changer une règle fait échouer `golden.test.ts`** : c'est voulu. Relire l'écart, puis
   réenregistrer avec `pnpm --filter @poke/game-core exec vitest run -u` (`test -- -u` ne
   réenregistre rien).

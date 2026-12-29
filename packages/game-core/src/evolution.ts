@@ -133,7 +133,7 @@ function detailsByTargetForm(
       : canEvolveInForm(formId, child.speciesId)
         ? child.details.filter((d) => d.requiredForm === undefined)
         : [];
-  const counterpart = counterpartFormId(formId, child.speciesId);
+  const counterpart = counterpartFormId(fromSpeciesId, formId, child.speciesId);
   const groups = new Map<number | null, DetailGroup>();
   for (const detail of details) {
     // Forme d'arrivée imposée (Pikachu → Raichu d'Alola), sinon même suffixe.
@@ -276,7 +276,7 @@ export function evolutionOptions(
       options = options.map((o) => (target(o) && o.generic ? { ...o, ...overridden } : o));
     } else if (canEvolveInForm(from, override.toSpeciesId)) {
       // Pas d'évolution générale (ou seulement des formes impossibles) : la surcharge la crée.
-      const toFormId = counterpartFormId(from, override.toSpeciesId);
+      const toFormId = counterpartFormId(fromSpeciesId, from, override.toSpeciesId);
       options = [
         ...options.filter((o) => !(target(o) && o.methods.length === 0)),
         { toSpeciesId: override.toSpeciesId, toFormId, generic: true, ...overridden },
@@ -409,7 +409,7 @@ export function evolvePokemon<T extends PokemonInstance>(
   ctx: GameContext,
   pokemon: T,
   toSpeciesId: number,
-  toFormId: number | null = counterpartFormId(pokemon.formId, toSpeciesId),
+  toFormId: number | null = counterpartFormId(pokemon.speciesId, pokemon.formId, toSpeciesId),
 ): T {
   const formId = toFormId;
   const from = ctx.species(pokemon.speciesId, pokemon.formId);

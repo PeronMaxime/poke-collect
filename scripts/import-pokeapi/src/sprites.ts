@@ -63,9 +63,16 @@ function itemSources(id: string): string[] {
   ];
 }
 
-/** Objets importés de PokéAPI, plus ceux du seed sans icône personnalisée (ex. Charme Chroma). */
+/**
+ * Objets importés de PokéAPI, plus ceux du seed : l'image de leur identifiant (ex. Charme Chroma),
+ * ou celle que désigne leur icône (`/api/sprites/items/prison-bottle.png` → `prison-bottle`).
+ */
 function itemIds(): string[] {
-  const seedIds = seedContent.items.filter((i) => !i.icon).map((i) => i.id);
+  const seedIds = seedContent.items.flatMap((i) => {
+    if (!i.icon) return [i.id];
+    const match = i.icon.match(/^\/api\/sprites\/items\/([a-z0-9-]+)\.png$/);
+    return match ? [match[1]!] : [];
+  });
   return [...new Set([...items.map((i) => i.name), ...seedIds])].sort();
 }
 

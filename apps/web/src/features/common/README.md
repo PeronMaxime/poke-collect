@@ -14,6 +14,8 @@ Ce que plusieurs onglets partagent : le choix d'une équipe, l'écran de combat 
   récapitulatif de l'équipe dans une fenêtre de départ.
 - `RegionTabs.tsx` (onglets de région mémorisés), `dialogParts.tsx` (cadres et pièces des
   fenêtres), `WeatherIcon.tsx`, `XpPreview.tsx`, `zoneBanner.ts`.
+- `ZoneBackdrop.tsx` et `trailScenes.ts` : fond des bandeaux de zone et de dresseur, un paysage en
+  pixel art selon l'habitat (en ville pour un dresseur sans zone : arènes, Ligue).
 - `ReportDialog.tsx` : signalement à la modération (motif, contexte facultatif, remerciement),
   depuis la fiche d'un dresseur et la discussion de guilde.
 - `heldItems.tsx` : objets tenus à bonus possédés (`useOwnedHeldItems`), badge de niveau et texte
