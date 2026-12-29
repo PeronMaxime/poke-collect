@@ -2,6 +2,7 @@
  * Case d'une expédition en cours : zone, temps écoulé, compte à rebours, et son résumé au survol.
  */
 import { Fragment } from 'react';
+import type { ReactNode } from 'react';
 import {
   IV_BALL_CATEGORIES,
   WEATHER_LABELS,
@@ -30,7 +31,8 @@ import { WEATHER_ICONS } from '../common/WeatherIcon';
 
 /**
  * Expédition en cours : ce qui s'est passé jusqu'ici, puis « Annuler » avant la durée minimale,
- * « Arrêter et récupérer » ensuite, « Récupérer » une fois revenue d'elle-même.
+ * « Arrêter et récupérer » ensuite, « Récupérer » une fois revenue d'elle-même. Son résumé
+ * apparaît au survol ou au focus de la case qui la contient (groupe `exp`, `ActiveExpeditionGrid`).
  */
 export function ActiveExpedition({
   ctx,
@@ -44,6 +46,7 @@ export function ActiveExpedition({
   onClaim,
   cancelling,
   onCancel,
+  grip,
 }: {
   ctx: GameContext;
   expedition: ExpeditionDto;
@@ -58,6 +61,8 @@ export function ActiveExpedition({
   onClaim: () => void;
   cancelling: boolean;
   onCancel: () => void;
+  /** Poignée pour déplacer la carte. */
+  grip: ReactNode;
 }) {
   const start = Date.parse(expedition.startedAt);
   const minEnd = Date.parse(expedition.minEndsAt);
@@ -72,7 +77,7 @@ export function ActiveExpedition({
   // Fuyards pas encore croisés : ceux déjà rencontrés ont leur propre ligne.
   const tracked = expedition.roamerQuestIds.filter((id) => !expedition.roamersMet.includes(id));
   return (
-    <div className={`tile group/exp relative p-3.5 ${done ? 'bg-done' : ''}`} tabIndex={0}>
+    <div className={`tile relative h-full p-3.5 ${done ? 'bg-done' : ''}`}>
       <ExpeditionSummary
         ctx={ctx}
         expedition={expedition}
@@ -80,7 +85,8 @@ export function ActiveExpedition({
         abilityEnv={abilityEnv}
         charm={charm}
       />
-      <div className="min-w-0">
+      <div className="absolute top-2 right-2">{grip}</div>
+      <div className="min-w-0 pr-5">
         {expedition.questId && (
           <p className="text-xs font-medium text-amber-600">✦ Ancienne expédition légendaire</p>
         )}

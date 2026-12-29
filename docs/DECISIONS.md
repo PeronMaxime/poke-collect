@@ -909,6 +909,10 @@ s'ouvrent avec Sinnoh, donc les fossiles de Kanto, Hoenn et Sinnoh sont toujours
 on y creuse : pas de condition par fossile. Les fossiles d'une région à venir s'ajouteront aux
 tables, ou à une zone ouverte par cette région (`tier.unlock`) s'il faut les réserver.
 
+Le Sachet Senteur (Galeries) et le Chantibonbon (Grotte Cristalline) y sont à la chance de la Pierre
+Soleil (1,5 %), en butin supplémentaire réservé à qui a débloqué Kalos, comme ses fossiles
+(migrations 0237 et 0238, choix de l'utilisateur).
+
 ## Supervision : les requêtes SQL de chaque requête lente, sans outil externe
 
 **Choix.** Chaque requête HTTP compte ses requêtes SQL (nombre, temps cumulé en base, texte de la
@@ -1031,6 +1035,40 @@ Victini à Genesect), Champions à effectif égal. Choix de l'utilisateur :
   champ par champ, si l'admin n'y a pas touché ; Bargantua Blanc reste au Désert Délassant, où il
   était déjà.
 
+## Kalos : X et Y, Lysandre en super-boss, un seul objet donné par la quête de Zygarde
+
+Kalos (migration `0233_kalos`, 28 déc.) suit Unys : même courbe de PE, de niveaux et d'argent,
+équipes limitées au Pokédex de la région (72 espèces, de Marisson à Volcanion), Champions à
+effectif égal, un seul site de fouilles en expédition (Grotte Étincelante ; les douze autres zones rocheuses
+ont perdu leurs fossiles avec `0236_fossiles_kalos_un_seul_site`) et les mêmes fossiles dans les
+souterrains une fois la région débloquée. Choix de l'utilisateur :
+
+- **Super-boss : Lysandre**, au Repaire Team Flare, après la Ligue (Dianthéa) et 60 % du Pokédex.
+- **Lot du casino : Trousselin**, absent des expéditions.
+- **Trois quêtes de formes** : Hoopa Déchaîné (Vase Scellé), Floette Éternelle (Fleur Éternelle,
+  contre A.Z.), formes de Zygarde. Celle-ci donne le Cube de Zygarde (Forme Parfaite, une forme
+  tenue et non une forme de combat comme dans la série) et ouvre le **Nid des Cellules** des
+  souterrains, où sont les objets des trois autres formes.
+- **Pas de Xerneas Déchaîné** (simple apparence, sans condition) **ni d'Amphinobi Synergie ou de
+  Sacha** (plus tard, peut-être) : leurs collections restent impossibles à terminer.
+
+Choix faits au passage :
+
+- **Beaucoup d'anciens Pokémon dans les zones**, comme dans X et Y : 72 espèces ne suffisent pas à
+  32 zones sans se répéter. Ils se capturent, mais seuls ceux de Kalos y partent en expédition.
+- **Formes d'apparence** : les couleurs de Flabébé et les tailles de Pitrouille se rencontrent en
+  expédition. Les motifs de Lépidonille et les coupes de Couafarel en ont été retirés (migration
+  `0235_formes_lepidonille_couafarel`, demande de l'utilisateur) : ils se débloqueront autrement, et
+  leurs collections ne peuvent pas être terminées en attendant.
+- **Plus de Méga-Évolution sauvage** à la Tour Maîtrise (contenu d'essai) : comme ailleurs, elles
+  viennent des donjons. Pas de fuyard.
+- **Une forme par défaut peut avoir un nom** (`defaultFormName`, `@poke/data`) : Lépidonille et
+  Pérégrain ont par défaut le motif Blizzard, Prismillon le motif Floraison. Sans cela, un
+  Lépidonille Blizzard devenait un Prismillon Floraison, et Prismillon Blizzard ne s'obtenait pas.
+- **Les femelles tiennent leur Méga-Gemme** : Némélios et Mistigrix femelles ont une forme à elles,
+  que la règle « forme normale seulement » refusait. Elles la retrouvent sans la gemme. Les deux
+  Méga-Mistigrix partagent la Mistigrixite (`femaleMegaForm`), donc un seul donjon.
+
 ## Arènes des joueurs : deux renommées Elo, équipe réservée et secrète, Points Combat
 
 **Choix.** Onglet `arenas` (Aventure), débloqué avec Unys (`tabUnlocks.arenas`, migration 0221).
@@ -1107,14 +1145,20 @@ aux méthodes d'évolution évite de changer le schéma du contenu et les surcha
 
 ## Formes de combat : prises en combat, comptées comme capturées
 
-Morphéo, Ceriflor, Darumacho (normal et de Galar) et Meloetta changent de forme pendant un combat
-en temps réel. Les règles sont celles de la série : une table fixe, `BATTLE_FORM_RULES`
+Morphéo, Ceriflor, Darumacho (normal et de Galar), Meloetta et Exagide changent de forme pendant
+un combat en temps réel. Les règles sont celles de la série : une table fixe, `BATTLE_FORM_RULES`
 (`@poke/content`, par nom PokéAPI de la forme de départ), que ni l'admin ni la base ne modifient,
 placée là pour que le contrôle de cohérence des collections sache que ces formes s'obtiennent ; le
 déroulement est dans `game-core/dungeon/forms.ts`. Morphéo prend
 la forme de la météo du combat (soleil, pluie, grêle ; rien dans le sable), Ceriflor celle du
 soleil, Darumacho avec le talent Mode Transe passe en Transe à la moitié de ses PV ou moins et en
 sort au-dessus, Meloetta a une chance sur 4 de changer de forme après chacune de ses attaques.
+Exagide a besoin de son talent Déclic Tactique (effet `stanceChange`, migration 0239) : il passe en
+Assaut après avoir reçu une attaque et en Parade après en avoir lancé une, s'il n'y est pas déjà
+(demande de l'utilisateur, 28 décembre ; dans la série, il passe en Assaut juste avant de frapper et
+revient en Parade avec Bouclier Royal, une capacité que le jeu n'a pas). Il frappe donc en Assaut dès
+qu'il a été touché, et encaisse le coup suivant en Parade ; deux coups reçus de suite, le second
+l'est en Assaut. Le Gaz Inhibiteur fige sa forme, comme celle de Darumacho.
 
 À la mise en place, `withBattleForms` calcule chaque forme (types, statistiques au même niveau,
 IV et nature) dans `DungeonFighter.battleForms` ; l'objet tenu, les talents et le renfort d'un
@@ -1122,13 +1166,14 @@ légendaire s'y appliquent comme aux statistiques du Pokémon (`mapBattleFormSta
 simulation garde la forme de chaque combattant (`state.forms`, `state.enemyForm`) et émet un
 événement `form` à chaque changement ; un Pokémon qui quitte le terrain reprend sa forme de
 départ. La météo étant fixe pendant tout le combat, Morphéo et Ceriflor changent de forme à leur
-entrée. Le tirage de Meloetta vient après tous ceux de l'attaque et n'existe que pour elle : les
+entrée. Le tirage de Meloetta vient après tous ceux de l'attaque et n'existe que pour elle, le changement
+d'Exagide n'en demande aucun : les
 autres combats enregistrés se rejouent à l'identique. Les PV max ne changent pas (mêmes PV de
 base). Le type d'attaque suit la forme (le type de même rang : Psy devient Combat chez Meloetta,
 Normal devient Feu chez Morphéo Solaire ; un type que la forme garde reste), la catégorie suit la
 meilleure statistique offensive de la forme si elle diffère (Darumacho Transe attaque en spécial).
 Les adversaires changent de forme aussi. Morphéo, Ceriflor et Meloetta n'ont pas besoin d'un
-talent (un Pokémon tout juste capturé n'en a pas), Darumacho si.
+talent (un Pokémon tout juste capturé n'en a pas), Darumacho et Exagide si.
 
 À la réclamation d'un combat (donjon, dresseur, légendaire, arène), `reachedBattleForms` rejoue
 le combat si un membre de l'équipe peut changer de forme et passe les formes prises à

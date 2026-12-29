@@ -12,10 +12,8 @@ import { ApiError } from '../../lib/api';
 import {
   refreshAfterExpeditionStart,
   startExpedition,
-  useDexCatches,
   useExpeditions,
   useInventory,
-  usePokemon,
   useShinyCharm,
 } from '../../lib/queries';
 import { errorMessage } from '../../lib/labels';
@@ -25,6 +23,7 @@ import { usePlayerBonuses } from '../common/XpPreview';
 import { LAUNCH_DIALOG_CLASS } from '../common/dialogParts';
 import { LaunchExpeditionForm } from './launch/LaunchExpeditionForm';
 import { storeZoneSettings, storedZoneSettings } from './launch/zoneSettings';
+import { useZoneDex } from './zoneDex';
 
 /** Fenêtre de départ pour une zone : ferme dès que l'expédition est lancée. */
 export function LaunchExpeditionDialog({
@@ -42,25 +41,21 @@ export function LaunchExpeditionDialog({
   const queryClient = useQueryClient();
   const charm = useShinyCharm(ctx);
   const inventory = useInventory();
-  // Équipe préparée pour la zone : reprise à l'ouverture (Pokémon toujours disponibles), puis
-  // retenue à chaque changement, comme les Balls et baies.
-  const pokemon = usePokemon().data;
-  const picker = useTeamPicker(ctx, zone, () => {
-    const saved = storedZoneSettings(zone.id).team ?? [];
-    if (!pokemon) return saved;
-    const available = new Set(pokemon.filter((p) => !p.busy && !p.knockedOut).map((p) => p.id));
-    return saved.filter((id) => available.has(id));
-  });
+  // Équipe préparée pour la zone : reprise à l'ouverture (`useTeamPicker` écarte les Pokémon
+  // indisponibles), puis retenue à chaque changement, comme les Balls et baies.
+  const picker = useTeamPicker(ctx, zone, () => storedZoneSettings(zone.id).team ?? []);
   // Retenue seulement une fois modifiée : l'ouverture n'efface pas l'équipe préparée (Pokémon
-  // encore en expédition…).
-  const openingTeam = useRef(picker.team);
+  // encore en expédition, en soins…).
+  const openingTeam = useRef(picker.chosen);
   const bonuses = usePlayerBonuses(ctx);
   const owned = new Map(inventory.data?.map((i) => [i.itemId, i.quantity]));
   const roamers = useExpeditions().data?.roamers.filter((r) => r.zoneId === zone.id);
-  const dex = useDexCatches();
+  const dex = useZoneDex();
   useEffect(() => {
-    if (picker.team !== openingTeam.current) storeZoneSettings(zone.id, { team: picker.team });
-  }, [picker.team, zone.id]);
+    if (picker.chosen !== openingTeam.current) {
+      storeZoneSettings(zone.id, { team: picker.chosen });
+    }
+  }, [picker.chosen, zone.id]);
 
   const start = useMutation({
     mutationFn: (input: StartExpeditionInput) => startExpedition(input),
@@ -81,7 +76,7 @@ export function LaunchExpeditionDialog({
         owned={(itemId) => owned.get(itemId) ?? 0}
         bonuses={bonuses}
         roamers={roamers}
-        caught={{ speciesIds: dex.caughtSpeciesIds, formIds: dex.caughtFormIds }}
+        dex={dex}
         team={picker.team}
         members={picker.members}
         renderTeam={({ power, env, errors, onDone }) => (

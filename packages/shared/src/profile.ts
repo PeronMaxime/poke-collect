@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { WorldSummary } from '@poke/game-core';
 import { nameRefusal } from './names';
 
 /**
@@ -32,6 +33,8 @@ export interface AuthConfigDto {
   emailVerification: boolean;
   /** Clé publique Cloudflare Turnstile ; null : pas de captcha. */
   captchaSiteKey: string | null;
+  /** Le monde ouvert aux joueurs, pour présenter le jeu ; null si le contenu est illisible. */
+  world: WorldSummary | null;
 }
 
 export const createProfileInputSchema = z.object({

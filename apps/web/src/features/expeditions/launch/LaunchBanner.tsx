@@ -1,12 +1,12 @@
 /**
  * Bandeau du formulaire de départ et chiffres de la zone.
  */
-import type { CSSProperties } from 'react';
 import { roamerMeetChance } from '@poke/game-core';
 import { PokemonSprite } from '../../../components/ui';
 import { capitalize, formatDuration, speciesName } from '../../../lib/labels';
 import { TEAM_WEATHER_NOTE, WeatherIcon } from '../../common/WeatherIcon';
-import { BANNER_LABEL, CHECKER, TINTED_BANNER } from '../../common/zoneBanner';
+import { BANNER_LABEL } from '../../common/zoneBanner';
+import { ZoneBackdrop } from '../../common/ZoneBackdrop';
 import { formatChance, formatShortMinutes } from './preview';
 import type { LaunchModel } from './useLaunchExpedition';
 import { Stat } from './parts';
@@ -15,22 +15,10 @@ import { Stat } from './parts';
  * Bandeau de la zone, comme sur sa carte : nom au milieu, PE et météo à gauche, fermeture à droite.
  */
 export function LaunchBanner({ launch, onCancel }: { launch: LaunchModel; onCancel: () => void }) {
-  const { zone, weather, placeWeather, forecast, tint } = launch;
+  const { zone, weather, placeWeather, forecast } = launch;
   return (
     <header className="relative flex min-h-[4.5rem] shrink-0 flex-wrap items-center gap-2 border-b-[3px] border-ink px-3 py-3 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:px-4">
-      {zone.image ? (
-        <img
-          src={zone.image}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover dark:brightness-75"
-        />
-      ) : (
-        <span
-          aria-hidden
-          className={`absolute inset-0 ${TINTED_BANNER}`}
-          style={{ '--tint': tint, ...CHECKER } as CSSProperties}
-        />
-      )}
+      <ZoneBackdrop zone={zone} />
       <div className="relative flex items-center gap-1.5">
         <span className={`inline-flex items-center gap-1 whitespace-nowrap ${BANNER_LABEL}`}>
           PE <span className="font-sans text-sm leading-none">≥</span> {zone.minPower}

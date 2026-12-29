@@ -2,55 +2,39 @@
  * Carte d'une zone d'expédition : bandeau, Pokémon qu'on y rencontre, avancement du Pokédex et
  * départ. Partagée avec le simulateur de l'admin.
  */
-import type { CSSProperties } from 'react';
 import type { Quest, SpecialEncounter, Zone } from '@poke/content';
 import { chainMultiplier, chainPerfectIvs } from '@poke/game-core';
 import type { GameContext } from '@poke/game-core';
 import type { RoamerDto, ShinyChainDto } from '@poke/shared';
 import { PokemonSprite, ProgressBar, TypeBadge } from '../../components/ui';
-import { usePokedex, usePokedexForms } from '../../lib/queries';
 import {
   formatCountdown,
   formatMultiplier,
   speciesName,
   unlockConditionText,
 } from '../../lib/labels';
-import { BANNER_LABEL, CHECKER, TINTED_BANNER, zoneSpecies, zoneTint } from '../common/zoneBanner';
+import { BANNER_LABEL, zoneSpecies } from '../common/zoneBanner';
 import { ZoneWeatherIcon } from '../common/WeatherIcon';
-
-/** Ce que le joueur a vu et capturé, pour colorer les Pokémon d'une zone. */
-export interface ZoneDex {
-  seen: Set<number>;
-  caught: Set<number>;
-  /** Formes (régionales, Méga…) capturées : distinctes de l'espèce de base. */
-  caughtForms: Set<number>;
-  /** Espèces et formes dont la version shiny est capturée : affichées en shiny, avec un halo. */
-  caughtShiny: Set<number>;
-  caughtShinyForms: Set<number>;
-}
-
-/**
- * Pokédex du joueur, sous la forme qu'attendent les cartes de zone ; vide pendant le chargement.
- */
-export function useZoneDex(): ZoneDex {
-  const pokedex = usePokedex();
-  const pokedexForms = usePokedexForms();
-  const seen = new Set(pokedex.data?.filter((d) => d.seen).map((d) => d.speciesId));
-  const caught = new Set(pokedex.data?.filter((d) => d.caught).map((d) => d.speciesId));
-  const caughtForms = new Set(pokedexForms.data?.map((f) => f.formId));
-  const caughtShiny = new Set(pokedex.data?.filter((d) => d.caughtShiny).map((d) => d.speciesId));
-  const caughtShinyForms = new Set(
-    pokedexForms.data?.filter((f) => f.caughtShiny).map((f) => f.formId),
-  );
-  return { seen, caught, caughtForms, caughtShiny, caughtShinyForms };
-}
+import { ZoneBackdrop } from '../common/ZoneBackdrop';
+import { ZonePokemonSprite } from './ZonePokemonSprite';
+import { announcedPokemonState, zonePokemonState } from './zoneDex';
+import type { ZoneDex } from './zoneDex';
+import { zoneKind } from './zoneOrder';
+import type { ZoneKind } from './zoneOrder';
 
 type ZoneSpecies = ReturnType<typeof zoneSpecies>;
+
+/** Fond et cadre de la carte selon le genre de la zone (`index.css`). */
+const KIND_CLASS: Record<ZoneKind, string> = {
+  normal: '',
+  special: 'zone-special',
+  quest: 'zone-quest',
+};
 
 /**
  * Carte d'une zone : grisée tant qu'elle est verrouillée (sa condition remplace alors le bouton de
  * départ). Les Pokémon sont en couleur une fois capturés, en gris si seulement vus, en silhouette
- * tant que l'espèce n'a pas été vue.
+ * tant que l'espèce n'a pas été vue. Les zones spéciales et celles des quêtes ont leur habillage.
  */
 export function ZoneCard({
   ctx,
@@ -73,13 +57,6 @@ export function ZoneCard({
 }: {
   ctx: GameContext;
   zone: Zone;
-  seen: Set<number>;
-  caught: Set<number>;
-  /** Formes (régionales, Méga…) capturées : distinctes de l'espèce de base. */
-  caughtForms: Set<number>;
-  /** Espèces et formes dont la version shiny est capturée : affichées en shiny, avec un halo. */
-  caughtShiny: Set<number>;
-  caughtShinyForms: Set<number>;
   unlocked: boolean;
   canLaunch: boolean;
   chain: ShinyChainDto | undefined;
@@ -93,19 +70,19 @@ export function ZoneCard({
   onLaunch: () => void;
   favorite: boolean;
   onFavorite: (on: boolean) => void;
-}) {
+} & ZoneDex) {
   const dex = { seen, caught, caughtForms, caughtShiny, caughtShinyForms };
   const expiresIn = chain?.expiresAt ? Date.parse(chain.expiresAt) - serverNow : null;
   const perfectIvs = chain ? chainPerfectIvs(ctx, chain.chain) : 0;
   const species = zoneSpecies(ctx, zone);
   const unlock = zone.unlock;
   return (
-    <div className={`tile flex flex-col overflow-hidden ${unlocked ? '' : 'opacity-60'}`}>
+    <div
+      className={`tile flex flex-col overflow-hidden ${KIND_CLASS[zoneKind(zone)]} ${unlocked ? '' : 'opacity-60'}`}
+    >
       <ZoneBanner
         ctx={ctx}
         zone={zone}
-        // Bandeau teinté selon le type le plus présent parmi les Pokémon de la zone.
-        tint={zoneTint(species)}
         roamers={roamers}
         serverNow={serverNow}
         favorite={favorite}
@@ -171,11 +148,10 @@ export function ZoneCard({
   );
 }
 
-/** Bandeau de la carte : image ou teinte de la zone, nom, PE requis, météo, fuyards et favori. */
+/** Bandeau de la carte : paysage de la zone, nom, PE requis, météo, fuyards et favori. */
 function ZoneBanner({
   ctx,
   zone,
-  tint,
   roamers,
   serverNow,
   favorite,
@@ -183,7 +159,6 @@ function ZoneBanner({
 }: {
   ctx: GameContext;
   zone: Zone;
-  tint: string | undefined;
   roamers: RoamerDto[];
   serverNow: number;
   favorite: boolean;
@@ -193,19 +168,7 @@ function ZoneBanner({
     <div
       className={`relative flex flex-col justify-end gap-1.5 border-b-[3px] border-ink p-2.5 ${zone.image ? 'h-28' : 'min-h-[4.5rem]'}`}
     >
-      {zone.image ? (
-        <img
-          src={zone.image}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover dark:brightness-75"
-        />
-      ) : (
-        <span
-          aria-hidden
-          className={`absolute inset-0 ${TINTED_BANNER}`}
-          style={{ '--tint': tint, ...CHECKER } as CSSProperties}
-        />
-      )}
+      <ZoneBackdrop zone={zone} />
       {/* Ligne 1 : le nom de la zone, centré. Ligne 2 : PE requis à gauche, météo (et fuyards)
             au milieu, favori à droite. */}
       <h3 className={`relative max-w-full self-center text-center ${BANNER_LABEL}`}>{zone.name}</h3>
@@ -272,40 +235,23 @@ function ZoneSpeciesGrid({
   specials: SpecialEncounter[];
   dex: ZoneDex;
 }) {
-  const { seen, caught, caughtForms, caughtShiny, caughtShinyForms } = dex;
   return (
     <div className="mt-3 grid grid-cols-[repeat(auto-fill,3rem)] justify-between gap-1">
       {species.map(({ speciesId: id, formId }) => {
-        const shiny = formId != null ? caughtShinyForms.has(formId) : caughtShiny.has(id);
-        const sprite = (
-          <PokemonSprite
-            speciesId={id}
-            formId={formId}
-            size={44}
-            shiny={shiny}
-            silhouette={!seen.has(id)}
-            className={
-              !shiny && seen.has(id) && !(formId != null ? caughtForms.has(formId) : caught.has(id))
-                ? 'opacity-50 grayscale'
-                : ''
-            }
-            alt={seen.has(id) ? ctx.species(id, formId)?.nameFr : '?'}
-          />
-        );
-        const key = `${id}:${formId ?? ''}`;
-        const name = seen.has(id) ? speciesName(ctx, id, formId) : '?';
+        const state = zonePokemonState(dex, { speciesId: id, formId });
+        const shiny = state === 'shiny';
+        const name = state === 'unseen' ? '???' : speciesName(ctx, id, formId);
         return (
           <span
-            key={key}
+            key={`${id}:${formId ?? ''}`}
             className={`sprite-well relative size-12 ${shiny ? 'shiny-well' : ''}`}
             title={shiny ? `${name} (chromatique capturé)` : name}
           >
-            {sprite}
+            <ZonePokemonSprite speciesId={id} formId={formId} state={state} size={44} alt={name} />
           </span>
         );
       })}
       {specials.map((s) => {
-        const own = s.formId != null ? caughtForms.has(s.formId) : caught.has(s.speciesId);
         const name = speciesName(ctx, s.speciesId, s.formId);
         return (
           <span
@@ -313,11 +259,11 @@ function ZoneSpeciesGrid({
             className="sprite-well relative size-12 border-violet-400"
             title={`Rencontre spéciale : ${name}, avec ${speciesName(ctx, s.requiredSpeciesId, s.requiredFormId)} dans l’équipe (${s.chance} % de chances par rencontre)`}
           >
-            <PokemonSprite
+            <ZonePokemonSprite
               speciesId={s.speciesId}
               formId={s.formId}
+              state={announcedPokemonState(dex, s)}
               size={44}
-              className={own ? '' : 'opacity-50 grayscale'}
               alt={name}
             />
           </span>

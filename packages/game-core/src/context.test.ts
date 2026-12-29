@@ -177,7 +177,37 @@ describe('createGameContext', () => {
       'grotte-abyssale',
       'labo-p2',
       'route-2-kalos',
+      'foret-de-neuvartault',
+      'route-3-kalos',
+      'route-4-kalos',
+      'route-5-kalos',
+      'palais-chaydeuvre',
+      'route-7-kalos',
+      'cave-connecterre',
+      'route-8-kalos',
+      'grotte-etincelante',
+      'route-10-kalos',
+      'route-11-kalos',
+      'grotte-miroitante',
+      'route-12-kalos',
+      'route-13-kalos',
+      'baie-azur',
+      'route-14-kalos',
+      'hotel-desolation',
+      'caverne-gelee',
+      'grotte-coda',
+      'route-19-kalos',
+      'route-victoire-kalos',
+      'route-21-kalos',
+      'labo-platane',
       'tour-maitrise',
+      'usine-poke-balls',
+      'village-pokemon',
+      'repaire-team-flare',
+      'royaume-des-diamants',
+      'chambre-neant',
+      'vallee-des-geysers',
+      'fond-grotte-coda',
       'route-1-alola',
       'mont-lanakila',
       'route-1-galar',
@@ -254,6 +284,15 @@ describe('createGameContext', () => {
       'kyurem-blanc',
       'keldeo-decide',
       'genesect-modules',
+      'xerneas',
+      'yveltal',
+      'zygarde',
+      'diancie',
+      'hoopa',
+      'volcanion',
+      'hoopa-dechaine',
+      'floette-eternelle',
+      'zygarde-formes',
       'artikodin-galar',
       'electhor-galar',
       'sulfura-galar',
@@ -288,10 +327,10 @@ describe('createGameContext', () => {
 });
 
 describe('playableContent', () => {
-  it('ne garde que Kanto, Johto, Hoenn, Sinnoh et Unys avec le seed (autres régions désactivées)', () => {
+  it('ne garde que Kanto, Johto, Hoenn, Sinnoh, Unys et Kalos avec le seed (autres régions désactivées)', () => {
     const { content } = testContext();
     const playable = playableContent(content);
-    const open = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unys'];
+    const open = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unys', 'kalos'];
     expect(playable.regions.map((r) => r.id)).toEqual(open);
     expect(playable.zones.every((z) => open.includes(z.regionId))).toBe(true);
     expect(playable.zones.length).toBeGreaterThan(0);
@@ -299,7 +338,7 @@ describe('playableContent', () => {
     expect(
       playable.collections.every((c) => c.regionId === null || open.includes(c.regionId)),
     ).toBe(true);
-    expect(content.zones.some((z) => z.regionId === 'unys')).toBe(true);
+    expect(content.zones.some((z) => z.regionId === 'kalos')).toBe(true);
   });
 
   it('retire les zones, dresseurs et quêtes désactivés un par un', () => {

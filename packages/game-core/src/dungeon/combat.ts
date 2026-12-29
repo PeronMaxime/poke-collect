@@ -423,7 +423,7 @@ export class Combat {
   /**
    * Après une attaque du Pokémon actif d'un camp (encore debout) : chance de changer de forme
    * (Meloetta, Chant ↔ Danse). Ce tirage vient après tous ceux de l'attaque et n'a lieu que pour
-   * ces Pokémon : les autres combats gardent leur suite de tirages.
+   * elle : les autres combats gardent leur suite de tirages.
    */
   attackForm(side: Side): void {
     const forms = this.base(side).battleForms;
@@ -431,6 +431,21 @@ export class Combat {
     if (!this.rng.chance(forms.chance ?? 0)) return;
     const form = side === 'player' ? this.forms[this.active]! : this.enemyForm;
     this.setForm(side, form === 0 ? 1 : 0);
+  }
+
+  /**
+   * Déclic Tactique (Exagide), après une attaque du camp `side` : celui qui l'a reçue passe en
+   * forme offensive (Assaut), celui qui l'a lancée reprend sa forme de départ (Parade). Chacun
+   * seulement s'il est debout, s'il a le talent et si rien ne le neutralise. Aucun tirage.
+   */
+  stanceForm(side: Side): void {
+    for (const [at, form] of [
+      [other(side), 1],
+      [side, 0],
+    ] as const) {
+      if (this.base(at).battleForms?.trigger !== 'stance' || this.hpOf(at) <= 0) continue;
+      if (this.fighterOf(at).traits?.stanceChange) this.setForm(at, form);
+    }
   }
 
   /** Pokémon actif d'un camp tel que la mise en place le décrit (forme de départ). */

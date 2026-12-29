@@ -5,31 +5,17 @@
 import { useState } from 'react';
 import type { Zone } from '@poke/content';
 import {
-  expeditionEnv,
   isRegionUnlocked,
   isUnlockedSoon,
   isZoneUnlocked,
   specialEncountersFor,
-  zoneWeather,
 } from '@poke/game-core';
-import type { AbilityEnv, GameContext } from '@poke/game-core';
-import type {
-  ClaimExpeditionResponse,
-  ExpeditionDto,
-  PlayerProfileDto,
-  PokemonDto,
-} from '@poke/shared';
+import type { GameContext } from '@poke/game-core';
+import type { ClaimExpeditionResponse, ExpeditionDto, PlayerProfileDto } from '@poke/shared';
 import { CollapseBody, CollapseButton, useCollapsedSection } from '../../components/Collapsible';
 import { useNow } from '../../components/ui';
 import { ApiError } from '../../lib/api';
-import {
-  shownPlaces,
-  useExpeditions,
-  usePlayerProgress,
-  usePokemon,
-  useQuests,
-  useShinyCharm,
-} from '../../lib/queries';
+import { useExpeditions, usePlayerProgress, usePokemon, useQuests } from '../../lib/queries';
 import { errorMessage } from '../../lib/labels';
 import { LaunchExpeditionDialog } from './LaunchExpeditionDialog';
 import { LootReveal } from './LootReveal';
@@ -40,12 +26,14 @@ import {
 } from './AutoTransferSettings';
 import { RegionStarterCard } from './RegionStarterCard';
 import { RegionTabs, currentRegionTab, useSavedRegionTab } from '../common/RegionTabs';
-import { ActiveExpedition } from './ActiveExpedition';
-import { ZoneCard, useZoneDex } from './ZoneCard';
+import { ActiveExpeditionGrid } from './ActiveExpeditionGrid';
+import { ZoneCard } from './ZoneCard';
+import { useZoneDex } from './zoneDex';
 import { useExpeditionActions, useRoamerRefresh } from './useExpeditionActions';
 import type { ExpeditionActions } from './useExpeditionActions';
 import { useLinkedZone } from './zoneLink';
 import { questZones } from './questZones';
+import { orderZones } from './zoneOrder';
 import type { ReactNode } from 'react';
 import type { PlayerProgress } from '@poke/game-core';
 
@@ -130,6 +118,7 @@ export function ExpeditionsPage({ ctx, profile }: { ctx: GameContext; profile: P
         ctx={ctx}
         active={active}
         slots={slots}
+        freeSlots={expeditions.data && freeSlots}
         serverNow={serverNow}
         actions={actions}
         notice={notice}
@@ -172,11 +161,12 @@ export function ExpeditionsPage({ ctx, profile }: { ctx: GameContext; profile: P
 /** Grille des zones : autant de colonnes que la largeur le permet. */
 const ZONE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4';
 
-/** Expéditions en cours, une case par emplacement, et accès au transfert automatique global. */
+/** Expéditions en cours, nombre d'emplacements libres et accès au transfert automatique global. */
 function ActiveSection({
   ctx,
   active,
   slots,
+  freeSlots,
   serverNow,
   actions,
   notice,
@@ -188,6 +178,8 @@ function ActiveSection({
   active: ExpeditionDto[];
   /** Nombre d'emplacements ouverts au joueur. */
   slots: number;
+  /** Emplacements sans expédition ; undefined = pas encore chargés. */
+  freeSlots: number | undefined;
   serverNow: number;
   actions: ExpeditionActions;
   /** Message à afficher sous le titre (départ impossible depuis un lien de zone). */
@@ -199,23 +191,11 @@ function ActiveSection({
 }) {
   // Sections repliables en accordéon, comme les widgets (gardé dans le navigateur).
   const [activeCollapsed, toggleActive] = useCollapsedSection('expeditions.active');
-  const pokemon = usePokemon();
-  const charm = useShinyCharm(ctx);
   const { claim, cancel, favorite } = actions;
-  const pokemonById = new Map(pokemon.data?.map((p) => [p.id, p]));
-  /** Talents d'une expédition en cours, à l'heure du départ (zone explorée) ; undefined = inconnu. */
-  const abilityEnvOf = (e: ExpeditionDto, team: PokemonDto[]): AbilityEnv | undefined => {
-    const zone = e.zoneId ? ctx.zone(e.zoneId) : undefined;
-    if (zone) {
-      const site = { ...zone, weather: zoneWeather(zone, Date.parse(e.startedAt)) };
-      return expeditionEnv(site, team, e.localHour);
-    }
-    return undefined;
-  };
   return (
     <section className="card p-4 md:p-5">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <CollapseButton
             collapsed={activeCollapsed}
             onToggle={toggleActive}
@@ -225,6 +205,13 @@ function ActiveSection({
           {activeCollapsed && (
             <span className="count-badge" title="Expéditions en cours / emplacements">
               {active.length}/{slots}
+            </span>
+          )}
+          {!activeCollapsed && freeSlots !== undefined && (
+            <span className="text-sm text-slate-500 dark:text-slate-400">
+              {freeSlots === 0
+                ? 'Aucun emplacement libre'
+                : `${freeSlots} emplacement${freeSlots > 1 ? 's' : ''} libre${freeSlots > 1 ? 's' : ''}`}
             </span>
           )}
         </div>
@@ -244,46 +231,21 @@ function ActiveSection({
           </button>
         </p>
       )}
-      <CollapseBody
-        open={!activeCollapsed}
-        className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3.5 pt-4"
-      >
-        {Array.from(
-          {
-            length: shownPlaces(
-              slots,
-              active.map((e) => e.slotIndex),
-            ),
-          },
-          (_, slot) => {
-            const exp = active.find((e) => e.slotIndex === slot);
-            const team = exp?.team.flatMap((id) => pokemonById.get(id) ?? []) ?? [];
-            return exp ? (
-              <ActiveExpedition
-                key={exp.id}
-                ctx={ctx}
-                expedition={exp}
-                serverNow={serverNow}
-                teamSpecies={exp.team.map((id) => pokemonById.get(id))}
-                team={team}
-                abilityEnv={abilityEnvOf(exp, team)}
-                charm={charm}
-                claiming={claim.isPending && claim.variables === exp.id}
-                onClaim={() => claim.mutate(exp.id)}
-                cancelling={cancel.isPending && cancel.variables === exp.id}
-                onCancel={() => cancel.mutate(exp.id)}
-              />
-            ) : (
-              <div
-                key={slot}
-                className="grid min-h-32 place-items-center rounded-lg border-[3px] border-dashed border-slate-400 p-4 text-center text-sm text-slate-500 dark:border-slate-600 dark:text-slate-400"
-              >
-                {slot < slots
-                  ? 'Emplacement libre — choisis une zone ci-dessous.'
-                  : 'Emplacement fermé.'}
-              </div>
-            );
-          },
+      <CollapseBody open={!activeCollapsed} className="pt-4">
+        {active.length > 0 ? (
+          <ActiveExpeditionGrid
+            ctx={ctx}
+            active={active}
+            slots={slots}
+            serverNow={serverNow}
+            actions={actions}
+          />
+        ) : (
+          freeSlots !== undefined && (
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Aucune expédition en cours : choisis une zone ci-dessous.
+            </p>
+          )
         )}
       </CollapseBody>
       {[claim.error, cancel.error, favorite.error].map(
@@ -363,9 +325,10 @@ function RegionZonesSection({
   };
   const region = ctx.region(regionId);
   // Zones débloquées et celles du prochain badge ; les autres apparaîtront plus tard.
-  const regionZones = ctx.zones
-    .filter((z) => z.regionId === regionId)
-    .map((zone) => ({ zone, unlocked: isZoneUnlocked(ctx, zone, progress) }));
+  const regionZones = orderZones(ctx.zones.filter((z) => z.regionId === regionId)).map((zone) => ({
+    zone,
+    unlocked: isZoneUnlocked(ctx, zone, progress),
+  }));
   const visibleZones = regionZones.filter(
     ({ zone, unlocked }) => unlocked || isUnlockedSoon(ctx, zone.unlock, progress),
   );

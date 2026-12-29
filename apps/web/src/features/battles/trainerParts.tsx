@@ -1,13 +1,11 @@
 /**
  * Pièces d'une tuile de dresseur : portrait, badge, décor, météo, équipe, conditions, gains, bouton.
  */
-import type { CSSProperties } from 'react';
 import type { BattleRules, Trainer } from '@poke/content';
 import type { GameContext, TrainerStatus } from '@poke/game-core';
 import type { TrainerRecordDto } from '@poke/shared';
 import { PokemonSprite, TypeBadge } from '../../components/ui';
 import {
-  TYPE_COLORS,
   formatCountdown,
   formatMoney,
   itemIcon,
@@ -16,7 +14,7 @@ import {
 } from '../../lib/labels';
 import { StateTag } from '../buildings/BuildingParts';
 import { ZoneWeatherIcon } from '../common/WeatherIcon';
-import { CHECKER, TINTED_BANNER, zoneSpecies, zoneTint } from '../common/zoneBanner';
+import { ZoneBackdrop } from '../common/ZoneBackdrop';
 
 /** Temps imparti lisible : 1 min 30 s, 2 min. */
 export function formatTimeLimit(seconds: number): string {
@@ -137,29 +135,13 @@ export interface TrainerCardProps {
 export const unlockText = (ctx: GameContext, trainer: Trainer) =>
   unlockConditionText(ctx, trainer.unlock) ?? 'Région verrouillée';
 
-/**
- * Décor du bandeau d'un dresseur : l'image de sa zone, ou le damier teinté du type le plus présent
- * parmi les Pokémon de la zone, comme les cartes des expéditions.
- */
+/** Décor d'un dresseur sans zone : arènes, Ligue et repaires sont en ville. */
+const CITY = { image: null, habitat: 'urban' };
+
+/** Décor du bandeau d'un dresseur : celui de sa zone, comme les cartes des expéditions. */
 export function TrainerBackdrop({ ctx, trainer }: { ctx: GameContext; trainer: Trainer }) {
   const zone = trainer.zoneId ? ctx.zone(trainer.zoneId) : undefined;
-  if (zone?.image) {
-    return (
-      <img
-        src={zone.image}
-        alt=""
-        className="absolute inset-0 h-full w-full object-cover dark:brightness-75"
-      />
-    );
-  }
-  const tint = zone ? zoneTint(zoneSpecies(ctx, zone)) : TYPE_COLORS.normal;
-  return (
-    <span
-      aria-hidden
-      className={`absolute inset-0 ${TINTED_BANNER}`}
-      style={{ '--tint': tint, ...CHECKER } as CSSProperties}
-    />
-  );
+  return <ZoneBackdrop zone={zone ?? CITY} />;
 }
 
 /** Météo actuelle de la zone du dresseur, dans une petite case du bandeau. */

@@ -14,12 +14,11 @@ import { defaultTrainerTimeLimitSeconds, zoneAffinityTypes } from '../schemas';
 import { ZONE_WEATHER_CHANGE_CHANCE, seedZoneWeathers } from './weather';
 
 /**
- * Contenu de test de l'expansion : les régions de Kalos à Paldea (et Hisui), débloquées l'une
- * après l'autre par le Pokédex de la région précédente (Johto, Hoenn, Sinnoh et Unys ont leur
- * propre fichier), l'Archipel Lointain de Kanto, peuplé de
- * formes régionales, et des zones à Méga-Évolutions (Kalos) et à Gigamax (Galar). Les légendaires
- * et mythiques des nouvelles régions sont exclus de leur Pokédex tant qu'aucune quête ne permet
- * de les obtenir.
+ * Contenu de test de l'expansion : les régions d'Alola à Paldea (et Hisui), débloquées l'une
+ * après l'autre par le Pokédex de la région précédente (de Johto à Kalos, chaque région a son
+ * propre fichier), l'Archipel Lointain de Kanto, peuplé de formes régionales, et des zones à
+ * Gigamax (Galar). Les légendaires et mythiques des nouvelles régions sont exclus de leur Pokédex
+ * tant qu'aucune quête ne permet de les obtenir.
  */
 
 const SHORT_MIN_DURATION = 3;
@@ -99,7 +98,6 @@ const region = (
 });
 
 export const expansionRegions: Region[] = [
-  region('kalos', 5, 'Kalos', dexRange(650, 721), 'unys'),
   region('alola', 6, 'Alola', dexRange(722, 809), 'kalos'),
   region('galar', 7, 'Galar', dexRange(810, 898), 'alola'),
   // Espèces propres à Hisui, et celles qui y ont une forme régionale.
@@ -166,51 +164,6 @@ export const expansionZones: Zone[] = [
     ],
     lootTableId: 'butin-mer',
     unlock: { type: 'regionDexPercent', regionId: 'kanto', percent: 50 },
-  }),
-  zone({
-    id: 'route-2-kalos',
-    regionId: 'kalos',
-    order: 0,
-    name: 'Route 2 de Kalos',
-    description: 'Des prés fleuris où butinent des Flabébé de toutes les couleurs.',
-    habitat: 'grassland',
-    minPower: 0,
-    weatherTypes: ['normal', 'bug', 'fairy'],
-    encounters: [
-      enc(659, 25, 4, 7),
-      enc(661, 20, 4, 7),
-      enc(664, 20, 4, 7),
-      enc(669, 15, 5, 8),
-      enc(669, 8, 5, 8, 'flabebe-blue'),
-      enc(666, 2, 10, 12, 'vivillon-polar'),
-    ],
-    lootTableId: 'butin-route',
-    unlock: { type: 'always' },
-  }),
-  zone({
-    id: 'tour-maitrise',
-    regionId: 'kalos',
-    order: 1,
-    name: 'Tour Maîtrise',
-    description:
-      'La tour de Yantreizh, berceau de la Méga-Évolution. On y croise, très rarement, des Pokémon méga-évolués.',
-    habitat: 'urban',
-    minPower: 3200,
-    weatherTypes: ['fighting', 'steel', 'psychic'],
-    encounters: [
-      enc(447, 25, 30, 35),
-      enc(280, 20, 30, 35),
-      enc(309, 20, 30, 35),
-      enc(228, 15, 30, 35),
-      enc(448, 2, 45, 50, 'lucario-mega'),
-      enc(282, 1, 45, 50, 'gardevoir-mega'),
-      enc(475, 1, 45, 50, 'gallade-mega'),
-      enc(310, 1, 45, 50, 'manectric-mega'),
-      enc(229, 1, 45, 50, 'houndoom-mega'),
-      enc(359, 1, 45, 50, 'absol-mega'),
-    ],
-    lootTableId: 'butin-elite',
-    unlock: { type: 'trainerDefeated', trainerId: 'violette' },
   }),
   zone({
     id: 'route-1-alola',
@@ -418,37 +371,6 @@ export const expansionTrainers: Trainer[] = [
     lootTableId: 'butin-mer',
     lootRolls: 2,
     unlock: { type: 'regionDexPercent', regionId: 'kanto', percent: 50 },
-  }),
-  trainer({
-    id: 'violette',
-    regionId: 'kalos',
-    zoneId: null,
-    order: 0,
-    name: 'Violette',
-    trainerClass: 'Championne d’arène',
-    sprite: `${TRAINER_SPRITES}/viola.png`,
-    team: [mon(283, 23), mon(666, 26, 'vivillon-polar')],
-    money: 6000,
-    lootRolls: 3,
-    badge: { name: 'Badge Coléoptère', image: badgeSprite('violette') },
-    repeatable: false,
-    unlock: { type: 'regionDexPercent', regionId: 'kalos', percent: 5 },
-  }),
-  trainer({
-    id: 'cornelia',
-    regionId: 'kalos',
-    zoneId: 'tour-maitrise',
-    order: 1,
-    name: 'Cornélia',
-    trainerClass: 'Maîtresse de la Méga-Évolution',
-    sprite: `${TRAINER_SPRITES}/korrina.png`,
-    team: [mon(68, 48), mon(701, 48), mon(448, 52, 'lucario-mega')],
-    money: 22_500,
-    lootTableId: 'butin-elite',
-    lootRolls: 3,
-    badge: { name: 'Badge Lutte', image: badgeSprite('cornelia') },
-    repeatable: false,
-    unlock: { type: 'trainerDefeated', trainerId: 'violette' },
   }),
   trainer({
     id: 'ilima',

@@ -11,8 +11,8 @@ import type { DungeonFighter } from './types';
 
 /**
  * Formes de combat : certains Pokémon changent de forme pendant un combat (Morphéo et Ceriflor
- * selon la météo, Darumacho en Mode Transe sous la moitié de ses PV, Meloetta en attaquant). La
- * forme prend ses propres types et statistiques ; un Pokémon du joueur qui l'a prise au moins une
+ * selon la météo, Darumacho en Mode Transe sous la moitié de ses PV, Meloetta en attaquant, Exagide
+ * avec Déclic Tactique : Assaut après une attaque reçue, Parade après une attaque lancée). La forme prend ses propres types et statistiques ; un Pokémon du joueur qui l'a prise au moins une
  * fois l'ajoute à ses formes capturées (collections des formes de combat). Les règles (quel
  * Pokémon, quelle condition) sont dans `@poke/content` (`BATTLE_FORM_RULES`).
  */

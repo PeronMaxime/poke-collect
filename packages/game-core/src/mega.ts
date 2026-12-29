@@ -1,7 +1,8 @@
-import { getForm, speciesForms } from '@poke/data';
+import { femaleMegaForm, getForm, speciesForms } from '@poke/data';
 import type { FormKind, PokemonForm } from '@poke/data';
 import type { GameContext } from './context';
-import type { PokemonInstance } from './pokemon';
+import { isFemaleForm } from './forms';
+import type { Gender, PokemonInstance } from './pokemon';
 
 /**
  * Méga-Évolution et objets de forme au PC : le Pokémon tient une Méga-Gemme (effet
@@ -24,7 +25,10 @@ export function megaCount(team: readonly Pick<PokemonInstance, 'formId'>[]): num
 /** Une équipe ne peut compter qu'un seul Pokémon Méga-Évolué. */
 export const MAX_MEGAS_PER_TEAM = 1;
 
-/** Forme Méga obtenue avec une gemme, ou undefined si l'objet n'est pas une Méga-Gemme. */
+/**
+ * Forme Méga obtenue avec une gemme (celle du mâle si la femelle a la sienne, voir
+ * `femaleMegaForm`), ou undefined si l'objet n'est pas une Méga-Gemme.
+ */
 export function megaStoneForm(ctx: GameContext, itemId: string): PokemonForm | undefined {
   const effect = ctx.itemEffect(itemId, 'megaEvolution');
   const form = effect ? getForm(effect.formId) : undefined;
@@ -62,6 +66,8 @@ export interface HeldFormOption {
   form: PokemonForm;
   /** Objets qui donnent cette forme (en général un seul). */
   itemIds: string[];
+  /** Sexe qui prend cette forme ; null si les deux (toutes, sauf Méga-Mistigrix). */
+  gender: Gender | null;
 }
 
 /** Formes d'une espèce que donne un objet du contenu, selon la règle `formOf`. */
@@ -70,12 +76,18 @@ function heldFormOptions(
   speciesId: number,
   formOf: (ctx: GameContext, itemId: string) => PokemonForm | undefined,
 ): HeldFormOption[] {
-  return speciesForms(speciesId)
-    .map((form) => ({
-      form,
-      itemIds: ctx.content.items.filter((i) => formOf(ctx, i.id)?.id === form.id).map((i) => i.id),
-    }))
-    .filter((o) => o.itemIds.length > 0);
+  return speciesForms(speciesId).flatMap((form): HeldFormOption[] => {
+    const itemIds = ctx.content.items
+      .filter((i) => formOf(ctx, i.id)?.id === form.id)
+      .map((i) => i.id);
+    if (itemIds.length === 0) return [];
+    const female = femaleMegaForm(form);
+    if (!female) return [{ form, itemIds, gender: null }];
+    return [
+      { form, itemIds, gender: 'male' },
+      { form: female, itemIds, gender: 'female' },
+    ];
+  });
 }
 
 /** Méga-Évolutions possibles d'une espèce : ses formes Méga qui ont une gemme dans le contenu. */
@@ -93,19 +105,21 @@ export type MegaError = 'NOT_A_MEGA_STONE' | 'WRONG_MEGA_STONE' | 'ALREADY_MEGA'
 
 /**
  * Objet tenu par un Pokémon (Méga-Gemme ou objet de forme) : la forme qu'il prend, ou l'erreur.
- * Seule la forme normale de l'espèce peut le tenir (pas une forme régionale ni une autre forme
- * tenue) ; `megaStone` est l'objet qu'il tient déjà.
+ * Seule la forme normale de l'espèce peut le tenir, celle de son sexe comprise (Némélios femelle),
+ * pas une forme régionale ni une autre forme tenue ; `megaStone` est l'objet qu'il tient déjà. Une
+ * femelle prend sa propre forme Méga si elle en a une (Mistigrix).
  */
 export function checkHeldItemForm(
   ctx: GameContext,
-  pokemon: Pick<PokemonInstance, 'speciesId' | 'formId'> & { megaStone: string | null },
+  pokemon: Pick<PokemonInstance, 'speciesId' | 'formId' | 'gender'> & {
+    megaStone: string | null;
+  },
   itemId: string,
 ): { form: PokemonForm } | { error: MegaError } {
   if (pokemon.megaStone !== null || isMegaForm(pokemon.formId)) return { error: 'ALREADY_MEGA' };
   const form = heldItemForm(ctx, itemId);
   if (!form) return { error: 'NOT_A_MEGA_STONE' };
-  if (form.speciesId !== pokemon.speciesId || pokemon.formId != null) {
-    return { error: 'WRONG_MEGA_STONE' };
-  }
-  return { form };
+  const normal = pokemon.formId == null || isFemaleForm(pokemon.formId);
+  if (form.speciesId !== pokemon.speciesId || !normal) return { error: 'WRONG_MEGA_STONE' };
+  return { form: (pokemon.gender === 'female' && femaleMegaForm(form)) || form };
 }

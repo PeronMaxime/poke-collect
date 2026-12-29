@@ -2,6 +2,7 @@
  * Fenêtre du retour d'une expédition, dans le jeu : le résultat (`ExpeditionRevealView`), les
  * actions sur les captures et la relance à l'identique.
  */
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { GameContext } from '@poke/game-core';
 import type { ClaimExpeditionResponse, ExpeditionDto, StartExpeditionInput } from '@poke/shared';
@@ -54,6 +55,8 @@ function RevealContent({
   const pokemonById = new Map(pokemon.data?.map((p) => [p.id, p]));
   const capturedById = new Map(data.captured.map((p) => [p.id, p]));
   const queryClient = useQueryClient();
+  // Tenu ici : « Tout afficher » remonte les captures, qui oublieraient leur transfert.
+  const [transferredIds, setTransferredIds] = useState<ReadonlySet<string>>(new Set());
   const { berryItemId, berries, encounterBerryItemId, encounterBerries, zoneId } = data.expedition;
   // Pas de relance d'une expédition qui a emporté un fuyard : il faut le traquer à nouveau.
   const canRelaunch = !!zoneId && data.expedition.roamerQuestIds.length === 0;
@@ -99,8 +102,19 @@ function RevealContent({
       pokemon={(id) => pokemonById.get(id) ?? capturedById.get(id)}
       renderNewborn={(id) => {
         const p = pokemonById.get(id) ?? capturedById.get(id);
-        return capturedById.has(id) && p && <NewbornActions ctx={ctx} pokemon={p} />;
+        return (
+          capturedById.has(id) &&
+          p && (
+            <NewbornActions
+              ctx={ctx}
+              pokemon={p}
+              transferred={transferredIds.has(id)}
+              onTransferred={() => setTransferredIds((cur) => new Set([...cur, id]))}
+            />
+          )
+        );
       }}
+      transferredIds={transferredIds}
       onClose={onClose}
       note={
         (relaunch.error || (canRelaunch && shortages.length > 0)) && (

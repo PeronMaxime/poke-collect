@@ -3,6 +3,7 @@
  * filtres, membres choisis et sélection automatique.
  */
 import { useState } from 'react';
+import type { SetStateAction } from 'react';
 import type { StatName } from '@poke/data';
 import {
   autoTeam,
@@ -34,8 +35,8 @@ export type AutoTeamLimits = Pick<AutoTeamRules, 'forbiddenTypes' | 'maxLevel' |
  * Choix de l'équipe parmi les Pokémon du joueur : disponibles (du Pokédex de la région du lieu,
  * s'il en a une), triables et filtrables, ceux en affinité signalés ; `members` = les membres
  * choisis, dans l'ordre de sélection. `initialTeam` : équipe préparée à reprendre (lue une fois,
- * à l'ouverture) ; `limits` : règles de l'activité respectées par la sélection automatique
- * (dresseurs).
+ * à l'ouverture ; ses membres indisponibles restent de côté) ; `limits` : règles de l'activité
+ * respectées par la sélection automatique (dresseurs).
  */
 export function useTeamPicker(
   ctx: GameContext,
@@ -84,7 +85,7 @@ export function useTeamPickerOver(
   initialTeam?: () => string[],
   limits: AutoTeamLimits = {},
 ) {
-  const [team, setTeam] = useState<string[]>(() => initialTeam?.() ?? []);
+  const [chosen, setChosen] = useState<string[]>(() => initialTeam?.() ?? []);
   const [sort, setSort] = useState<Sort>('power');
   const [stat, setStat] = useState<StatName>('attack');
   const [search, setSearch] = useState('');
@@ -93,6 +94,18 @@ export function useTeamPickerOver(
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [affinityOnly, setAffinityOnly] = useState(false);
   const tagFilter = useTagFilterOver(tags);
+  const now = useNow(10_000);
+  const usablePokemon = pokemon.filter(
+    (p) => isUsable(p, now) && (!zone.regionId || isRegionalPokemon(ctx, zone.regionId, p)),
+  );
+  const usable = new Set(usablePokemon.map((p) => p.id));
+  // Un membre devenu indisponible (occupé, K.O., en soins, hors de la région) ne part pas : la
+  // boîte ne le montre plus, il serait envoyé sans que le joueur puisse le retirer.
+  const onlyUsable = (ids: string[]) =>
+    ids.every((id) => usable.has(id)) ? ids : ids.filter((id) => usable.has(id));
+  const team = onlyUsable(chosen);
+  const setTeam = (next: SetStateAction<string[]>) =>
+    setChosen((cur) => (typeof next === 'function' ? next(onlyUsable(cur)) : next));
   const pinned = usePinnedSelection(team, [
     sort,
     stat,
@@ -103,12 +116,7 @@ export function useTeamPickerOver(
     affinityOnly,
     tagFilter.filter,
   ]);
-  const now = useNow(10_000);
   const matchesName = nameMatcher(search);
-  const usablePokemon = pokemon.filter(
-    (p) => isUsable(p, now) && (!zone.regionId || isRegionalPokemon(ctx, zone.regionId, p)),
-  );
-  const usable = new Set(usablePokemon.map((p) => p.id));
   const available = usablePokemon
     .map((p) => {
       const species = ctx.species(p.speciesId, p.formId)!;
@@ -169,8 +177,11 @@ export function useTeamPickerOver(
     setAffinityOnly(false);
   };
   return {
+    /** Équipe retenue : seulement des Pokémon disponibles, celle à envoyer au serveur. */
     team,
     setTeam,
+    /** Même équipe, membres indisponibles compris ; ne change que si le joueur la modifie. */
+    chosen,
     autoSelect,
     activeFilters,
     resetFilters,

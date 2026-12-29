@@ -1,17 +1,21 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PublicContentDto } from '@poke/shared';
 import { TutorialDialog } from './features/wiki/TutorialDialog';
+import { rememberPlayedHere } from './lib/has-played';
+import { lazyPage } from './lib/lazy';
 import { accountSuspension, keys, meQuery } from './lib/queries';
 import { usePokemonShadows } from './lib/pokemon-shadows';
-import { AuthPage, RESET_PASSWORD_PATH } from './pages/AuthPage';
 import { CHANGELOG_PATH, ChangelogDialog, openChangelog } from './pages/ChangelogPage';
 import { CreateProfilePage } from './pages/CreateProfilePage';
 import { HomePage } from './pages/HomePage';
 import { LEGAL_PATHS, LegalPage } from './pages/LegalPages';
-import { ResetPasswordPage } from './pages/ResetPasswordPage';
+import { RESET_PASSWORD_PATH, ResetPasswordPage } from './pages/ResetPasswordPage';
 import { StarterPage } from './pages/StarterPage';
 import { SuspendedPage } from './pages/SuspendedPage';
+
+/** Écran d'accueil sans session, avec ses images : inutile à un joueur déjà connecté. */
+const AuthPage = lazyPage(() => import('./pages/AuthPage').then((m) => m.AuthPage));
 
 /** Chemin de l'adresse, suivi lors des changements faits avec `history` (événement popstate). */
 function usePathname(): string {
@@ -80,6 +84,10 @@ function Screens() {
   useContentVersionWatch(me.data?.contentVersion);
   const pathname = usePathname();
   usePokemonShadows(me.data?.profile?.starterSpeciesId != null);
+  const playing = me.data?.profile != null;
+  useEffect(() => {
+    if (playing) rememberPlayedHere();
+  }, [playing]);
   useEffect(() => {
     if (pathname !== CHANGELOG_PATH) return;
     window.history.replaceState(null, '', '/');
@@ -91,9 +99,7 @@ function Screens() {
   if (LEGAL_PATHS.includes(pathname)) return <LegalPage pathname={pathname} />;
   const suspension = accountSuspension(me.error);
   if (suspension) return <SuspendedPage suspension={suspension} />;
-  if (me.isPending) {
-    return <div className="grid min-h-screen place-items-center text-slate-500">Chargement…</div>;
-  }
+  if (me.isPending) return <Loading />;
   // Écran plein seulement si le serveur n'a jamais répondu : un rechargement raté ne fait pas
   // disparaître le jeu (les données déjà reçues restent affichées, avec un bandeau).
   if (me.isError && me.data === undefined) {
@@ -103,7 +109,13 @@ function Screens() {
       </div>
     );
   }
-  if (!me.data) return <AuthPage />;
+  if (!me.data) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <AuthPage />
+      </Suspense>
+    );
+  }
   const banner = me.isError ? <ConnectionBanner /> : null;
   if (!me.data.profile) {
     return (
@@ -127,6 +139,11 @@ function Screens() {
       <HomePage me={me.data} profile={me.data.profile} />
     </>
   );
+}
+
+/** Attente plein écran, avant de savoir quoi afficher. */
+function Loading() {
+  return <div className="grid min-h-screen place-items-center text-slate-500">Chargement…</div>;
 }
 
 /** Bandeau affiché tant que le rechargement du profil échoue : le jeu reste utilisable. */

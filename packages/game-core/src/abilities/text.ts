@@ -136,6 +136,7 @@ export const ABILITY_EFFECT_LABELS: Record<AbilityEffectType, string> = {
   statusImmunity: 'Immunité à des statuts',
   naturalCure: 'Guéri au rappel',
   critImmunity: 'Immunité aux critiques',
+  stanceChange: 'Change de posture',
   weatherImmunity: 'Insensible à la météo',
   copyZoneAffinity: 'Copie l’affinité de la zone',
   suppressAbility: 'Neutralise le talent adverse',
@@ -177,6 +178,10 @@ export function abilityEffectText(effect: AbilityEffect): string {
       break;
     case 'critImmunity':
       text = 'Ne subit jamais de coup critique';
+      break;
+    case 'stanceChange':
+      text =
+        'Passe en Forme Assaut après avoir reçu une attaque, en Forme Parade après avoir attaqué';
       break;
     case 'heldItemType':
       text = 'Prend le type de la Plaque qu’il tient, et son attaque avec';

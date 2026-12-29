@@ -1,6 +1,7 @@
 import { DEFAULT_LEGENDARY_BATTLE } from '../schemas';
 import type { ItemInput, LootTable, UndergroundSettings } from '../schemas';
 import { otherHeldLoot, plateItems, typeItemsLoot } from './held-items';
+import { zygardeCells } from './kalos-quests';
 import { loot } from './loot';
 import { motismaAppliances } from './sinnoh-quests';
 import { genesectDrives } from './unys-quests';
@@ -8,18 +9,21 @@ import { genesectDrives } from './unys-quests';
 /**
  * Souterrains : trois paliers, traversés au fil de la fouille, chacun avec deux zones ouvertes à
  * tous (la première par défaut, l'autre au choix du joueur au départ) et parfois une zone ouverte
- * par une quête. Palier 1 (les deux premières heures) : les Galeries (pierres de Kanto) ou la
- * Grotte Cristalline (les autres pierres) ; palier 2 (de 2 h à 10 h) : les Profondeurs (objets de
+ * par une quête. Palier 1 (les deux premières heures) : les Galeries (pierres de Kanto) ou
+ * la Grotte Cristalline (les autres pierres), avec le Sachet Senteur ou le Chantibonbon une fois
+ * Kalos débloquée ; palier 2 (de 2 h à 10 h) : les Profondeurs (objets de
  * type), les Cavernes Oubliées (les autres objets tenus, la Clé de Voûte) ou le Laboratoire de
  * Charon (quête des appareils de Motisma) ; palier 3 (après 10 h) : le Cœur de la Terre (objets
  * d'évolution à tenir des premières régions), la Faille Magmatique (ceux de Sinnoh) ou les Strates
  * Originelles (quête des Plaques d'Arceus, `sinnoh-quests.ts`) ou l'Atelier Plasma (quête des Modules
- * de Genesect, `unys-quests.ts`). Artefacts (`artifacts.ts`) et fossiles n'ont pas de zone à eux : ils se
+ * de Genesect, `unys-quests.ts`) ou le Nid des Cellules (quête des formes de Zygarde,
+ * `kalos-quests.ts`). Artefacts (`artifacts.ts`) et fossiles n'ont pas de zone à eux : ils se
  * mêlent aux autres objets, d'autant plus profond qu'ils sont précieux ou rares (`MIXED`). D'autres
  * zones s'ajouteront aux paliers (ouvertes par leur région ou une quête, `unlock`). Même contenu
  * que les migrations des souterrains (0160, 0163 : zones et galerie unique, 0166 : objets tenus,
  * 0174 : Strates Originelles, 0175 : paliers, 0181 : Laboratoire de Charon, 0185 : Clé de Voûte,
- * 0187 : artefacts, 0189 : répartition des zones, 0219 : Atelier Plasma), à garder en phase.
+ * 0187 : artefacts, 0189 : répartition des zones, 0219 : Atelier Plasma, 0233 : Kalos,
+ * 0237 et 0238 : Sachet Senteur et Chantibonbon), à garder en phase.
  */
 
 /** Pierres d'évolution de Kanto, dans les Galeries. */
@@ -27,6 +31,9 @@ const FIRST_STONES = ['fire-stone', 'water-stone', 'thunder-stone', 'leaf-stone'
 
 /** Pierres plus rares (dont celles de Sinnoh), dans la Grotte Cristalline. */
 const RARE_STONES = ['sun-stone', 'ice-stone', 'dawn-stone', 'dusk-stone', 'shiny-stone'];
+
+/** Chance d'une pierre rare par coup de pioche, et des objets d'évolution de Kalos. */
+const RARE_STONE_CHANCE = 0.015;
 
 /**
  * Objets à tenir ou à échanger pour évoluer, dans le Cœur de la Terre : ceux des premières régions
@@ -98,7 +105,7 @@ const ODD_KEYSTONE_CHANCE = 0.01;
  * moyen et les fossiles rares, à des chances moindres d'autant. Palier 3 (42 coups au plus) : les
  * artefacts les plus chers, d'autant plus rares qu'ils sont précieux. Les souterrains s'ouvrent
  * avec Sinnoh : les fossiles de Kanto, Hoenn et Sinnoh sont alors tous débloqués. Ceux des régions
- * suivantes (Unys : Plaque et Plume) sont des butins supplémentaires de leur zone, ouverts avec
+ * suivantes (Unys : Plaque et Plume ; Kalos : Mâchoire et Nageoire) sont des butins supplémentaires de leur zone, ouverts avec
  * leur région, pour ne pas donner leurs Pokémon avant elle.
  */
 const MIXED: Record<string, [id: string, chance: number][]> = {
@@ -160,7 +167,7 @@ export const undergroundLootTables: LootTable[] = [
   {
     id: 'butin-souterrains-grotte-cristalline',
     name: 'Souterrains — Grotte Cristalline',
-    entries: [...RARE_STONES.map((id) => loot(id, 0.015)), ...mixed('grotte')],
+    entries: [...RARE_STONES.map((id) => loot(id, RARE_STONE_CHANCE)), ...mixed('grotte')],
   },
   {
     id: 'butin-souterrains-profondeurs',
@@ -187,7 +194,18 @@ export const undergroundLootTables: LootTable[] = [
     name: 'Souterrains — Faille Magmatique',
     entries: [...SINNOH_HELD_ITEMS.map((id) => loot(id, 0.006)), ...mixed('faille')],
   },
-  // Butins supplémentaires : les fossiles rares d'Unys, une fois Unys débloquée.
+  // Butins supplémentaires, une fois leur région débloquée : les objets d'évolution de Kalos (à la
+  // chance d'une pierre rare), puis les fossiles rares d'Unys et de Kalos.
+  {
+    id: 'butin-souterrains-galeries-kalos',
+    name: 'Souterrains — Galeries (Kalos)',
+    entries: [loot('sachet', RARE_STONE_CHANCE)], // Fluvetin → Cocotine
+  },
+  {
+    id: 'butin-souterrains-grotte-kalos',
+    name: 'Souterrains — Grotte Cristalline (Kalos)',
+    entries: [loot('whipped-dream', RARE_STONE_CHANCE)], // Sucroquin → Cupcanaille
+  },
   {
     id: 'butin-souterrains-profondeurs-unys',
     name: 'Souterrains — Profondeurs (Unys)',
@@ -199,6 +217,16 @@ export const undergroundLootTables: LootTable[] = [
     entries: [loot('plume-fossil', 0.015)],
   },
   {
+    id: 'butin-souterrains-profondeurs-kalos',
+    name: 'Souterrains — Profondeurs (Kalos)',
+    entries: [loot('jaw-fossil', 0.015)],
+  },
+  {
+    id: 'butin-souterrains-cavernes-kalos',
+    name: 'Souterrains — Cavernes Oubliées (Kalos)',
+    entries: [loot('sail-fossil', 0.015)],
+  },
+  {
     id: 'butin-souterrains-strates',
     name: 'Souterrains — Strates Originelles',
     entries: plateItems.map((item) => loot(item.id, 0.01)),
@@ -207,6 +235,11 @@ export const undergroundLootTables: LootTable[] = [
     id: 'butin-souterrains-atelier-plasma',
     name: 'Souterrains — Atelier Plasma',
     entries: genesectDrives.map((item) => loot(item.id, 0.02)),
+  },
+  {
+    id: 'butin-souterrains-nid-cellules',
+    name: 'Souterrains — Nid des Cellules',
+    entries: zygardeCells.map((item) => loot(item.id, 0.02)),
   },
 ];
 
@@ -227,6 +260,13 @@ export const undergroundSettings: UndergroundSettings = {
       level: 1,
       minMinutes: 0,
       lootTableId: 'butin-souterrains-galeries',
+      extraLoot: [
+        {
+          id: 'galeries-kalos',
+          lootTableId: 'butin-souterrains-galeries-kalos',
+          unlock: { type: 'regionUnlocked', regionId: 'kalos' },
+        },
+      ],
     },
     {
       id: 'grotte-cristalline',
@@ -234,6 +274,13 @@ export const undergroundSettings: UndergroundSettings = {
       level: 1,
       minMinutes: 0,
       lootTableId: 'butin-souterrains-grotte-cristalline',
+      extraLoot: [
+        {
+          id: 'grotte-cristalline-kalos',
+          lootTableId: 'butin-souterrains-grotte-kalos',
+          unlock: { type: 'regionUnlocked', regionId: 'kalos' },
+        },
+      ],
     },
     {
       id: 'profondeurs',
@@ -246,6 +293,11 @@ export const undergroundSettings: UndergroundSettings = {
           id: 'profondeurs-unys',
           lootTableId: 'butin-souterrains-profondeurs-unys',
           unlock: { type: 'regionUnlocked', regionId: 'unys' },
+        },
+        {
+          id: 'profondeurs-kalos',
+          lootTableId: 'butin-souterrains-profondeurs-kalos',
+          unlock: { type: 'regionUnlocked', regionId: 'kalos' },
         },
       ],
     },
@@ -260,6 +312,11 @@ export const undergroundSettings: UndergroundSettings = {
           id: 'cavernes-oubliees-unys',
           lootTableId: 'butin-souterrains-cavernes-unys',
           unlock: { type: 'regionUnlocked', regionId: 'unys' },
+        },
+        {
+          id: 'cavernes-oubliees-kalos',
+          lootTableId: 'butin-souterrains-cavernes-kalos',
+          unlock: { type: 'regionUnlocked', regionId: 'kalos' },
         },
       ],
     },
@@ -300,6 +357,14 @@ export const undergroundSettings: UndergroundSettings = {
       minMinutes: 600,
       lootTableId: 'butin-souterrains-atelier-plasma',
       unlock: { type: 'questCompleted', questId: 'genesect-modules' },
+    },
+    {
+      id: 'nid-cellules',
+      name: 'Nid des Cellules',
+      level: 3,
+      minMinutes: 600,
+      lootTableId: 'butin-souterrains-nid-cellules',
+      unlock: { type: 'questCompleted', questId: 'zygarde-formes' },
     },
   ],
 };

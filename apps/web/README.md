@@ -10,7 +10,7 @@ Vue d'ensemble : [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md), section 8.
 ```
 src/
   main.tsx            Entrée : cache des requêtes, journal des erreurs, service worker
-  App.tsx             Aiguillage : connexion, création du dresseur, starter, ou le jeu
+  App.tsx             Aiguillage : accueil (sans session), création du dresseur, starter, ou le jeu
   index.css           Thème (style rétro), utilitaires `card`, `tile`, `sprite-well`, `count-badge`
   lib/
     api.ts            `api()` de `@poke/client`, avec le profil de l’onglet et le compteur de requêtes
@@ -26,7 +26,9 @@ src/
                       `HoverBubble`, `useNow`…), étiquettes, grille, repli
   pages/
     HomePage.tsx      Coquille du jeu : en-tête, menu, onglet affiché (ancre de l'adresse)
-    AuthPage, CreateProfilePage, StarterPage, SettingsDialog, ChangelogPage, LegalPages…
+    AuthPage.tsx      Accueil sans session, chargé à la demande : écran-titre, formulaire et jeu
+                      en images (`auth/`) ; captures dans `assets/presentation/`, une par thème
+    CreateProfilePage, StarterPage, SettingsDialog, ChangelogPage, LegalPages…
     releases.ts       Le journal des nouveautés (`RELEASES`), lu par `ChangelogPage` ; téléchargé à part,
                       juste après l'ouverture (hors du poids plafonné)
   features/           Les écrans du jeu, un dossier par domaine
@@ -38,7 +40,7 @@ src/
     common/           Ce que plusieurs domaines partagent : choix d'équipe (`TeamPicker`), combat
                       en temps réel (`DungeonCombat`), onglets de région, cadres de dialogue
 test/                 Tests d'écran (jsdom contre la vraie API en mémoire)
-public/               `sw.js`, `manifest.webmanifest`, icônes
+public/               `sw.js`, `manifest.webmanifest`, icônes, `share.png` (aperçu des liens partagés)
 ```
 
 ## Comment un écran obtient ses données
@@ -105,7 +107,7 @@ node scripts/bundle-size.mjs apps/web/dist   # poids à l'ouverture, plafonné p
 ## Ce que le navigateur garde
 
 `localStorage` (clés préfixées `dexpedition.` pour la plupart) : sections du menu repliées, widgets, filtres,
-ordre des équipes, version des nouveautés lue. Rien d'important : tout l'état du jeu est sur le
+ordre des équipes, version des nouveautés lue, appareil où l'on a déjà joué (l'accueil ouvre alors la connexion). Rien d'important : tout l'état du jeu est sur le
 serveur.
 
 ## Tests

@@ -30,7 +30,7 @@ export type DungeonAbilityEvent = DungeonEvent & { kind: 'ability' };
 export type DungeonStatusEvent = DungeonEvent & { kind: 'status' };
 /** Événement d'un objet pendant le combat : baie donnée, ou soin d'un objet tenu (Restes). */
 export type DungeonItemEvent = DungeonEvent & { kind: 'item' | 'held' };
-/** Changement de forme en combat (Morphéo, Ceriflor, Darumacho, Meloetta). */
+/** Changement de forme en combat (Morphéo, Ceriflor, Darumacho, Meloetta, Exagide). */
 export type DungeonFormEvent = DungeonEvent & { kind: 'form' };
 
 /**

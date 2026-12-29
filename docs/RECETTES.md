@@ -185,6 +185,14 @@ Pour qu'un changement de contenu arrive en production (dont la base a ses propre
 - Mettre aussi à jour le contenu de test et vérifier le diff de `content/game-content.json`
   après le redémarrage de l'API.
 
+### Vérifier un prix avant de le changer
+
+Dans Claude Code, `/equilibrage` calcule avec `game-core` les gains par jour et le temps pour
+s'offrir chaque article en Poké Dollars, en jetons et en Points Combat ; il essaie un prix sans rien
+modifier (`--avec balance.casino.coinPrice=500`). Profils de joueur et cibles :
+`.claude/skills/equilibrage/reglages.json`. Une nouvelle source ou dépense de monnaie s'ajoute à
+`calculs.mjs` du même dossier, sinon le bilan l'ignore.
+
 ## Ajouter un onglet au jeu
 
 1. `MENU_TABS` dans `packages/content/src/schemas/` (identifiant et libellé). Un onglet absent
@@ -227,9 +235,9 @@ Les effets sont des unions discriminées par `type`, dans `packages/content/src/
 
 ## Ajouter une région
 
-Le plus simple est de partir de la dernière ajoutée : `packages/content/src/seed/unys.ts`
-(région, zones, dresseurs), `seed/unys-quests.ts` (quêtes, objets et dresseurs de quêtes, qui
-reprennent les briques de `seed/quests.ts`) et sa migration `0214_unys`, générée depuis le seed
+Le plus simple est de partir de la dernière ajoutée : `packages/content/src/seed/kalos.ts`
+(région, zones, dresseurs), `seed/kalos-quests.ts` (quêtes, objets et dresseurs de quêtes, qui
+reprennent les briques de `seed/quests.ts`) et sa migration `0233_kalos`, générée depuis le seed
 et gardée par le contenu réel (`content/game-content.json`) : ajouts en `ON CONFLICT DO NOTHING`,
 entités déjà en base mises à jour champ par champ, seulement si l'admin n'y a pas touché. Une
 région, c'est : la région elle-même (ordre, starters, condition d'ouverture), ses zones et leurs
@@ -237,19 +245,19 @@ tables de butin (`seed/loot.ts`), ses dresseurs (Champions, paliers, Conseil 4),
 légendaires (zones de quête dans `QUEST_ZONE_STEPS`), ses badges (`badge-sprites.ts` et
 `apps/web/public/badges/`), ses talents (`ability-proposals.ts`), les sprites de ses dresseurs et
 de ses objets (`apps/api/sprites/`, vérifiés par `app.test.ts`). Un fossile n'a qu'un site de
-fouilles dans le contenu réel : la migration retire les fossiles des autres tables de butin. Ses
-fossiles vont aussi aux souterrains, en **butin supplémentaire** d'une zone (`extraLoot`, condition
+fouilles en expédition : la zone dont la table du seed commence par `butin-fouilles` (4 %), aucune
+autre (`zoneFossils` dans `seed/loot.ts`). Ses fossiles vont aussi aux souterrains, en **butin supplémentaire** d'une zone (`extraLoot`, condition
 `regionUnlocked` de la région), jamais dans la table de la zone : les souterrains s'ouvrent avec
 Sinnoh et donneraient ses Pokémon avant elle (modèle : `seed/underground.ts`, migration
-`0216_unys_fossiles_zorua`). Son lot de casino s'ajoute à `CASINO_REGION_PRIZES` (au prix de
+`0216_unys_fossiles_zorua`, `0233_kalos`). Son lot de casino s'ajoute à `CASINO_REGION_PRIZES` (au prix de
 Porygon, condition `regionUnlocked`), et toute sa lignée sort des zones d'expédition (Zorua et
 Zoroark : migrations `0216` et `0217`). Ses Méga-Évolutions ont leur Méga-Gemme et leur donjon
 (`MEGA_STONES` dans `seed/dungeons.ts`), ses starters leur place dans `STARTERS`. Les tests qui
 listent les régions jouables, les zones et les quêtes du seed (`context.test.ts`,
 `quests.test.ts`), et les instantanés « golden » (`integrity.golden.test.ts`, `golden.test.ts`)
 sont à mettre à jour. Elle arrive désactivée (`enabled: false`) et s'active dans l'admin, ou
-directement par la migration quand l'utilisateur le demande (Hoenn, Sinnoh, Unys). Une suite à
-surveiller après le déploiement va dans « À faire » (migration `0215_taches_unys`).
+directement par la migration quand l'utilisateur le demande (de Hoenn à Kalos). Une suite à
+surveiller après le déploiement va dans « À faire » (migration `0234_taches_kalos`).
 
 Ses zones suivent les règles des Pokémon évolués (`seed/expedition-rules.ts`) : ni troisième
 stade, ni Pokémon obtenu par évolution avec un objet ; une forme finale dans une seule zone de la
@@ -363,6 +371,23 @@ Le détail est dans [MISE-A-JOUR.md](MISE-A-JOUR.md). En bref :
 - ton du jeu (tutoiement), sans détail technique ; rien sur l'admin ni sur les changements
   internes ;
 - la date de l'entrée est mise au jour de la fusion, juste avant celle-ci.
+
+### Les captures de l'écran d'accueil
+
+`apps/web/src/assets/presentation/` : carte d'une expédition, arène d'un combat, quatre rangées du
+Pokédex et une pension, en clair et en sombre (`-light`, `-dark`), WebP au double de la taille
+affichée. Chaque capture est découpée exactement sur le cadre de l'élément, coins transparents,
+sans rien couper à l'intérieur. À refaire quand un de ces écrans change beaucoup d'aspect : avec un
+compte de démonstration (jamais celui d'un joueur), même nom de fichier, moins de 100 Ko chacune ;
+si les dimensions changent, les reporter dans `size` (`pages/auth/GamePresentation.tsx`). Le nombre
+de Pokémon et les régions affichés au-dessus du Pokédex viennent du contenu publié (`world` de
+`/api/config`) : rien à faire quand une région s'ouvre.
+
+### L'aperçu des liens partagés
+
+Discord, WhatsApp et les autres lisent les balises `og:` d'`apps/web/index.html` et l'image
+`apps/web/public/share.png` (1200 × 630, moins de 300 Ko). Ils gardent l'aperçu en mémoire : pour
+montrer une nouvelle image, lui donner un nouveau nom et le reporter dans `og:image`.
 
 ## Quand le navigateur n'affiche pas la modification
 

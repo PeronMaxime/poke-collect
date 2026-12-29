@@ -143,6 +143,19 @@ const MEGA_STONES: Record<string, [id: string, name: string]> = {
   'eelektross-mega': ['eelektrossite', 'Ohmassacrite'],
   'chandelure-mega': ['chandelurite', 'Lugulabrite'],
   'golurk-mega': ['golurkite', 'Golemastokite'],
+  'chesnaught-mega': ['chesnaughtite', 'Blindépiquite'],
+  'delphox-mega': ['delphoxite', 'Goupelinite'],
+  'greninja-mega': ['greninjite', 'Amphinolite'],
+  'pyroar-mega': ['pyroarite', 'Néméliosite'],
+  'floette-mega': ['floettite', 'Floettite'],
+  // La femelle prend `meowstic-female-mega` avec la même gemme (`megaFormFor`).
+  'meowstic-male-mega': ['meowsticite', 'Mistigrixite'],
+  'malamar-mega': ['malamarite', 'Sepiatrocite'],
+  'barbaracle-mega': ['barbaracite', 'Golgopathite'],
+  'dragalge-mega': ['dragalgite', 'Kravarekite'],
+  'hawlucha-mega': ['hawluchanite', 'Brutalibrite'],
+  'zygarde-mega': ['zygardite', 'Zygardite'],
+  'diancie-mega': ['diancite', 'Diancite'],
 };
 
 /**
@@ -165,7 +178,9 @@ const DIFFICULTY_SETUP: Record<
   extreme: { bossLevel: 95, iv: 31, opponents: 4, bossHpMultiplier: 1.25, timeLimitSeconds: 300 },
 };
 /** Premières espèces des lignées de starters (les régions sans starters configurés en dépendent). */
-const STARTERS = [1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393, 495, 498, 501];
+const STARTERS = [
+  1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393, 495, 498, 501, 650, 653, 656,
+];
 const GEM_CHANCE = 0.1;
 
 const slug = (s: string) =>

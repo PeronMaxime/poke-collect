@@ -9,7 +9,7 @@ import type {
 } from './schemas';
 
 /**
- * Proposition d'effet pour les talents des Pokémon de Kanto à Unys, inspirée de leur effet
+ * Proposition d'effet pour les talents des Pokémon de Kanto à Kalos, inspirée de leur effet
  * d'origine. Sert de point de départ dans l'admin (« Pré-remplir ») : seuls les talents encore
  * sans réglage dans le brouillon sont ajoutés, rien n'est écrasé.
  */
@@ -47,6 +47,13 @@ const noStatus = (...statuses: Status[]): AbilityEffect => ({
   type: 'statusImmunity',
   statuses,
   scope: 'self',
+  conditions: [],
+});
+/** Statuts dont le Pokémon protège toute l'équipe (Gluco-Voile). */
+const teamNoStatus = (...statuses: Status[]): AbilityEffect => ({
+  type: 'statusImmunity',
+  statuses,
+  scope: 'team',
   conditions: [],
 });
 const onContact = (status: Status, chance: number): AbilityEffect => ({
@@ -289,6 +296,30 @@ const PROPOSALS: Record<string, AbilityEffect[]> = {
   turboblaze: [self('damageDealt', 15)],
   'victory-star': [team('damageDealt', 10), team('capture', 5)],
   'zen-mode': [self('specialAttack', 30, when.hpBelow(0.5))],
+  // Talents propres à Kalos
+  'aroma-veil': [team('happiness', 15), teamNoStatus('paralysis', 'sleep')],
+  'aura-break': [self('damageTaken', -20, when.attack('fairy', 'dark')), self('damageDealt', 10)],
+  'battle-bond': [brick('moxie', { percent: 15 })],
+  bulletproof: [self('damageTaken', -15)],
+  'cheek-pouch': [team('lootRolls', 10), self('restoreTime', -20)],
+  'dark-aura': [team('damageDealt', 15, when.attack('dark'))],
+  'fairy-aura': [team('damageDealt', 15, when.attack('fairy'))],
+  'flower-veil': [
+    team('damageTaken', -10, when.teamHas('grass')),
+    noStatus('paralysis', 'burn', 'poison', 'sleep', 'freeze'),
+  ],
+  'fire-mane': [self('damageDealt', 20, when.attack('fire'))],
+  'gale-wings': [self('speed', 50, when.fullHp), team('expeditionDuration', -5)],
+  'fur-coat': [self('damageTaken', -30, when.physical)],
+  gooey: [self('damageTaken', -10, when.physical)],
+  'grass-pelt': [self('defense', 20)],
+  magician: [team('lootRolls', 15)],
+  'mega-launcher': [self('damageDealt', 30, when.attack('water'))],
+  'power-construct': [self('damageTaken', -30, when.hpBelow(0.5))],
+  'stance-change': [brick('stanceChange')],
+  'sweet-veil': [teamNoStatus('sleep'), team('happiness', 10)],
+  symbiosis: [team('lootRolls', 10), team('restoreTime', -10)],
+  'tough-claws': [self('attack', 15)],
 };
 
 export const ABILITY_PROPOSALS: GameAbility[] = Object.entries(PROPOSALS).map(([id, effects]) => ({

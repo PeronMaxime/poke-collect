@@ -78,9 +78,9 @@ describe('formes alternatives et régionales', () => {
   });
 
   it('transmet la forme le long de la lignée', () => {
-    expect(counterpartFormId(formId('rattata-alola'), 20)).toBe(formId('raticate-alola'));
-    expect(counterpartFormId(formId('raichu-alola'), 172)).toBeNull();
-    expect(counterpartFormId(null, 20)).toBeNull();
+    expect(counterpartFormId(19, formId('rattata-alola'), 20)).toBe(formId('raticate-alola'));
+    expect(counterpartFormId(26, formId('raichu-alola'), 172)).toBeNull();
+    expect(counterpartFormId(19, null, 20)).toBeNull();
     // Miaouss de Galar n'évolue pas en Persian mais en Berserkatt ; Miaouss d'Alola, en Persian.
     expect(canEvolveInForm(formId('meowth-galar'), 53)).toBe(false);
     expect(canEvolveInForm(formId('meowth-alola'), 53)).toBe(true);
@@ -123,6 +123,27 @@ describe('formes alternatives et régionales', () => {
     // Sancoki Orient → Tritosor Orient (même suffixe).
     const [east] = evolutionOptions(ctx, 422, formId('shellos-east'));
     expect(east).toMatchObject({ toSpeciesId: 423, toFormId: formId('gastrodon-east') });
+  });
+
+  it('garde le motif de Lépidonille jusqu’à Prismillon, celui des formes par défaut compris', () => {
+    const evolved = (speciesId: number, form: string | null) =>
+      evolutionOptions(ctx, speciesId, form === null ? null : formId(form)).map((o) => o.toFormId);
+    // Par défaut : Blizzard pour Lépidonille et Pérégrain, Floraison pour Prismillon.
+    expect(evolved(664, null)).toEqual([null]);
+    expect(evolved(665, null)).toEqual([formId('vivillon-icy-snow')]);
+    expect(evolved(665, 'spewpa-meadow')).toEqual([null]);
+    expect(evolved(665, 'spewpa-tundra')).toEqual([formId('vivillon-tundra')]);
+    const eggForm = (motherForm: string | null) => {
+      const mother = { speciesId: 666, gender: 'female' as const };
+      const check = checkBreedingPair(
+        ctx,
+        { ...mother, formId: motherForm === null ? null : formId(motherForm) },
+        { speciesId: 666, gender: 'male' },
+      );
+      return check.ok && check.eggFormId;
+    };
+    expect(eggForm(null)).toBe(formId('scatterbug-meadow'));
+    expect(eggForm('vivillon-icy-snow')).toBeNull();
   });
 
   it('pond un œuf de la forme régionale de la mère', () => {

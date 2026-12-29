@@ -275,6 +275,9 @@ function addMechanic(
     case 'critImmunity':
       traits.critImmunity = true;
       break;
+    case 'stanceChange':
+      traits.stanceChange = true;
+      break;
     case 'suppressAbility':
       traits.suppressAbility = true;
       break;

@@ -348,7 +348,7 @@ describe('Souterrains : talents', () => {
       expect(undergroundLevels(settings).map((l) => l.tiers.map((t) => t.id))).toEqual([
         ['galeries', GROTTE],
         ['profondeurs', CAVERNES, 'laboratoire-charon'],
-        ['coeur', FAILLE, STRATES, 'atelier-plasma'],
+        ['coeur', FAILLE, STRATES, 'atelier-plasma', 'nid-cellules'],
       ]);
       expect(digRoute(settings).map((t) => t.id)).toEqual(ALL_TIERS);
       expect(digRoute(settings, [STRATES]).map((t) => t.id)).toEqual([
@@ -608,6 +608,15 @@ describe('Souterrains : artefacts et fossiles mêlés aux zones', () => {
       'profondeurs-unys',
       'cavernes-oubliees-unys',
     ]);
+    // Même règle pour ceux de Kalos.
+    const kalos = { ...noProgress, openedRegionIds: new Set(['kalos']) };
+    expect(openTierIds(ctx, kalos)).toEqual([
+      ...OPEN_TIERS,
+      'galeries-kalos',
+      'grotte-cristalline-kalos',
+      'profondeurs-kalos',
+      'cavernes-oubliees-kalos',
+    ]);
     const plan = { seed: 7, minutes: 1440, bonuses: team(3), tierIds: base };
     const found = (tierIds: string[]) =>
       Array.from({ length: 40 }, (_, s) => resolveDig(ctx, { ...plan, seed: s, tierIds }))
@@ -615,6 +624,18 @@ describe('Souterrains : artefacts et fossiles mêlés aux zones', () => {
         .some((stack) => stack.itemId === 'cover-fossil');
     expect(found(base)).toBe(false);
     expect(found([...base, 'profondeurs-unys'])).toBe(true);
+  });
+
+  it('ne donne le Sachet Senteur et le Chantibonbon qu’une fois Kalos débloquée', () => {
+    const held = (tierIds: string[], route: string[]) =>
+      digPreview(ctx, 1440, team(3), tierIds, route)
+        .flatMap((z) => z.items.map((i) => i.itemId))
+        .filter((id) => id === 'sachet' || id === 'whipped-dream');
+    const kalos = openTierIds(ctx, { ...noProgress, openedRegionIds: new Set(['kalos']) });
+    expect(held(OPEN_TIERS, ['galeries'])).toEqual([]);
+    expect(held(OPEN_TIERS, [GROTTE])).toEqual([]);
+    expect(held(kalos, ['galeries'])).toEqual(['sachet']);
+    expect(held(kalos, [GROTTE])).toEqual(['whipped-dream']);
   });
 
   it('sépare les pierres de Kanto des autres, les objets de type des autres objets tenus', () => {

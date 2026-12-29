@@ -7,6 +7,7 @@ import { createAuth } from './auth';
 import { ContentCache } from './content-cache';
 import type { Env } from './env';
 import type { Mailer } from './mail';
+import { worldSummary } from '@poke/game-core';
 import type { AuthConfigDto, ErrorCode } from '@poke/shared';
 import { GameError } from './game/errors';
 import { AccountStatusCache } from './game/moderation';
@@ -186,7 +187,7 @@ export async function buildApp({
       return reply.code(503).send({ ok: false });
     }
   });
-  /** Ce que l'écran de connexion doit proposer (fournisseurs, e-mails, captcha). */
+  /** Écran de connexion : ce qu'il propose (fournisseurs, e-mails, captcha) et le monde du jeu. */
   app.get('/api/config', async (): Promise<AuthConfigDto> => ({
     oauthProviders: [env.google && 'google', env.discord && 'discord'].filter(
       (p): p is string => typeof p === 'string',
@@ -194,6 +195,8 @@ export async function buildApp({
     passwordReset: mailer !== null,
     emailVerification: env.emailVerification && mailer !== null,
     captchaSiteKey: env.captcha?.siteKey ?? null,
+    // Se connecter doit rester possible même si le contenu ne se lit pas.
+    world: await content.get().then(worldSummary, () => null),
   }));
   await app.register(spriteRoutes);
   await app.register(authRoutes, { auth });

@@ -9,6 +9,8 @@
 export { createRng, MAX_SEED } from './rng';
 export { baseShinyProbability, createGameContext, playableContent } from './context';
 export type { GameContext, GameSpecies } from './context';
+export { worldSummary } from './world';
+export type { WorldSummary } from './world';
 export {
   computeStats,
   expeditionPower,
@@ -240,7 +242,7 @@ export {
 } from './legendary';
 export type { LegendaryBattleResult } from './legendary';
 export { applyItemToPokemon, itemUseOptions, MAX_HAPPINESS } from './endgame';
-export { counterpartFormId, isEventForm } from './forms';
+export { counterpartFormId, genderFormId, isEventForm, isFemaleForm } from './forms';
 export { fossilEffect, restoreMinutes, reviveFossil } from './laboratory';
 export { museumMoneyBonus, museumPageOf, museumPageProgress, museumPages } from './museum';
 export type { MuseumPageView } from './museum';

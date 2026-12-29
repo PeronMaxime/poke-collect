@@ -4,7 +4,7 @@ import type { LootEntry, LootTable, Trainer, Zone } from '../schemas';
  * Une table de butin par zone d'expédition, en remplacement des tables partagées (route, forêt,
  * grotte…). Elles ne contiennent que des Balls, des baies et des fossiles : l'utilisateur ajoute
  * le reste dans l'admin. Les dresseurs ne donnent que de l'argent : ni table ni tirage. Même règles
- * que les migrations 0099, 0100 et 0140 (à garder en phase).
+ * que les migrations 0099, 0100, 0140 et 0236 (à garder en phase).
  */
 /** Une entrée de table de butin : `chance` par tirage (0 à 1), quantité de `min` à `max`. */
 export const loot = (itemId: string, chance: number, min = 1, max = min): LootEntry => ({
@@ -68,38 +68,41 @@ function berries(habitat: string | null): LootEntry[] {
   }
 }
 
-/** Fossiles de la région, avec leurs probabilités (l'Ambre Ancien est plus rare). */
-function fossils(regionId: string, chance: number, amberChance: number): LootEntry[] {
+/** Chance d'un fossile par tirage sur un site de fouilles (l'Ambre Ancien est plus rare). */
+const FOSSIL_CHANCE = 0.04;
+const AMBER_CHANCE = 0.015;
+
+/** Fossiles de la région, tels qu'un site de fouilles les donne. */
+function fossils(regionId: string): LootEntry[] {
   switch (regionId) {
     case 'kanto':
     case 'johto':
       return [
-        loot('helix-fossil', chance),
-        loot('dome-fossil', chance),
-        loot('old-amber', amberChance),
+        loot('helix-fossil', FOSSIL_CHANCE),
+        loot('dome-fossil', FOSSIL_CHANCE),
+        loot('old-amber', AMBER_CHANCE),
       ];
     case 'hoenn':
-      return [loot('root-fossil', chance), loot('claw-fossil', chance)];
+      return [loot('root-fossil', FOSSIL_CHANCE), loot('claw-fossil', FOSSIL_CHANCE)];
     case 'sinnoh':
-      return [loot('skull-fossil', chance), loot('armor-fossil', chance)];
+      return [loot('skull-fossil', FOSSIL_CHANCE), loot('armor-fossil', FOSSIL_CHANCE)];
     case 'unys':
-      return [loot('cover-fossil', chance), loot('plume-fossil', chance)];
+      return [loot('cover-fossil', FOSSIL_CHANCE), loot('plume-fossil', FOSSIL_CHANCE)];
+    case 'kalos':
+      return [loot('jaw-fossil', FOSSIL_CHANCE), loot('sail-fossil', FOSSIL_CHANCE)];
     default:
       return [];
   }
 }
 
-/** Sites de fouilles (anciennes tables « butin-fouilles… ») : fossiles fréquents. */
+/**
+ * Sites de fouilles (anciennes tables « butin-fouilles… ») : les seules zones d'expédition à donner
+ * des fossiles. Une zone rocheuse ordinaire n'en donne pas.
+ */
 const EXCAVATION_TABLE_PREFIX = 'butin-fouilles';
-const ROCKY_HABITATS = new Set(['cave', 'mountain', 'rough-terrain']);
 
-function zoneFossils(zone: Zone): LootEntry[] {
-  if (zone.lootTableId?.startsWith(EXCAVATION_TABLE_PREFIX)) {
-    return fossils(zone.regionId, 0.04, 0.015);
-  }
-  if (zone.habitat && ROCKY_HABITATS.has(zone.habitat)) return fossils(zone.regionId, 0.01, 0.004);
-  return [];
-}
+const zoneFossils = (zone: Zone): LootEntry[] =>
+  zone.lootTableId?.startsWith(EXCAVATION_TABLE_PREFIX) ? fossils(zone.regionId) : [];
 
 const tableName = (label: string) => `Butin — ${label}`.slice(0, 64);
 

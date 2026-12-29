@@ -1,4 +1,11 @@
-import { forms as allForms, getForm, getFormByName, getSpecies } from '@poke/data';
+import {
+  defaultFormName,
+  femaleMegaForm,
+  forms as allForms,
+  getForm,
+  getFormByName,
+  getSpecies,
+} from '@poke/data';
 import { BATTLE_FORM_RULES } from '../battle-forms';
 import type { IntegrityCheck } from './context';
 import { obtainableItemIds } from './item-uses';
@@ -49,7 +56,12 @@ function obtainable(check: IntegrityCheck) {
     if (chain === null) return;
     chains.add(chain);
     const form = formId != null ? getForm(formId) : undefined;
-    if (!form) return;
+    if (!form) {
+      // Lépidonille par défaut a un motif, qu'il garde en évoluant (Prismillon Blizzard).
+      const suffix = defaultFormName(speciesId);
+      if (suffix) suffixes.add(`${chain}:${suffix}`);
+      return;
+    }
     forms.add(form.id);
     suffixes.add(`${chain}:${form.formName}`);
   };
@@ -102,15 +114,25 @@ function obtainable(check: IntegrityCheck) {
     if (!items.has(item.id)) continue;
     for (const e of item.effects) {
       const form = e.type === 'megaEvolution' || e.type === 'formChange' ? getForm(e.formId) : null;
-      if (form && chains.has(chainOf(form.speciesId) ?? -1)) give(form.speciesId, form.id);
+      if (form && chains.has(chainOf(form.speciesId) ?? -1)) {
+        give(form.speciesId, form.id);
+        // Même gemme pour la forme Méga de la femelle (Mistigrix).
+        give(form.speciesId, femaleMegaForm(form)?.id);
+      }
       if (e.type !== 'typeChange') continue;
       for (const f of typeForms) if (f.types[0] === e.pokemonType) give(f.speciesId, f.id);
     }
   }
   const hasForm = (formId: number) => {
     const form = getForm(formId);
+    if (!form) return false;
+    const chain = chainOf(form.speciesId);
+    // Une femelle prend d'elle-même la forme de son sexe (Némélios, Mistigrix).
+    const female = form.name === `${getSpecies(form.speciesId)?.name}-female`;
     return (
-      !!form && (forms.has(formId) || suffixes.has(`${chainOf(form.speciesId)}:${form.formName}`))
+      forms.has(formId) ||
+      suffixes.has(`${chain}:${form.formName}`) ||
+      (female && chains.has(chain ?? -1))
     );
   };
   giveBattleForms(chains, hasForm, give);

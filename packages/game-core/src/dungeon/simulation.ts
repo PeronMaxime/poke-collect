@@ -17,7 +17,8 @@ import type { DungeonCommand, DungeonSetup } from './types';
  *  5. le **soin d'un objet tenu** (Restes) du Pokémon actif d'un camp, à son propre intervalle.
  *
  * Après chaque changement de PV, Darumacho passe en Mode Transe ou en sort ; Meloetta peut changer
- * de forme après chacune de ses attaques (`forms.ts`).
+ * de forme après chacune de ses attaques ; Exagide (Déclic Tactique) passe en Assaut après une
+ * attaque reçue et en Parade après une attaque lancée (`forms.ts`).
  *
  * À instant égal, la commande passe d'abord, les attaques avant le tic, et le soin en dernier. Chaque camp attaque à sa cadence
  * (`attackIntervalMs`, selon sa Vitesse) ; le combat s'arrête à la victoire, à la défaite, à la
@@ -277,9 +278,11 @@ function attackTurn(c: Combat, side: Side): void {
   const attackerKo = recoil > 0 && c.hpOf(side) === 0;
 
   c.checkEnrage();
-  // Formes de combat : Mode Transe des deux Pokémon (PV changés), puis chance de Meloetta.
+  // Formes de combat : Mode Transe des deux Pokémon (PV changés), posture d'Exagide, puis chance
+  // de Meloetta.
   c.hpForm(target);
   c.hpForm(side);
+  c.stanceForm(side);
   c.attackForm(side);
   // Le défenseur tombe d'abord (un boss vaincu est une victoire), puis l'attaquant.
   if (ko && c.down(target)) return;

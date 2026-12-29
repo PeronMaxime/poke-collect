@@ -336,6 +336,7 @@ const EFFECT_ACTIVITIES: Record<Exclude<AbilityEffectType, 'modifier'>, AbilityA
   statusImmunity: [...COMBAT],
   naturalCure: [...COMBAT],
   critImmunity: [...COMBAT],
+  stanceChange: [...COMBAT],
   weatherImmunity: [...COMBAT],
   suppressAbility: [...COMBAT],
   // Agit au PC (forme fixée quand l'objet est donné) : aucune activité ne le déclenche.

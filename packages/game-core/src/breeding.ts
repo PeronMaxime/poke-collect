@@ -123,7 +123,7 @@ function eggOf(ctx: GameContext, mother: BreedingParent) {
   const eggFormId =
     isEventForm(mother.formId) || isFemaleForm(mother.formId)
       ? null
-      : counterpartFormId(mother.formId, eggSpeciesId);
+      : counterpartFormId(mother.speciesId, mother.formId, eggSpeciesId);
   return { eggSpeciesId, eggFormId };
 }
 

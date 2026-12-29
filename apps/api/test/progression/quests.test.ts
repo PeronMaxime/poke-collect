@@ -520,17 +520,18 @@ describe('quêtes', () => {
       'hoenn',
       'sinnoh',
       'unys',
+      'kalos',
     ]);
-    expect(playable.zones.map((z) => z.id)).not.toContain('route-2-kalos');
+    expect(playable.zones.map((z) => z.id)).not.toContain('route-1-alola');
     expect(playable.quests.map((q) => q.id)).not.toContain('quete-desactivee');
 
-    const kalos = await call('POST', '/api/expeditions', {
-      zoneId: 'route-2-kalos',
+    const alola = await call('POST', '/api/expeditions', {
+      zoneId: 'route-1-alola',
       team: [starter.id],
       balls: { new: null, shiny: null, caught: null },
       berryItemId: null,
     });
-    expect(kalos.status).toBe(404);
+    expect(alola.status).toBe(404);
     const { body } = await call<QuestsResponse>('GET', '/api/quests');
     expect(body.quests.map((q) => q.questId)).not.toContain('quete-desactivee');
     expect((await call('POST', '/api/quests/quete-desactivee/claim')).status).toBe(404);

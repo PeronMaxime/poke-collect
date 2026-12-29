@@ -50,6 +50,13 @@ describe('réinitialisation du mot de passe', () => {
     expect(res.json()).toMatchObject({ passwordReset: true });
   });
 
+  it('la configuration résume le monde du jeu pour l’écran d’accueil', async () => {
+    const res = await api.app.inject({ method: 'GET', url: '/api/config' });
+    const { world } = res.json<{ world: { regions: string[]; species: number } }>();
+    expect(world.regions[0]).toBe('Kanto');
+    expect(world.species).toBeGreaterThan(0);
+  });
+
   it('e-mail avec un lien, nouveau mot de passe, ancien refusé', async () => {
     await newPlayer('ondine@example.com', 'ancien-mot-de-passe');
     sent.length = 0;

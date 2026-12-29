@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { seedContent } from '@poke/content/seed';
+import { pokemon } from '@poke/db';
 import type { PokemonInstance } from '@poke/game-core';
 import type {
   EvolveResponse,
@@ -59,6 +61,23 @@ describe('Méga-Évolution au PC', () => {
     call = client(signed.cookie);
     expect((await call('POST', '/api/profile', { trainerName: 'Mega' })).status).toBe(201);
     starter = (await call<PokemonDto>('POST', '/api/starter', { speciesId: 1 })).body;
+  });
+
+  it('Méga-Évolue une femelle à la forme propre, qui la retrouve sans sa gemme', async () => {
+    const PYROAR_FEMALE = 110551;
+    const { id } = await give(userId, 668);
+    await handle.db
+      .update(pokemon)
+      .set({ gender: 'female', formId: PYROAR_FEMALE })
+      .where(eq(pokemon.id, id));
+    await addItems(handle.db, userId, [{ itemId: 'pyroarite', quantity: 1 }]);
+    const mega = await call<EvolveResponse>('POST', `/api/pokemon/${id}/mega`, {
+      itemId: 'pyroarite',
+    });
+    expect(mega.status, JSON.stringify(mega.body)).toBe(200);
+    expect(mega.body.pokemon).toMatchObject({ formId: 10295, megaStone: 'pyroarite' });
+    const reverted = await call<PokemonDto>('DELETE', `/api/pokemon/${id}/mega`);
+    expect(reverted.body).toMatchObject({ formId: PYROAR_FEMALE, megaStone: null });
   });
 
   it('Méga-Évolue avec la gemme, deux fois la même espèce, et enregistre la forme au Pokédex', async () => {

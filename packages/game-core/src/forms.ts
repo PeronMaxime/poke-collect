@@ -1,4 +1,4 @@
-import { getForm, getSpecies, speciesForms } from '@poke/data';
+import { defaultFormName, getForm, getSpecies, speciesForms } from '@poke/data';
 import type { FormKind } from '@poke/data';
 import type { Gender } from './pokemon';
 
@@ -68,14 +68,20 @@ export function genderFormId(speciesId: number, gender: Gender): number | null |
   return gender === 'female' ? female : null;
 }
 
-/** Forme de même suffixe chez une autre espèce, ou null (forme par défaut). */
+/**
+ * Forme de même suffixe chez une autre espèce de la lignée, ou null (forme par défaut). La forme
+ * par défaut a aussi son suffixe quand elle change le long de la lignée : un Lépidonille sans
+ * forme (motif Blizzard) devient un Prismillon Blizzard, et non le Prismillon Floraison par défaut.
+ */
 export function counterpartFormId(
+  fromSpeciesId: number,
   formId: number | null | undefined,
   toSpeciesId: number,
 ): number | null {
   const form = formId != null ? getForm(formId) : undefined;
-  if (!form) return null;
-  return speciesForms(toSpeciesId).find((f) => f.formName === form.formName)?.id ?? null;
+  const suffix = form ? form.formName : defaultFormName(fromSpeciesId);
+  if (suffix === undefined) return null;
+  return speciesForms(toSpeciesId).find((f) => f.formName === suffix)?.id ?? null;
 }
 
 /**
@@ -84,7 +90,8 @@ export function counterpartFormId(
  */
 export function canEvolveInForm(formId: number | null | undefined, toSpeciesId: number): boolean {
   const form = formId != null ? getForm(formId) : undefined;
-  return !form || !STRICT_KINDS.has(form.kind) || counterpartFormId(formId, toSpeciesId) !== null;
+  if (!form || !STRICT_KINDS.has(form.kind)) return true;
+  return counterpartFormId(form.speciesId, formId, toSpeciesId) !== null;
 }
 
 /**

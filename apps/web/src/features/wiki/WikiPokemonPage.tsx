@@ -747,10 +747,10 @@ function Locations({ ctx, entry }: { ctx: GameContext; entry: WikiEntry }) {
       <p key="evo">
         Évolution de{' '}
         <a
-          href={wikiPokemonLink(parent.id, counterpartFormId(formId, parent.id))}
+          href={wikiPokemonLink(parent.id, counterpartFormId(speciesId, formId, parent.id))}
           className="font-medium text-brand-600 hover:underline dark:text-brand-500"
         >
-          {ctx.species(parent.id, counterpartFormId(formId, parent.id))?.nameFr}
+          {ctx.species(parent.id, counterpartFormId(speciesId, formId, parent.id))?.nameFr}
         </a>
         .
       </p>,
@@ -779,7 +779,7 @@ function Evolutions({
   // Formes tenues (Méga…) et formes de combat : lignée de la forme normale.
   const lineageForm = form?.kind === 'regional' ? entry.formId : null;
   const rootId = directLineage(entry.speciesId)[0] ?? entry.speciesId;
-  const rootForm = counterpartFormId(lineageForm, rootId);
+  const rootForm = counterpartFormId(entry.speciesId, lineageForm, rootId);
   const known = new Set(entries.map((e) => `${e.speciesId}:${e.formId}`));
   const megas = [...megaOptions(ctx, entry.speciesId), ...formItemOptions(ctx, entry.speciesId)];
   const hasEvolutions = evolutionOptions(ctx, rootId, rootForm).length > 0;

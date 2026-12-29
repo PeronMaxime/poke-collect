@@ -82,6 +82,32 @@ export function speciesForms(speciesId: number): PokemonForm[] {
   return formsBySpecies.get(speciesId) ?? [];
 }
 
+/**
+ * Nom de la forme par défaut des espèces dont la lignée n'a pas la même (nom PokéAPI) :
+ * Lépidonille et Pérégrain ont par défaut le motif Blizzard, Prismillon le motif Floraison.
+ */
+const DEFAULT_FORM_NAMES: Readonly<Record<string, string>> = {
+  scatterbug: 'icy-snow',
+  spewpa: 'icy-snow',
+  vivillon: 'meadow',
+};
+
+/** Suffixe de la forme par défaut d'une espèce, s'il compte le long de sa lignée ; undefined sinon. */
+export function defaultFormName(speciesId: number): string | undefined {
+  const name = getSpecies(speciesId)?.name;
+  return name ? DEFAULT_FORM_NAMES[name] : undefined;
+}
+
+/**
+ * Forme Méga d'une femelle quand elle diffère de celle du mâle (Mistigrix : une seule Méga-Gemme
+ * pour les deux formes) ; undefined pour toute autre forme.
+ */
+export function femaleMegaForm(form: PokemonForm): PokemonForm | undefined {
+  return form.kind === 'mega' && form.name.endsWith('-male-mega')
+    ? getFormByName(form.name.replace(/-male-mega$/, '-female-mega'))
+    : undefined;
+}
+
 /** Nom de fichier du sprite d'un Pokémon (sprite de l'espèce si la forme n'en a pas). */
 export function pokemonSprite(speciesId: number, formId?: number | null): number | string {
   const form = formId != null ? formsById.get(formId) : undefined;

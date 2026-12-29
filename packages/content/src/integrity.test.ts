@@ -332,9 +332,9 @@ describe('collections', () => {
   it('signale un Pokémon qu’aucune source ne donne', () => {
     const issues = newIssues((c) => c.collections[0]!.speciesIds.push(386));
     expect(issues).toEqual([]);
-    const missing = newIssues((c) => c.collections[0]!.speciesIds.push(716));
+    const missing = newIssues((c) => c.collections[0]!.speciesIds.push(789));
     expect(missing).toEqual([
-      expect.stringMatching(/^warning collection:formes-pikachu Introuvable en jeu .*Xerneas/),
+      expect.stringMatching(/^warning collection:formes-pikachu Introuvable en jeu .*Cosmog/),
     ]);
   });
 

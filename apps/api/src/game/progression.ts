@@ -13,6 +13,7 @@ import {
   evolutionOptions,
   evolvePokemon,
   expeditionCompletions,
+  genderFormId,
   isCompletionReached,
   localHour,
 } from '@poke/game-core';
@@ -276,6 +277,10 @@ export async function useItemOnPokemon(
   });
 }
 
+/** Condition « le Pokémon est encore dans cette forme » (null = forme par défaut). */
+const sameForm = (formId: number | null) =>
+  formId === null ? isNull(pokemon.formId) : eq(pokemon.formId, formId);
+
 /**
  * Méga-Évolution, ou objet de forme (Orbe Bleu, Météorites…) : le Pokémon (forme normale, pas en
  * activité) prend l'objet du sac et passe dans sa forme, enregistrée au Pokédex (elle y reste
@@ -311,7 +316,7 @@ export async function megaEvolve(
         megaStone: input.itemId,
         dungeonMove: keptDungeonMove(ctx, row, check.form.id),
       })
-      .where(and(eq(pokemon.id, row.id), isNull(pokemon.megaStone), isNull(pokemon.formId)))
+      .where(and(eq(pokemon.id, row.id), isNull(pokemon.megaStone), sameForm(row.formId)))
       .returning();
     if (!updated) throw new GameError(409, 'POKEMON_CHANGED');
 
@@ -342,10 +347,12 @@ export async function megaRevert(
     if (!row) throw new GameError(404, 'POKEMON_NOT_FOUND');
     if ((await pokemonActivities(tx, userId)).has(row.id)) throw new GameError(409, 'POKEMON_BUSY');
     if (!row.megaStone) throw new GameError(409, 'NOT_MEGA');
+    // Forme normale : celle de son sexe (Némélios femelle), sinon la forme par défaut.
+    const formId = genderFormId(row.speciesId, row.gender) ?? null;
 
     const [updated] = await tx
       .update(pokemon)
-      .set({ formId: null, megaStone: null, dungeonMove: keptDungeonMove(ctx, row, null) })
+      .set({ formId, megaStone: null, dungeonMove: keptDungeonMove(ctx, row, formId) })
       .where(and(eq(pokemon.id, row.id), eq(pokemon.megaStone, row.megaStone)))
       .returning();
     if (!updated) throw new GameError(409, 'POKEMON_CHANGED');
