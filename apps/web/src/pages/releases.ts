@@ -15,7 +15,7 @@ export interface Release {
 /** Les entrées, de la plus récente à la plus ancienne. */
 export const RELEASES: Release[] = [
   {
-    date: '28 décembre 2026',
+    date: '29 décembre 2026',
     title: 'La région de Kalos',
     changes: [
       {
