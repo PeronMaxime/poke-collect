@@ -40,7 +40,10 @@ src/
     common/           Ce que plusieurs domaines partagent : choix d'équipe (`TeamPicker`), combat
                       en temps réel (`DungeonCombat`), onglets de région, cadres de dialogue
 test/                 Tests d'écran (jsdom contre la vraie API en mémoire)
-public/               `sw.js`, `manifest.webmanifest`, icônes, `share.png` (aperçu des liens partagés)
+public/               `sw.js`, `manifest.webmanifest`, icônes, `share.png` (aperçu des liens partagés),
+                      `robots.txt`
+site-pages-plugin.ts  Au build : une page HTML par adresse de `src/lib/site-pages.ts` (titre et
+                      description pour les moteurs de recherche), `404.html` et `sitemap.xml`
 ```
 
 ## Comment un écran obtient ses données

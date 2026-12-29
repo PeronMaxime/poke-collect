@@ -4,9 +4,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Logo } from '../components/Logo';
 import { authClient } from '../lib/auth-client';
 
-/** Page où mène le lien de l'e-mail de réinitialisation (voir App). */
-export const RESET_PASSWORD_PATH = '/reinitialiser-mot-de-passe';
-
 /**
  * Nouveau mot de passe, depuis le lien de l'e-mail : l'API redirige ici avec `?token=…`, ou
  * `?error=INVALID_TOKEN` si le lien a expiré ou a déjà servi.

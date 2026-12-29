@@ -106,6 +106,24 @@ jobs:
       - run: $COMPOSE up -d --build --wait --wait-timeout 240
       - name: API jointe à travers Caddy
         run: curl -fsSk https://localhost/api/health
+      # Ce que voient les moteurs de recherche : robots.txt et sitemap.xml sont de vrais fichiers,
+      # une page a son titre, une adresse inconnue répond 404, www ramène au site, l'admin s'exclut.
+      - name: Pages et référencement
+        run: |
+          curl -fsSk https://localhost/robots.txt | grep -q '^Sitemap:'
+          curl -fsSk https://localhost/sitemap.xml | grep -q '<urlset'
+          curl -fsSk https://localhost/confidentialite | grep -q '<title>Politique de confidentialité'
+          test "$(curl -sko /dev/null -w '%{http_code}' https://localhost/inconnue)" = 404
+          test "$(curl -sko /dev/null -w '%{http_code} %{redirect_url}' \
+            --resolve www.localhost:443:127.0.0.1 https://www.localhost/confidentialite)" \
+            = '301 https://localhost/confidentialite'
+          curl -fsSkI --resolve admin.localhost:443:127.0.0.1 https://admin.localhost/ \
+            | grep -qi '^x-robots-tag: noindex'
+      # Une image existante est gardée un an ; une image absente, jamais (elle peut arriver ensuite).
+      - name: Cache des images
+        run: |
+          curl -fsSkI https://localhost/api/sprites/items/poke-ball.png | grep -qi '^cache-control:.*immutable'
+          curl -sSkI https://localhost/api/sprites/items/absente.png | grep -qi '^cache-control: no-cache'
       - name: API sans droits de root, code en lecture seule
         run: |
           test "$($COMPOSE exec -T api id -u)" = 1000

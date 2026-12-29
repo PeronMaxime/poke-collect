@@ -31,15 +31,19 @@ Dans la zone DNS du domaine (espace client OVH → Noms de domaine → Zone DNS)
 | Type | Sous-domaine | Cible                    |
 | ---- | ------------ | ------------------------ |
 | A    | _(vide)_     | IP du VPS                |
+| A    | `www`        | IP du VPS                |
 | A    | `admin`      | IP du VPS                |
 | AAAA | _(vide)_     | IPv6 du VPS (si fournie) |
+| AAAA | `www`        | IPv6 du VPS (si fournie) |
 | AAAA | `admin`      | IPv6 du VPS (si fournie) |
 
-Supprime les anciens enregistrements A/AAAA du domaine nu s'il y en a (page de parking).
+Supprime les anciens enregistrements A/AAAA du domaine nu s'il y en a (page de parking). `www` ne
+fait que ramener au domaine nu, mais Caddy lui demande aussi un certificat : il lui faut son DNS.
 La propagation prend de quelques minutes à quelques heures. Vérifier (sur ton PC) :
 
 ```powershell
 nslookup mondomaine.fr
+nslookup www.mondomaine.fr
 nslookup admin.mondomaine.fr
 ```
 

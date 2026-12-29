@@ -8,6 +8,9 @@
       name="description"
       content="Envoie ton équipe en expédition, même jeu fermé, complète ton Pokédex et affronte les Champions. Un jeu de fan gratuit, dans ton navigateur."
     />
+    <!-- Titre, description et adresse de l'accueil : les mêmes que HOME_PAGE (src/lib/site-pages.ts),
+         qui donne ceux des autres pages. -->
+    <link rel="canonical" href="https://dexpedition.fr/" />
     <!-- Aperçu du lien partagé (Discord, WhatsApp…) : adresses complètes, exigées par ces sites. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Dexpedition" />
@@ -29,7 +32,7 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Dexpedition" />
-    <title>Dexpedition</title>
+    <title>Dexpedition : jeu Pokémon idle gratuit sur navigateur</title>
     <script>
       // Thème enregistré appliqué avant le premier affichage (voir src/lib/theme.ts).
       (function () {
@@ -46,6 +49,34 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Lu sans JavaScript : l'essentiel de l'accueil, pour les robots qui n'exécutent pas le jeu. -->
+    <noscript>
+      <h1>Dexpedition, un jeu Pokémon de fan gratuit</h1>
+      <p>
+        Un jeu idle de collection à jouer dans ton navigateur, en français, sans téléchargement ni
+        publicité. Active JavaScript pour jouer.
+      </p>
+      <h2>Expéditions</h2>
+      <p>Envoie ton équipe explorer une zone : des captures et du butin, même jeu fermé.</p>
+      <h2>Pokédex</h2>
+      <p>Un Pokédex à compléter région par région, en commençant par Kanto.</p>
+      <h2>Combats</h2>
+      <p>Champions d’arène, Conseil 4 et Maîtres, en temps réel.</p>
+      <h2>Pension</h2>
+      <p>Des œufs à faire éclore, parfois chromatiques.</p>
+      <p>
+        Et aussi : légendaires, donjons, arènes entre joueurs, guildes, souterrains, ferme à baies,
+        musée, casino…
+      </p>
+      <p>
+        Projet de fan gratuit et non commercial, ni affilié ni approuvé par Nintendo, Creatures
+        Inc., Game Freak ou The Pokémon Company.
+      </p>
+      <p>
+        <a href="/mentions-legales">Mentions légales</a>
+        <a href="/confidentialite">Confidentialité</a>
+      </p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

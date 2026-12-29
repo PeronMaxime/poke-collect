@@ -316,7 +316,8 @@ contenu de `deploy/Caddyfile` (`scripts/csp-check.mjs`), puis que Caddy accepte 
 (`caddy validate` dans l'image de l'étape `caddy` du `Dockerfile`). Une seconde tâche (`images`)
 construit les images de production et les lance avec `docker-compose.prod.yml` et ses
 restrictions (API en utilisateur `node`, lecture seule, aucune capacité Linux superflue), puis
-appelle l'API à travers Caddy. Une troisième (`secrets`) relit tout l'historique Git avec gitleaks.
+appelle l'API à travers Caddy et vérifie ce que voient les moteurs de recherche (`robots.txt`,
+`sitemap.xml`, 404, `www`). Une troisième (`secrets`) relit tout l'historique Git avec gitleaks.
 Dependabot propose chaque semaine les mises à jour des dépendances et des actions (PR vers `dev`) ;
 le reste de la routine de sécurité est dans [SECURITE.md](SECURITE.md). Un `push` sur `main` de ce dépôt dont la CI réussit déclenche le
 déploiement ; une PR, même d'une branche nommée `main`, jamais.

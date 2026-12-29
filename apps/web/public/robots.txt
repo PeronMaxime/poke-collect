@@ -1,0 +1,6 @@
+# Tout est ouvert, /api compris : l'accueil l'appelle pour s'afficher. Le bloquer montrerait
+# aux moteurs de recherche l'écran « Impossible de joindre le serveur ».
+User-agent: *
+Allow: /
+
+Sitemap: https://dexpedition.fr/sitemap.xml

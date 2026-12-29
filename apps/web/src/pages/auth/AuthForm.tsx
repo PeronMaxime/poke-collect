@@ -12,8 +12,7 @@ import { ViewTabs } from '../../components/ui';
 import { authClient } from '../../lib/auth-client';
 import { useCaptcha } from '../../lib/captcha';
 import { authErrorMessage } from '../../lib/labels';
-import { PRIVACY_PATH } from '../LegalPages';
-import { RESET_PASSWORD_PATH } from '../ResetPasswordPage';
+import { PRIVACY_PATH, RESET_PASSWORD_PATH } from '../../lib/site-pages';
 
 type Mode = 'sign-in' | 'sign-up' | 'forgot' | 'two-factor';
 

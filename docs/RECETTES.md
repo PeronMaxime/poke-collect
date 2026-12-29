@@ -389,6 +389,21 @@ Discord, WhatsApp et les autres lisent les balises `og:` d'`apps/web/index.html`
 `apps/web/public/share.png` (1200 × 630, moins de 300 Ko). Ils gardent l'aperçu en mémoire : pour
 montrer une nouvelle image, lui donner un nouveau nom et le reporter dans `og:image`.
 
+### Une page avec sa propre adresse, et le référencement
+
+Les onglets du jeu sont des ancres (`#pokedex`), que les moteurs de recherche ne voient pas. Une
+page qui a sa propre adresse (`/confidentialite`) se déclare dans `SITE_PAGES`
+(`apps/web/src/lib/site-pages.ts`) : titre (60 caractères au plus), description (160), `indexed`.
+
+- Le build en tire un fichier HTML par page, `sitemap.xml` et `404.html`
+  (`apps/web/site-pages-plugin.ts`) ; `App.tsx` l'affiche d'après son adresse. **Une page oubliée
+  dans `SITE_PAGES` marche en développement mais répond 404 en production.**
+- Le titre et la description de l'accueil sont aussi écrits dans `apps/web/index.html` (un test
+  vérifie qu'ils sont les mêmes que `HOME_PAGE`), avec un résumé du jeu dans `<noscript>`, lu par
+  les robots qui n'exécutent pas JavaScript : le garder fidèle à l'écran d'accueil.
+- `apps/web/public/robots.txt` ne doit jamais bloquer `/api/` : l'accueil l'appelle pour
+  s'afficher.
+
 ## Quand le navigateur n'affiche pas la modification
 
 Après plusieurs enregistrements rapprochés, Vite peut servir une ancienne version d'un fichier.

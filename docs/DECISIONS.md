@@ -1199,3 +1199,19 @@ juste avant le premier badge garde ses soins courts.
 **Pourquoi.** Demande de l'utilisateur (18 décembre) : un joueur qui tente un combat au tout
 début et perd avec son seul Pokémon ne doit pas rester bloqué une demi-heure. Un réglage de
 contenu (valeur par défaut dans le schéma, modifiable dans l'admin) plutôt qu'une constante.
+
+## Référencement : une page HTML par adresse, le jeu en ancres
+
+**Choix.** Chaque page qui a sa propre adresse (`SITE_PAGES`, `apps/web/src/lib/site-pages.ts`)
+reçoit au build son fichier HTML, avec son titre, sa description et son adresse de référence
+(`site-pages-plugin.ts`) ; Caddy le sert sans l'extension, et toute autre adresse répond un vrai 404. `www` ramène au domaine nu, l'admin s'exclut des moteurs de recherche (`X-Robots-Tag`). Un résumé
+du jeu est écrit dans le `<noscript>` de l'accueil.
+
+**Pourquoi.** Audit du 29 décembre : le jeu était introuvable. Le serveur répondait la même page
+vide, code 200, à toute adresse (`robots.txt` compris), et `https://www.dexpedition.fr` échouait.
+Le `<noscript>` plutôt qu'un texte dans `#root` : un joueur ne voit pas passer la présentation
+avant son jeu, et le script de thème (donc l'empreinte de la CSP) ne change pas.
+
+**Prix.** Une page oubliée dans `SITE_PAGES` marche en développement mais pas en production. Le wiki
+(`#wiki/…`, réservé aux comptes) reste invisible des moteurs : l'ouvrir demanderait de vraies
+adresses lisibles sans session, et rendrait le jeu nettement plus visible des ayants droit.

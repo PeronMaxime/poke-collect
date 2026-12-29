@@ -1688,6 +1688,13 @@
       "when": 1798456345433,
       "tag": "0240_reglages_talents_kalos",
       "breakpoints": true
+    },
+    {
+      "idx": 241,
+      "version": "7",
+      "when": 1798558386145,
+      "tag": "0241_taches_referencement",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react';
+import { LEGAL_NOTICE_PATH, PRIVACY_PATH } from '../lib/site-pages';
 import { openChangelog } from './ChangelogPage';
 
 /**
@@ -6,9 +7,6 @@ import { openChangelog } from './ChangelogPage';
  * ce que fait réellement le serveur : le mettre à jour si les données ou les prestataires changent.
  */
 
-const LEGAL_NOTICE_PATH = '/mentions-legales';
-/** Adresse de la politique de confidentialité. */
-export const PRIVACY_PATH = '/confidentialite';
 /** Adresses des pages légales, ouvertes même sans être connecté. */
 export const LEGAL_PATHS: readonly string[] = [LEGAL_NOTICE_PATH, PRIVACY_PATH];
 

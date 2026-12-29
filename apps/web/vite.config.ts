@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { sitePages } from './site-pages-plugin';
 
 /**
  * Identifiant de la version construite : inscrit dans le code (`__BUILD_ID__`) et publié dans
@@ -23,7 +24,7 @@ function versionFile(): Plugin {
 }
 
 export default defineConfig(({ command }) => ({
-  plugins: [react(), tailwindcss(), versionFile()],
+  plugins: [react(), tailwindcss(), versionFile(), sitePages()],
   // En développement, pas de version : le serveur Vite recharge déjà les modules.
   define: { __BUILD_ID__: JSON.stringify(command === 'build' ? BUILD_ID : 'dev') },
   build: {

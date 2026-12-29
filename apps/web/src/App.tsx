@@ -6,11 +6,12 @@ import { rememberPlayedHere } from './lib/has-played';
 import { lazyPage } from './lib/lazy';
 import { accountSuspension, keys, meQuery } from './lib/queries';
 import { usePokemonShadows } from './lib/pokemon-shadows';
-import { CHANGELOG_PATH, ChangelogDialog, openChangelog } from './pages/ChangelogPage';
+import { CHANGELOG_PATH, pageTitle, RESET_PASSWORD_PATH } from './lib/site-pages';
+import { ChangelogDialog, openChangelog } from './pages/ChangelogPage';
 import { CreateProfilePage } from './pages/CreateProfilePage';
 import { HomePage } from './pages/HomePage';
 import { LEGAL_PATHS, LegalPage } from './pages/LegalPages';
-import { RESET_PASSWORD_PATH, ResetPasswordPage } from './pages/ResetPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { StarterPage } from './pages/StarterPage';
 import { SuspendedPage } from './pages/SuspendedPage';
 
@@ -88,6 +89,9 @@ function Screens() {
   useEffect(() => {
     if (playing) rememberPlayedHere();
   }, [playing]);
+  useEffect(() => {
+    document.title = pageTitle(pathname, playing);
+  }, [pathname, playing]);
   useEffect(() => {
     if (pathname !== CHANGELOG_PATH) return;
     window.history.replaceState(null, '', '/');

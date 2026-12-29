@@ -36,6 +36,7 @@ export const RELEASES: Release[] = [
         section: 'Accueil',
         items: [
           'La page d’accueil fait peau neuve : elle présente le jeu en images à ceux qui le découvrent, et ouvre directement la connexion sur un appareil où tu as déjà joué.',
+          'L’adresse www.dexpedition.fr mène maintenant au jeu, elle aussi.',
         ],
       },
       {

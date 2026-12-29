@@ -9,9 +9,6 @@ import { Modal } from '../components/ui';
 import { LAUNCH_DIALOG_CLASS, ResultFrame } from '../features/common/dialogParts';
 import type { Release } from './releases';
 
-/** Ancienne adresse de la page des nouveautés : ouvre la popup (liens déjà partagés). */
-export const CHANGELOG_PATH = '/nouveautes';
-
 /** Dernière mise à jour vue par le joueur sur cet appareil (date de l'entrée du haut). */
 const SEEN_KEY = 'dexpedition.changelogSeen';
 
